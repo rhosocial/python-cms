@@ -1,0 +1,85 @@
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rhosocial-cms"
+version = "0.1.0"
+description = "Block-based content management system built on rhosocial-agentplane, rhosocial-webui and rhosocial-user"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+authors = [
+    { name = "Rho Social", email = "dev@rhosocial.org" },
+]
+keywords = ["cms", "content", "blocks", "mcp", "rhosocial"]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+
+# Deliberately empty while planning: the stack (agentplane / webui / user /
+# activerecord) is under active development and is installed from local paths
+# until its interfaces freeze. See .claude/plan/2026-12-20/ for the dependency
+# sketch and the open decisions.
+dependencies = []
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+]
+dev = [
+    "black",
+    "isort",
+    "mypy",
+    "ruff",
+]
+
+[project.urls]
+Homepage = "https://github.com/rhosocial/python-cms"
+Repository = "https://github.com/rhosocial/python-cms"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+# rhosocial/ is a PEP 420 namespace shared with rhosocial.agentplane,
+# rhosocial.webui, rhosocial.user and rhosocial.activerecord.
+namespaces = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "A", "C4", "T20"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true

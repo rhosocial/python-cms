@@ -1,0 +1,23 @@
+# Local development database for the CMS.
+#
+#   copy .env.example .env   (fill CMS_DB_PASSWORD)
+#   docker compose up -d
+#
+# The application image waits for the server entrypoint; this file provisions
+# PostgreSQL and the `cms` schema only. In shared deployments the CMS uses the
+# same PostgreSQL instance as the other apps, separated by schema.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${CMS_DB_NAME:-cms_db}
+      POSTGRES_USER: ${CMS_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CMS_DB_PASSWORD:?set CMS_DB_PASSWORD in .env}
+    ports:
+      - "${CMS_DB_PORT:-5432}:5432"
+    volumes:
+      - cms-postgres:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  cms-postgres:
