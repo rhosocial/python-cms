@@ -1,0 +1,97 @@
+{
+  "document": {
+    "id": "018f4a1e-0000-7000-8000-000000000001",
+    "slug": "golden-article",
+    "locale": "en",
+    "translation_group": "018f4a1e-0000-7000-8000-000000000002",
+    "title": "The golden document",
+    "summary": "A fixture that exercises every block type.",
+    "status": "draft",
+    "tags": ["golden", "fixture"],
+    "head_version_id": "018f4a1e-0000-7000-8000-000000000101",
+    "revision": 1,
+    "created_by": "author",
+    "updated_by": "author",
+    "created_at": "2026-12-20T09:00:00Z",
+    "updated_at": "2026-12-20T09:05:00Z",
+    "deleted_at": null
+  },
+  "version": {
+    "id": "018f4a1e-0000-7000-8000-000000000101",
+    "document_id": "018f4a1e-0000-7000-8000-000000000001",
+    "version_no": 1,
+    "title": "The golden document",
+    "summary": "A fixture that exercises every block type.",
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "paragraph",
+        "text": "Start with the reader."
+      },
+      {
+        "id": "b2",
+        "type": "heading",
+        "level": 2,
+        "text": "Why blocks"
+      },
+      {
+        "id": "b3",
+        "type": "list",
+        "ordered": false,
+        "items": ["One", "Two", "Three"]
+      },
+      {
+        "id": "b4",
+        "type": "table",
+        "header": ["Name", "Role"],
+        "rows": [
+          ["Ada", "Author"],
+          ["Grace", "Reviewer"]
+        ]
+      },
+      {
+        "id": "b5",
+        "type": "quote",
+        "text": "Content is data, not HTML.",
+        "attribution": "RhoSocial"
+      },
+      {
+        "id": "b6",
+        "type": "code",
+        "language": "python",
+        "text": "def hello() -> str:\n    return \"world\""
+      },
+      {
+        "id": "b7",
+        "type": "markdown",
+        "text": "**Bold** and *italic* are renderer input."
+      },
+      {
+        "id": "b8",
+        "type": "latex",
+        "text": "E = mc^2",
+        "display": true
+      },
+      {
+        "id": "b9",
+        "type": "mermaid",
+        "text": "graph TD; A-->B;"
+      },
+      {
+        "id": "b10",
+        "type": "image",
+        "media_id": "018f4a1e-0000-7000-8000-000000000301",
+        "alt": "A block diagram",
+        "caption": "Blocks compose into a document.",
+        "decorative": false
+      }
+    ],
+    "block_schema_version": 1,
+    "note": "Golden snapshot.",
+    "source": "edit",
+    "base_version_id": null,
+    "suggestion_id": null,
+    "created_by": "author",
+    "created_at": "2026-12-20T09:05:00Z"
+  }
+}

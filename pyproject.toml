@@ -23,11 +23,14 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 
-# Deliberately empty while planning: the stack (agentplane / webui / user /
-# activerecord) is under active development and is installed from local paths
-# until its interfaces freeze. See .claude/plan/2026-12-20/ for the dependency
-# sketch and the open decisions.
-dependencies = []
+# Pydantic is the only committed runtime dependency so far: the domain core is
+# pure Python plus Pydantic. The rest of the stack (agentplane / webui / user /
+# activerecord) is under active development and stays on local paths until its
+# interfaces freeze. See .claude/plan/2026-12-20/ for the dependency sketch and
+# the open decisions.
+dependencies = [
+    "pydantic>=2.7",
+]
 
 [project.optional-dependencies]
 test = [
@@ -53,7 +56,7 @@ where = ["src"]
 namespaces = true
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 
