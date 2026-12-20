@@ -1,10 +1,13 @@
 # src/rhosocial/cms/__init__.py
 """rhosocial.cms - the RhoSocial content management system.
 
-The package currently carries the pure domain core (blocks, documents,
-versions and suggestions) under :mod:`rhosocial.cms.domain`; protocol
-adapters and persistence arrive in later waves. See ``AGENTS.md`` for the
-project rules and ``.claude/plan/`` for the initiation plan.
+The package carries the pure domain core (blocks, documents, versions and
+suggestions) under :mod:`rhosocial.cms.domain`, the ``cms``-schema persistence
+layer (:mod:`rhosocial.cms.models`, :mod:`rhosocial.cms.schema`,
+:mod:`rhosocial.cms.repositories`) and the first controller slice
+(:mod:`rhosocial.cms.controllers`). Protocol adapters arrive in later waves.
+See ``AGENTS.md`` for the project rules and ``.claude/plan/`` for the
+initiation plan.
 """
 
 from . import domain

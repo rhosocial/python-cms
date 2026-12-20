@@ -28,6 +28,20 @@ class RevisionConflictError(DomainError):
         super().__init__(f"document {document_id}: expected revision {expected}, found {actual}")
 
 
+class DocumentNotFoundError(DomainError):
+    """No live document with this id exists.
+
+    ``code`` is the stable token a protocol adapter maps to its own answer
+    (REST 404, MCP tool error); it never changes with the message.
+    """
+
+    code = "document_not_found"
+
+    def __init__(self, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(f"document {document_id} was not found")
+
+
 class BlockNotFoundError(DomainError):
     """A block id was looked up in a block list that does not contain it."""
 
