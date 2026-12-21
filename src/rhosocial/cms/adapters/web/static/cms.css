@@ -344,3 +344,108 @@
 .cms-preview {
   margin-block-start: var(--space-4);
 }
+
+.cms-media-preview {
+  max-inline-size: 100%;
+  max-block-size: 240px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border);
+}
+
+.cms-editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.cms-editor-toolbar button {
+  min-inline-size: 2.5rem;
+}
+
+.cms-block {
+  position: relative;
+}
+
+.cms-block[draggable="true"] {
+  cursor: grab;
+}
+
+.cms-block.cms-dragging {
+  opacity: 0.5;
+  outline: var(--border-width) dashed var(--accent, currentColor);
+}
+
+.cms-drag {
+  color: var(--muted);
+  user-select: none;
+  cursor: grab;
+}
+
+.cms-block-fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cms-block-meta {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-inline-start: 3px solid var(--border);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+
+.cms-block-meta pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+
+.cms-block-meta .cms-badge {
+  justify-self: start;
+}
+
+.cms-palette {
+  display: grid;
+  gap: var(--space-2);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.cms-palette-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.cms-palette-form {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}
+
+.cms-content {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cms-content .cms-latex {
+  direction: ltr;
+  text-align: start;
+}
+
+.cms-embed a {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+}
+
+.cms-divider {
+  border: 0;
+  border-block-start: var(--border-width) solid var(--border);
+  margin-block: var(--space-4);
+}
+

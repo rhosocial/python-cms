@@ -7,11 +7,18 @@
     "title": "The golden document",
     "summary": "A fixture that exercises every block type.",
     "status": "draft",
-    "tags": ["golden", "fixture"],
+    "tags": [
+      "golden",
+      "fixture"
+    ],
     "collection_id": null,
     "metadata": {},
     "metadata_schema_version": null,
-    "visibility": {"audience": "private", "subjects": [], "expires_at": null},
+    "visibility": {
+      "audience": "private",
+      "subjects": [],
+      "expires_at": null
+    },
     "head_version_id": "018f4a1e-0000-7000-8000-000000000101",
     "revision": 1,
     "created_by": "author",
@@ -30,56 +37,78 @@
       {
         "id": "b1",
         "type": "paragraph",
-        "text": "Start with the reader."
+        "text": "Start with the reader.",
+        "meta": {}
       },
       {
         "id": "b2",
         "type": "heading",
         "level": 2,
-        "text": "Why blocks"
+        "text": "Why blocks",
+        "meta": {}
       },
       {
         "id": "b3",
         "type": "list",
         "ordered": false,
-        "items": ["One", "Two", "Three"]
+        "items": [
+          "One",
+          "Two",
+          "Three"
+        ],
+        "meta": {}
       },
       {
         "id": "b4",
         "type": "table",
-        "header": ["Name", "Role"],
+        "header": [
+          "Name",
+          "Role"
+        ],
         "rows": [
-          ["Ada", "Author"],
-          ["Grace", "Reviewer"]
-        ]
+          [
+            "Ada",
+            "Author"
+          ],
+          [
+            "Grace",
+            "Reviewer"
+          ]
+        ],
+        "meta": {}
       },
       {
         "id": "b5",
         "type": "quote",
         "text": "Content is data, not HTML.",
-        "attribution": "RhoSocial"
+        "attribution": "RhoSocial",
+        "meta": {}
       },
       {
         "id": "b6",
         "type": "code",
         "language": "python",
-        "text": "def hello() -> str:\n    return \"world\""
+        "text": "def hello() -> str:\n    return \"world\"",
+        "meta": {}
       },
       {
         "id": "b7",
         "type": "markdown",
-        "text": "**Bold** and *italic* are renderer input."
+        "text": "**Bold** and *italic* are renderer input.",
+        "meta": {}
       },
       {
         "id": "b8",
         "type": "latex",
         "text": "E = mc^2",
-        "display": true
+        "display": true,
+        "meta": {}
       },
       {
         "id": "b9",
         "type": "mermaid",
-        "text": "graph TD; A-->B;"
+        "text": "graph TD; A-->B;",
+        "meta": {}
       },
       {
         "id": "b10",
@@ -87,7 +116,8 @@
         "media_id": "018f4a1e-0000-7000-8000-000000000301",
         "alt": "A block diagram",
         "caption": "Blocks compose into a document.",
-        "decorative": false
+        "decorative": false,
+        "meta": {}
       }
     ],
     "block_schema_version": 1,

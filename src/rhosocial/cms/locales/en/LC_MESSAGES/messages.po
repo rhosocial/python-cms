@@ -31,7 +31,7 @@ msgid "A %(type)s block is preserved as-is; this editor only changes text blocks
 msgstr ""
 
 msgid "A newer autosave exists; reload before editing."
-msgstr ""
+msgstr "A newer autosave exists; reload before editing."
 
 msgid "Add a block"
 msgstr ""
@@ -40,59 +40,59 @@ msgid "Add block"
 msgstr ""
 
 msgid "Another active publication already exists."
-msgstr ""
+msgstr "Another active publication already exists."
 
 msgid "Autosave"
-msgstr ""
+msgstr "Autosave"
 
 msgid "Autosave failed; your edits stay in this page."
-msgstr ""
+msgstr "Autosave failed; your edits stay in this page."
 
 msgid "Autosave first: there is no working copy to commit."
-msgstr ""
+msgstr "Autosave first: there is no working copy to commit."
 
 #, python-format
 msgid "Autosave refused (%(status)s)."
-msgstr ""
+msgstr "Autosave refused (%(status)s)."
 
 msgid "Autosaved (working copy only)."
-msgstr ""
+msgstr "Autosaved (working copy only)."
 
 msgid "Autosaving…"
-msgstr ""
+msgstr "Autosaving…"
 
 msgid "Back to documents"
-msgstr ""
+msgstr "Back to documents"
 
 msgid "Change language"
-msgstr ""
+msgstr "Change language"
 
 #, python-format
 msgid "Document revision %(revision)s"
-msgstr ""
+msgstr "Document revision %(revision)s"
 
 msgid "Documents"
-msgstr ""
+msgstr "Documents"
 
 msgid "Edit"
-msgstr ""
+msgstr "Edit"
 
 #, python-format
 msgid "Edit %(title)s"
-msgstr ""
+msgstr "Edit %(title)s"
 
 msgid "Edit this document"
-msgstr ""
+msgstr "Edit this document"
 
 msgid "Forbidden"
-msgstr ""
+msgstr "Forbidden"
 
 #, python-format
 msgid "Head version %(number)s"
-msgstr ""
+msgstr "Head version %(number)s"
 
 msgid "Language"
-msgstr ""
+msgstr "Language"
 
 msgid "Markdown source"
 msgstr ""
@@ -102,125 +102,125 @@ msgid "Media %(id)s"
 msgstr ""
 
 msgid "More documents exist than this page shows."
-msgstr ""
+msgstr "More documents exist than this page shows."
 
 msgid "Move down"
-msgstr ""
+msgstr "Move down"
 
 msgid "Move up"
-msgstr ""
+msgstr "Move up"
 
 msgid "New block text"
-msgstr ""
+msgstr "New block text"
 
 msgid "No CSRF token is available; writes will be refused."
-msgstr ""
+msgstr "No CSRF token is available; writes will be refused."
 
 msgid "No documents are visible to you."
-msgstr ""
+msgstr "No documents are visible to you."
 
 msgid "Not published"
-msgstr ""
+msgstr "Not published"
 
 msgid "Note"
-msgstr ""
+msgstr "Note"
 
 msgid "Publication"
-msgstr ""
+msgstr "Publication"
 
 msgid "Publication pointer deactivated."
-msgstr ""
+msgstr "Publication pointer deactivated."
 
 msgid "Publication pointer moved."
-msgstr ""
+msgstr "Publication pointer moved."
 
 msgid "Publish version"
-msgstr ""
+msgstr "Publish version"
 
 msgid "Published"
-msgstr ""
+msgstr "Published"
 
 #, python-format
 msgid "Published on %(channel)s"
-msgstr ""
+msgstr "Published on %(channel)s"
 
 msgid "Read page"
-msgstr ""
+msgstr "Read page"
 
 msgid "Remove"
-msgstr ""
+msgstr "Remove"
 
 msgid "Request refused"
-msgstr ""
+msgstr "Request refused"
 
 msgid "Save"
-msgstr ""
+msgstr "Save"
 
 msgid "Save version"
-msgstr ""
+msgstr "Save version"
 
 msgid "Saved as a new immutable version."
-msgstr ""
+msgstr "Saved as a new immutable version."
 
 msgid "Saving commits the autosaved working copy as a new immutable version."
-msgstr ""
+msgstr "Saving commits the autosaved working copy as a new immutable version."
 
 msgid "The CSRF token is missing or does not match the session."
-msgstr ""
+msgstr "The CSRF token is missing or does not match the session."
 
 msgid "The document changed since you last saw it."
-msgstr ""
+msgstr "The document changed since you last saw it."
 
 msgid "The document was not found."
-msgstr ""
+msgstr "The document was not found."
 
 msgid "The metadata does not satisfy its schema."
-msgstr ""
+msgstr "The metadata does not satisfy its schema."
 
 msgid "The publication pointer cannot make that change."
-msgstr ""
+msgstr "The publication pointer cannot make that change."
 
 msgid "The request could not be completed."
-msgstr ""
+msgstr "The request could not be completed."
 
 msgid "The submitted form is invalid."
-msgstr ""
+msgstr "The submitted form is invalid."
 
 msgid "The version was not found."
-msgstr ""
+msgstr "The version was not found."
 
 msgid "The working copy is based on an older version."
-msgstr ""
+msgstr "The working copy is based on an older version."
 
 msgid "There is no active publication pointer."
-msgstr ""
+msgstr "There is no active publication pointer."
 
 msgid "There is no autosaved working copy to commit."
-msgstr ""
+msgstr "There is no autosaved working copy to commit."
 
 msgid "Title"
-msgstr ""
+msgstr "Title"
 
 #, python-format
 msgid "Unpublish %(channel)s"
-msgstr ""
+msgstr "Unpublish %(channel)s"
 
 msgid "Unsaved changes…"
-msgstr ""
+msgstr "Unsaved changes…"
 
 #, python-format
 msgid "Version %(number)s"
-msgstr ""
+msgstr "Version %(number)s"
 
 msgid "Working copy autosaved (no version was created)."
-msgstr ""
+msgstr "Working copy autosaved (no version was created)."
 
 #, python-format
 msgid "Working copy revision %(revision)s, based on %(base)s"
-msgstr ""
+msgstr "Working copy revision %(revision)s, based on %(base)s"
 
 msgid "head"
-msgstr ""
+msgstr "head"
 
 msgid "The suggestion was not found."
 msgstr ""
@@ -394,4 +394,176 @@ msgstr ""
 
 msgid "Show difference"
 msgstr ""
+
+msgid "The media file was refused (type, size or path)."
+msgstr "The media file was refused (type, size or path)."
+
+msgid "The media file is larger than the allowed limit."
+msgstr "The media file is larger than the allowed limit."
+
+msgid "The media provider is unavailable right now."
+msgstr "The media provider is unavailable right now."
+
+msgid "The media object was not found."
+msgstr "The media object was not found."
+
+msgid "Media stored and inserted into the working copy."
+msgstr "Media stored and inserted into the working copy."
+
+msgid "Paragraph"
+msgstr "Paragraph"
+
+msgid "Heading"
+msgstr "Heading"
+
+msgid "List"
+msgstr "List"
+
+msgid "Quote"
+msgstr "Quote"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Math (LaTeX)"
+msgstr "Math (LaTeX)"
+
+msgid "Mermaid diagram"
+msgstr "Mermaid diagram"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "Image"
+msgstr "Image"
+
+msgid "Divider"
+msgstr "Divider"
+
+msgid "Embed"
+msgstr "Embed"
+
+msgid "Heading level"
+msgstr "Heading level"
+
+msgid "python"
+msgstr "python"
+
+msgid "Formula layout"
+msgstr "Formula layout"
+
+msgid "Inline"
+msgstr "Inline"
+
+msgid "Display"
+msgstr "Display"
+
+msgid "List style"
+msgstr "List style"
+
+msgid "Bulleted"
+msgstr "Bulleted"
+
+msgid "Numbered"
+msgstr "Numbered"
+
+msgid "List items (one per line)"
+msgstr "List items (one per line)"
+
+msgid "Header cells (separated by |)"
+msgstr "Header cells (separated by |)"
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr "Rows (one per line, cells separated by |)"
+
+msgid "Media id"
+msgstr "Media id"
+
+msgid "Alternative text"
+msgstr "Alternative text"
+
+msgid "Caption"
+msgstr "Caption"
+
+msgid "Image purpose"
+msgstr "Image purpose"
+
+msgid "Described"
+msgstr "Described"
+
+msgid "Decorative"
+msgstr "Decorative"
+
+msgid "Attribution"
+msgstr "Attribution"
+
+msgid "Embed URL"
+msgstr "Embed URL"
+
+msgid "Embed title"
+msgstr "Embed title"
+
+msgid "Undo"
+msgstr "Undo"
+
+msgid "Redo"
+msgstr "Redo"
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr "Undo and redo apply to this editing session only; they create no version."
+
+msgid "Autosave conflict: reload before editing further."
+msgstr "Autosave conflict: reload before editing further."
+
+msgid "Drag to reorder"
+msgstr "Drag to reorder"
+
+msgid "Duplicate"
+msgstr "Duplicate"
+
+msgid "Domain metadata (read-only)"
+msgstr "Domain metadata (read-only)"
+
+msgid "Content"
+msgstr "Content"
+
+msgid "Block palette"
+msgstr "Block palette"
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr "Insert through the form (works without JavaScript)"
+
+msgid "Block type"
+msgstr "Block type"
+
+msgid "Insert position"
+msgstr "Insert position"
+
+msgid "At the top"
+msgstr "At the top"
+
+msgid "At the end"
+msgstr "At the end"
+
+#, python-format
+msgid "After block %(number)s"
+msgstr "After block %(number)s"
+
+msgid "Insert block"
+msgstr "Insert block"
+
+msgid "Media"
+msgstr "Media"
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+
+msgid "File"
+msgstr "File"
+
+msgid "Upload and insert media"
+msgstr "Upload and insert media"
 

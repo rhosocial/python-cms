@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf_field %}
+{% from "_macros.html" import block_label, csrf_field, hidden, typed_fields with context %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
 {% block head %}<script src="{{ assets.editor }}" defer></script>{% endblock %}
 {% block content %}
@@ -17,7 +17,7 @@
   · <a href="{{ links.url('/documents/' ~ page.document.id) }}">{{ gettext("Read page") }}</a>
 </p>
 {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
-{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="cms-error" role="alert" data-editor-error>{{ error }}</p>{% endif %}
 <p class="cms-actions">
   <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions') }}">{{ gettext("Versions") }}</a>
   <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions') }}">{{ gettext("Suggestions") }}</a>
@@ -27,15 +27,23 @@
 <p class="cms-meta" data-autosave-status></p>
 {% if not csrf_token %}<p class="cms-error">{{ gettext("No CSRF token is available; writes will be refused.") }}</p>{% endif %}
 
-<form class="cms-editor" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/autosave') }}"
+<div class="cms-editor-toolbar">
+  <button type="button" data-editor-undo disabled title="{{ gettext("Undo") }}">↶</button>
+  <button type="button" data-editor-redo disabled title="{{ gettext("Redo") }}">↷</button>
+  <span class="cms-meta" data-editor-history-status>{{ gettext("Undo and redo apply to this editing session only; they create no version.") }}</span>
+</div>
+
+<form id="cms-editor-form" class="cms-editor" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/autosave') }}"
       data-msg-dirty="{{ gettext("Unsaved changes…") }}"
       data-msg-saving="{{ gettext("Autosaving…") }}"
       data-msg-saved="{{ gettext("Autosaved (working copy only).") }}"
       data-msg-refused="{{ gettext("Autosave refused (%(status)s).") }}"
-      data-msg-failed="{{ gettext("Autosave failed; your edits stay in this page.") }}">
+      data-msg-conflict="{{ gettext("Autosave conflict: reload before editing further.") }}"
+      data-msg-failed="{{ gettext("Autosave failed; your edits stay in this page.") }}"
+>
   {{ csrf_field(csrf_token) }}
-  <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}">
-  <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}">
+  <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}" data-draft-revision>
+  <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}" data-base-version>
   <button type="submit" name="operation" value="" class="cms-default-submit">{{ gettext("Autosave") }}</button>
 
   <label class="cms-field">
@@ -43,42 +51,186 @@
     <input type="text" name="title" value="{{ page.title }}" required maxlength="500">
   </label>
 
-  <ol class="cms-block-list">
+  <ol class="cms-block-list" data-block-list>
     {% for row in rows %}
-    <li class="cms-block">
-      <input type="hidden" name="block_id" value="{{ row.id }}">
-      <input type="hidden" name="block_type" value="{{ row.type }}">
-      <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
+    <li class="cms-block" draggable="true" data-block-id="{{ row.id }}" data-block-type="{{ row.type }}">
       <div class="cms-block-head">
+        <span class="cms-drag" title="{{ gettext("Drag to reorder") }}">⋮⋮</span>
         <span class="cms-badge">{{ row.type }}</span>
         <span class="cms-meta">{{ row.id }}</span>
         <span class="cms-block-actions">
-          <button type="submit" name="operation" value="move-up:{{ loop.index0 }}" title="{{ gettext("Move up") }}">↑</button>
-          <button type="submit" name="operation" value="move-down:{{ loop.index0 }}" title="{{ gettext("Move down") }}">↓</button>
-          <button type="submit" name="operation" value="remove:{{ loop.index0 }}" title="{{ gettext("Remove") }}">✕</button>
+          <button type="submit" name="operation" value="move-up:{{ row.id }}" title="{{ gettext("Move up") }}">↑</button>
+          <button type="submit" name="operation" value="move-down:{{ row.id }}" title="{{ gettext("Move down") }}">↓</button>
+          <button type="submit" name="operation" value="duplicate:{{ row.id }}" title="{{ gettext("Duplicate") }}">⧉</button>
+          <button type="submit" name="operation" value="remove:{{ row.id }}" title="{{ gettext("Remove") }}">✕</button>
         </span>
       </div>
-      {% if row.editable %}
-      <textarea name="block_text" rows="3">{{ row.text }}</textarea>
-      {% else %}
-      <input type="hidden" name="block_text" value="">
-      <p class="cms-meta">{{ gettext("A %(type)s block is preserved as-is; this editor only changes text blocks.") % {"type": row.type} }}</p>
+      {{ hidden("block_id", row.id) }}
+      {{ hidden("block_type", row.type) }}
+      <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
+
+      {% if row.meta %}
+      <div class="cms-block-meta">
+        <span class="cms-meta">{{ gettext("Domain metadata (read-only)") }}</span>
+        {% for namespace in row.meta %}<span class="cms-badge">{{ namespace }}</span>{% endfor %}
+        <pre>{{ row.meta | tojson(indent=2) }}</pre>
+      </div>
       {% endif %}
+
+      {% if row.editable %}
+      <label class="cms-field"><span>{{ gettext("Content") }}</span>
+        <textarea name="block_text" rows="3">{{ row.text }}</textarea>
+      </label>
+      {% else %}
+      {{ hidden("block_text") }}
+      {% endif %}
+      {{ typed_fields(row, "block") }}
     </li>
     {% endfor %}
   </ol>
 
-  <fieldset class="cms-add-block">
-    <legend>{{ gettext("Add a block") }}</legend>
-    <select name="new_type">
-      {% for kind in ["paragraph", "heading", "quote", "code", "markdown", "latex", "mermaid"] %}
-      <option value="{{ kind }}">{{ kind }}</option>
+  <section class="cms-palette">
+    <h2>{{ gettext("Block palette") }}</h2>
+    <div class="cms-palette-buttons">
+      {% for entry in palette %}
+      <button type="button" data-insert-type="{{ entry.kind }}">{{ block_label(entry.kind) }}</button>
       {% endfor %}
-    </select>
-    <textarea name="new_text" rows="2" placeholder="{{ gettext("New block text") }}"></textarea>
-    <button type="submit" name="operation" value="add">{{ gettext("Add block") }}</button>
-  </fieldset>
+    </div>
+    <details open data-palette-fallback>
+      <summary>{{ gettext("Insert through the form (works without JavaScript)") }}</summary>
+      <div class="cms-palette-form">
+        <label class="cms-field"><span>{{ gettext("Block type") }}</span>
+          <select name="new_type">
+            {% for entry in palette %}
+            <option value="{{ entry.kind }}">{{ block_label(entry.kind) }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="cms-field"><span>{{ gettext("Insert position") }}</span>
+          <select name="insert_position">
+            {% for position in positions %}
+            <option value="{{ position }}"{% if position == positions | length - 1 %} selected{% endif %}>
+              {%- if position == 0 %}{{ gettext("At the top") }}
+              {%- elif position == positions | length - 1 %}{{ gettext("At the end") }}
+              {%- else %}{{ gettext("After block %(number)s") % {"number": position} }}
+              {%- endif -%}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="cms-field"><span>{{ gettext("Content") }}</span>
+          <textarea name="new_text" rows="2" placeholder="{{ gettext("New block text") }}"></textarea>
+        </label>
+        <label class="cms-field" data-new-field="heading"><span>{{ gettext("Heading level") }}</span>
+          <select name="new_level">
+            {% for level in range(1, 7) %}
+            <option value="{{ level }}"{% if level == 2 %} selected{% endif %}>{{ level }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="cms-field" data-new-field="code"><span>{{ gettext("Language") }}</span>
+          <input type="text" name="new_language" maxlength="64" placeholder="{{ gettext("python") }}">
+        </label>
+        <label class="cms-field" data-new-field="latex"><span>{{ gettext("Formula layout") }}</span>
+          <select name="new_display">
+            <option value="">{{ gettext("Inline") }}</option>
+            <option value="1">{{ gettext("Display") }}</option>
+          </select>
+        </label>
+        <label class="cms-field" data-new-field="list"><span>{{ gettext("List style") }}</span>
+          <select name="new_ordered">
+            <option value="">{{ gettext("Bulleted") }}</option>
+            <option value="1">{{ gettext("Numbered") }}</option>
+          </select>
+        </label>
+        <label class="cms-field" data-new-field="list"><span>{{ gettext("List items (one per line)") }}</span>
+          <textarea name="new_items" rows="2"></textarea>
+        </label>
+        <label class="cms-field" data-new-field="table"><span>{{ gettext("Header cells (separated by |)") }}</span>
+          <input type="text" name="new_header">
+        </label>
+        <label class="cms-field" data-new-field="table"><span>{{ gettext("Rows (one per line, cells separated by |)") }}</span>
+          <textarea name="new_table_rows" rows="2"></textarea>
+        </label>
+        <label class="cms-field" data-new-field="image"><span>{{ gettext("Media id") }}</span>
+          <input type="text" name="new_media_id">
+        </label>
+        <label class="cms-field" data-new-field="image"><span>{{ gettext("Alternative text") }}</span>
+          <input type="text" name="new_alt" maxlength="2000">
+        </label>
+        <label class="cms-field" data-new-field="image"><span>{{ gettext("Caption") }}</span>
+          <input type="text" name="new_caption">
+        </label>
+        <label class="cms-field" data-new-field="quote"><span>{{ gettext("Attribution") }}</span>
+          <input type="text" name="new_attribution">
+        </label>
+        <label class="cms-field" data-new-field="embed"><span>{{ gettext("Embed URL") }}</span>
+          <input type="url" name="new_url">
+        </label>
+        <label class="cms-field" data-new-field="embed"><span>{{ gettext("Embed title") }}</span>
+          <input type="text" name="new_embed_title">
+        </label>
+        <button type="submit" name="operation" value="insert">{{ gettext("Insert block") }}</button>
+      </div>
+    </details>
+  </section>
+
+  {% for entry in palette %}
+  <template data-block-template="{{ entry.kind }}">
+    <li class="cms-block" draggable="true" data-block-type="{{ entry.kind }}">
+      <div class="cms-block-head">
+        <span class="cms-drag" title="{{ gettext("Drag to reorder") }}">⋮⋮</span>
+        <span class="cms-badge">{{ entry.kind }}</span>
+        <span class="cms-meta" data-block-label></span>
+        <span class="cms-block-actions">
+          <button type="submit" name="operation" value="move-up:" title="{{ gettext("Move up") }}">↑</button>
+          <button type="submit" name="operation" value="move-down:" title="{{ gettext("Move down") }}">↓</button>
+          <button type="submit" name="operation" value="duplicate:" title="{{ gettext("Duplicate") }}">⧉</button>
+          <button type="submit" name="operation" value="remove:" title="{{ gettext("Remove") }}">✕</button>
+        </span>
+      </div>
+      {{ hidden("block_id") }}
+      {{ hidden("block_type", entry.kind) }}
+      <input type="hidden" name="block_extra" value="{}">
+      {% if entry.row.editable %}
+      <label class="cms-field"><span>{{ gettext("Content") }}</span>
+        <textarea name="block_text" rows="3"></textarea>
+      </label>
+      {% else %}
+      {{ hidden("block_text") }}
+      {% endif %}
+      {{ typed_fields(entry.row, "block") }}
+    </li>
+  </template>
+  {% endfor %}
 </form>
+
+<section class="cms-panel">
+  <h2>{{ gettext("Media") }}</h2>
+  <p class="cms-meta">{{ gettext("The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned.") }}</p>
+  <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/media') }}" enctype="multipart/form-data">
+    {{ csrf_field(csrf_token) }}
+    <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}">
+    <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}">
+    <label class="cms-field"><span>{{ gettext("Insert position") }}</span>
+      <select name="position">
+        {% for position in positions %}
+        <option value="{{ position }}"{% if position == positions | length - 1 %} selected{% endif %}>{{ position }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field"><span>{{ gettext("File") }}</span>
+      <input type="file" name="file" accept="image/*,application/pdf" required>
+    </label>
+    <label class="cms-field"><span>{{ gettext("Alternative text") }}</span>
+      <input type="text" name="media_alt" maxlength="2000" required>
+    </label>
+    <label class="cms-field"><span>{{ gettext("Caption") }}</span>
+      <input type="text" name="media_caption">
+    </label>
+    <button type="submit">{{ gettext("Upload and insert media") }}</button>
+  </form>
+</section>
 
 <section class="cms-panel">
   <h2>{{ gettext("Save") }}</h2>

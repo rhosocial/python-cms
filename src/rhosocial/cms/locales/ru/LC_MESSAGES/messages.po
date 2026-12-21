@@ -400,3 +400,177 @@ msgstr "Ревизия рабочей копии %(revision)s на основе 
 msgid "stale"
 msgstr "устарело"
 
+msgid "The media file was refused (type, size or path)."
+msgstr "Медиафайл отклонён (тип, размер или путь)."
+
+msgid "The media file is larger than the allowed limit."
+msgstr "Медиафайл превышает допустимый размер."
+
+msgid "The media provider is unavailable right now."
+msgstr "Провайдер медиа сейчас недоступен."
+
+msgid "The media object was not found."
+msgstr "Объект медиа не найден."
+
+msgid "Media stored and inserted into the working copy."
+msgstr "Медиа сохранено и вставлено в рабочую копию."
+
+msgid "Paragraph"
+msgstr "Абзац"
+
+msgid "Heading"
+msgstr "Заголовок"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Quote"
+msgstr "Цитата"
+
+msgid "Code"
+msgstr "Код"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Math (LaTeX)"
+msgstr "Математика (LaTeX)"
+
+msgid "Mermaid diagram"
+msgstr "Диаграмма Mermaid"
+
+msgid "Table"
+msgstr "Таблица"
+
+msgid "Image"
+msgstr "Изображение"
+
+msgid "Divider"
+msgstr "Разделитель"
+
+msgid "Embed"
+msgstr "Встраивание"
+
+msgid "Heading level"
+msgstr "Уровень заголовка"
+
+msgid "python"
+msgstr "python"
+
+msgid "Formula layout"
+msgstr "Расположение формулы"
+
+msgid "Inline"
+msgstr "Строчная формула"
+
+msgid "Display"
+msgstr "Выключная формула"
+
+msgid "List style"
+msgstr "Стиль списка"
+
+msgid "Bulleted"
+msgstr "Маркированный"
+
+msgid "Numbered"
+msgstr "Нумерованный"
+
+msgid "List items (one per line)"
+msgstr "Элементы списка (по одному в строке)"
+
+msgid "Header cells (separated by |)"
+msgstr "Ячейки заголовка (через |)"
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr "Строки (по одной в строке, ячейки через |)"
+
+msgid "Media id"
+msgstr "Идентификатор медиа"
+
+msgid "Alternative text"
+msgstr "Альтернативный текст"
+
+msgid "Caption"
+msgstr "Подпись"
+
+msgid "Image purpose"
+msgstr "Назначение изображения"
+
+msgid "Described"
+msgstr "С описанием"
+
+msgid "Decorative"
+msgstr "Декоративное"
+
+msgid "Attribution"
+msgstr "Атрибуция"
+
+msgid "Embed URL"
+msgstr "URL встраивания"
+
+msgid "Embed title"
+msgstr "Заголовок встраивания"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Redo"
+msgstr "Повторить"
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr "Отмена и повтор действуют только в этом сеансе редактирования; версия не создаётся."
+
+msgid "Autosave conflict: reload before editing further."
+msgstr "Конфликт автосохранения: перезагрузите страницу, прежде чем продолжать."
+
+msgid "Drag to reorder"
+msgstr "Перетащите для изменения порядка"
+
+msgid "Duplicate"
+msgstr "Дублировать"
+
+msgid "Domain metadata (read-only)"
+msgstr "Метаданные предметной области (только чтение)"
+
+msgid "Content"
+msgstr "Содержимое"
+
+msgid "Block palette"
+msgstr "Палитра блоков"
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr "Вставка через форму (работает без JavaScript)"
+
+msgid "Block type"
+msgstr "Тип блока"
+
+msgid "Insert position"
+msgstr "Позиция вставки"
+
+msgid "At the top"
+msgstr "В начале"
+
+msgid "At the end"
+msgstr "В конце"
+
+#, python-format
+msgid "After block %(number)s"
+msgstr "После блока %(number)s"
+
+msgid "Insert block"
+msgstr "Вставить блок"
+
+msgid "Media"
+msgstr "Медиа"
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr ""
+"Локальный провайдер медиа сохраняет файл, на который ссылаются по id; рабочая копия автосохраняется, версия не "
+"создаётся."
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Upload and insert media"
+msgstr "Загрузить и вставить медиа"
+

@@ -393,3 +393,175 @@ msgstr "工作副本修订号 %(revision)s，基于版本 %(number)s"
 msgid "stale"
 msgstr "已过期"
 
+msgid "The media file was refused (type, size or path)."
+msgstr "媒体文件被拒绝（类型、大小或路径）。"
+
+msgid "The media file is larger than the allowed limit."
+msgstr "媒体文件超过允许的大小上限。"
+
+msgid "The media provider is unavailable right now."
+msgstr "媒体提供方当前不可用。"
+
+msgid "The media object was not found."
+msgstr "未找到该媒体对象。"
+
+msgid "Media stored and inserted into the working copy."
+msgstr "媒体已存储并插入工作副本。"
+
+msgid "Paragraph"
+msgstr "段落"
+
+msgid "Heading"
+msgstr "标题"
+
+msgid "List"
+msgstr "列表"
+
+msgid "Quote"
+msgstr "引用"
+
+msgid "Code"
+msgstr "代码"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Math (LaTeX)"
+msgstr "数学公式（LaTeX）"
+
+msgid "Mermaid diagram"
+msgstr "Mermaid 图"
+
+msgid "Table"
+msgstr "表格"
+
+msgid "Image"
+msgstr "图片"
+
+msgid "Divider"
+msgstr "分隔线"
+
+msgid "Embed"
+msgstr "嵌入"
+
+msgid "Heading level"
+msgstr "标题级别"
+
+msgid "python"
+msgstr "python"
+
+msgid "Formula layout"
+msgstr "公式布局"
+
+msgid "Inline"
+msgstr "行内公式"
+
+msgid "Display"
+msgstr "独立公式"
+
+msgid "List style"
+msgstr "列表样式"
+
+msgid "Bulleted"
+msgstr "项目符号"
+
+msgid "Numbered"
+msgstr "编号"
+
+msgid "List items (one per line)"
+msgstr "列表项（每行一项）"
+
+msgid "Header cells (separated by |)"
+msgstr "表头单元格（以 | 分隔）"
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr "行（每行一行，单元格以 | 分隔）"
+
+msgid "Media id"
+msgstr "媒体 id"
+
+msgid "Alternative text"
+msgstr "替代文本"
+
+msgid "Caption"
+msgstr "说明文字"
+
+msgid "Image purpose"
+msgstr "图片用途"
+
+msgid "Described"
+msgstr "有描述"
+
+msgid "Decorative"
+msgstr "装饰性"
+
+msgid "Attribution"
+msgstr "出处"
+
+msgid "Embed URL"
+msgstr "嵌入 URL"
+
+msgid "Embed title"
+msgstr "嵌入标题"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr "撤销与重做只作用于本次编辑会话，不会创建版本。"
+
+msgid "Autosave conflict: reload before editing further."
+msgstr "自动保存冲突：请先重新加载再继续编辑。"
+
+msgid "Drag to reorder"
+msgstr "拖拽以排序"
+
+msgid "Duplicate"
+msgstr "复制"
+
+msgid "Domain metadata (read-only)"
+msgstr "领域元数据（只读）"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "Block palette"
+msgstr "区块面板"
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr "通过表单插入（无 JavaScript 也可用）"
+
+msgid "Block type"
+msgstr "区块类型"
+
+msgid "Insert position"
+msgstr "插入位置"
+
+msgid "At the top"
+msgstr "顶部"
+
+msgid "At the end"
+msgstr "末尾"
+
+#, python-format
+msgid "After block %(number)s"
+msgstr "在第 %(number)s 块之后"
+
+msgid "Insert block"
+msgstr "插入区块"
+
+msgid "Media"
+msgstr "媒体"
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr "文件由本地媒体提供方存储并按 id 引用；工作副本只会自动保存，不产生版本。"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Upload and insert media"
+msgstr "上传并插入媒体"
+

@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_blocks with context %}
 {# src/rhosocial/cms/adapters/web/templates/document.html #}
 {% block head %}
 {% if page.public %}
@@ -40,7 +39,7 @@
     {% endif %}
   </header>
   <div class="cms-content">
-    {{ render_blocks(page.version.blocks) }}
+    {{ blocks_html }}
   </div>
 </article>
 {% endblock %}

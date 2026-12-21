@@ -404,3 +404,175 @@ msgstr "مراجعة النسخة العاملة %(revision)s، مستندة إ�
 msgid "stale"
 msgstr "قديم"
 
+msgid "The media file was refused (type, size or path)."
+msgstr "رُفض ملف الوسائط (النوع أو الحجم أو المسار)."
+
+msgid "The media file is larger than the allowed limit."
+msgstr "ملف الوسائط أكبر من الحد المسموح."
+
+msgid "The media provider is unavailable right now."
+msgstr "مزوّد الوسائط غير متاح حالياً."
+
+msgid "The media object was not found."
+msgstr "لم يُعثر على كائن الوسائط."
+
+msgid "Media stored and inserted into the working copy."
+msgstr "تم تخزين الوسائط وإدراجها في نسخة العمل."
+
+msgid "Paragraph"
+msgstr "فقرة"
+
+msgid "Heading"
+msgstr "عنوان"
+
+msgid "List"
+msgstr "قائمة"
+
+msgid "Quote"
+msgstr "اقتباس"
+
+msgid "Code"
+msgstr "شيفرة"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Math (LaTeX)"
+msgstr "رياضيات (LaTeX)"
+
+msgid "Mermaid diagram"
+msgstr "مخطط Mermaid"
+
+msgid "Table"
+msgstr "جدول"
+
+msgid "Image"
+msgstr "صورة"
+
+msgid "Divider"
+msgstr "فاصل"
+
+msgid "Embed"
+msgstr "تضمين"
+
+msgid "Heading level"
+msgstr "مستوى العنوان"
+
+msgid "python"
+msgstr "python"
+
+msgid "Formula layout"
+msgstr "تنسيق المعادلة"
+
+msgid "Inline"
+msgstr "معادلة ضمنية"
+
+msgid "Display"
+msgstr "معادلة مستقلة"
+
+msgid "List style"
+msgstr "نمط القائمة"
+
+msgid "Bulleted"
+msgstr "نقطي"
+
+msgid "Numbered"
+msgstr "مرقّم"
+
+msgid "List items (one per line)"
+msgstr "عناصر القائمة (عنصر في كل سطر)"
+
+msgid "Header cells (separated by |)"
+msgstr "خلايا الرأس (مفصولة بـ |)"
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr "الصفوف (سطر لكل صف، الخلايا مفصولة بـ |)"
+
+msgid "Media id"
+msgstr "معرّف الوسائط"
+
+msgid "Alternative text"
+msgstr "النص البديل"
+
+msgid "Caption"
+msgstr "التعليق"
+
+msgid "Image purpose"
+msgstr "الغرض من الصورة"
+
+msgid "Described"
+msgstr "موصوفة"
+
+msgid "Decorative"
+msgstr "زخرفية"
+
+msgid "Attribution"
+msgstr "الإسناد"
+
+msgid "Embed URL"
+msgstr "رابط التضمين"
+
+msgid "Embed title"
+msgstr "عنوان التضمين"
+
+msgid "Undo"
+msgstr "تراجع"
+
+msgid "Redo"
+msgstr "إعادة"
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr "التراجع والإعادة يخصان جلسة التحرير هذه فقط؛ ولا يُنشئان نسخة."
+
+msgid "Autosave conflict: reload before editing further."
+msgstr "تعارض في الحفظ التلقائي: أعد التحميل قبل متابعة التحرير."
+
+msgid "Drag to reorder"
+msgstr "اسحب لإعادة الترتيب"
+
+msgid "Duplicate"
+msgstr "تكرار"
+
+msgid "Domain metadata (read-only)"
+msgstr "بيانات وصفية للمجال (للقراءة فقط)"
+
+msgid "Content"
+msgstr "المحتوى"
+
+msgid "Block palette"
+msgstr "لوحة الكتل"
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr "الإدراج عبر النموذج (يعمل دون JavaScript)"
+
+msgid "Block type"
+msgstr "نوع الكتلة"
+
+msgid "Insert position"
+msgstr "موضع الإدراج"
+
+msgid "At the top"
+msgstr "في البداية"
+
+msgid "At the end"
+msgstr "في النهاية"
+
+#, python-format
+msgid "After block %(number)s"
+msgstr "بعد الكتلة %(number)s"
+
+msgid "Insert block"
+msgstr "إدراج كتلة"
+
+msgid "Media"
+msgstr "الوسائط"
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr "يخزّن مزوّد الوسائط المحلي الملف ويُشار إليه بالمعرّف؛ تُحفظ نسخة العمل تلقائياً ولا تُنشأ نسخة مُصدّرة."
+
+msgid "File"
+msgstr "الملف"
+
+msgid "Upload and insert media"
+msgstr "ارفع وأدرج الوسائط"
+

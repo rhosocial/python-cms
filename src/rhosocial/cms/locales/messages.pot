@@ -393,3 +393,175 @@ msgstr ""
 msgid "Show difference"
 msgstr ""
 
+msgid "The media file was refused (type, size or path)."
+msgstr ""
+
+msgid "The media file is larger than the allowed limit."
+msgstr ""
+
+msgid "The media provider is unavailable right now."
+msgstr ""
+
+msgid "The media object was not found."
+msgstr ""
+
+msgid "Media stored and inserted into the working copy."
+msgstr ""
+
+msgid "Paragraph"
+msgstr ""
+
+msgid "Heading"
+msgstr ""
+
+msgid "List"
+msgstr ""
+
+msgid "Quote"
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Markdown"
+msgstr ""
+
+msgid "Math (LaTeX)"
+msgstr ""
+
+msgid "Mermaid diagram"
+msgstr ""
+
+msgid "Table"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "Divider"
+msgstr ""
+
+msgid "Embed"
+msgstr ""
+
+msgid "Heading level"
+msgstr ""
+
+msgid "python"
+msgstr ""
+
+msgid "Formula layout"
+msgstr ""
+
+msgid "Inline"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "List style"
+msgstr ""
+
+msgid "Bulleted"
+msgstr ""
+
+msgid "Numbered"
+msgstr ""
+
+msgid "List items (one per line)"
+msgstr ""
+
+msgid "Header cells (separated by |)"
+msgstr ""
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr ""
+
+msgid "Media id"
+msgstr ""
+
+msgid "Alternative text"
+msgstr ""
+
+msgid "Caption"
+msgstr ""
+
+msgid "Image purpose"
+msgstr ""
+
+msgid "Described"
+msgstr ""
+
+msgid "Decorative"
+msgstr ""
+
+msgid "Attribution"
+msgstr ""
+
+msgid "Embed URL"
+msgstr ""
+
+msgid "Embed title"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Redo"
+msgstr ""
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr ""
+
+msgid "Autosave conflict: reload before editing further."
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Duplicate"
+msgstr ""
+
+msgid "Domain metadata (read-only)"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Block palette"
+msgstr ""
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr ""
+
+msgid "Block type"
+msgstr ""
+
+msgid "Insert position"
+msgstr ""
+
+msgid "At the top"
+msgstr ""
+
+msgid "At the end"
+msgstr ""
+
+#, python-format
+msgid "After block %(number)s"
+msgstr ""
+
+msgid "Insert block"
+msgstr ""
+
+msgid "Media"
+msgstr ""
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr ""
+
+msgid "File"
+msgstr ""
+
+msgid "Upload and insert media"
+msgstr ""
+

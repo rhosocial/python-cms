@@ -911,6 +911,8 @@ class TestTemplateScan:
             "colspan",
             "enctype",
             "scope",
+            "draggable",
+            "accept",
         }
     )
 

@@ -7,6 +7,7 @@ them together. See ``README.md`` in this package for configuration examples
 and the optional ``boto3`` dependency.
 """
 
+from .block_media import BlockMedia
 from .cdn import CdnDelivery, UrlSigner
 from .contracts import (
     AssetLocation,
@@ -55,6 +56,7 @@ __all__ = [
     "AsyncLocalMediaStorage",
     "AsyncS3MediaStorage",
     "AtomicFileWriter",
+    "BlockMedia",
     "CdnDelivery",
     "ExternalAssetRef",
     "LoadedMedia",

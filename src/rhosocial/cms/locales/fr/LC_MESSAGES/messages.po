@@ -401,3 +401,177 @@ msgstr "Révision de la copie de travail %(revision)s, basée sur la version %(n
 msgid "stale"
 msgstr "périmée"
 
+msgid "The media file was refused (type, size or path)."
+msgstr "Le fichier média a été refusé (type, taille ou chemin)."
+
+msgid "The media file is larger than the allowed limit."
+msgstr "Le fichier média dépasse la limite autorisée."
+
+msgid "The media provider is unavailable right now."
+msgstr "Le fournisseur de médias est indisponible pour le moment."
+
+msgid "The media object was not found."
+msgstr "L'objet média est introuvable."
+
+msgid "Media stored and inserted into the working copy."
+msgstr "Média stocké et inséré dans la copie de travail."
+
+msgid "Paragraph"
+msgstr "Paragraphe"
+
+msgid "Heading"
+msgstr "Titre"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Quote"
+msgstr "Citation"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Math (LaTeX)"
+msgstr "Mathématiques (LaTeX)"
+
+msgid "Mermaid diagram"
+msgstr "Diagramme Mermaid"
+
+msgid "Table"
+msgstr "Tableau"
+
+msgid "Image"
+msgstr "Image"
+
+msgid "Divider"
+msgstr "Séparateur"
+
+msgid "Embed"
+msgstr "Intégration"
+
+msgid "Heading level"
+msgstr "Niveau de titre"
+
+msgid "python"
+msgstr "python"
+
+msgid "Formula layout"
+msgstr "Disposition de la formule"
+
+msgid "Inline"
+msgstr "Formule en ligne"
+
+msgid "Display"
+msgstr "Formule isolée"
+
+msgid "List style"
+msgstr "Style de liste"
+
+msgid "Bulleted"
+msgstr "À puces"
+
+msgid "Numbered"
+msgstr "Numérotée"
+
+msgid "List items (one per line)"
+msgstr "Éléments de liste (un par ligne)"
+
+msgid "Header cells (separated by |)"
+msgstr "Cellules d'en-tête (séparées par |)"
+
+msgid "Rows (one per line, cells separated by |)"
+msgstr "Lignes (une par ligne, cellules séparées par |)"
+
+msgid "Media id"
+msgstr "Id du média"
+
+msgid "Alternative text"
+msgstr "Texte alternatif"
+
+msgid "Caption"
+msgstr "Légende"
+
+msgid "Image purpose"
+msgstr "Rôle de l'image"
+
+msgid "Described"
+msgstr "Décrite"
+
+msgid "Decorative"
+msgstr "Décorative"
+
+msgid "Attribution"
+msgstr "Attribution"
+
+msgid "Embed URL"
+msgstr "URL d'intégration"
+
+msgid "Embed title"
+msgstr "Titre de l'intégration"
+
+msgid "Undo"
+msgstr "Annuler"
+
+msgid "Redo"
+msgstr "Rétablir"
+
+msgid "Undo and redo apply to this editing session only; they create no version."
+msgstr "Annuler et rétablir ne concernent que cette session d'édition ; ils ne créent aucune version."
+
+msgid "Autosave conflict: reload before editing further."
+msgstr "Conflit d'enregistrement automatique : rechargez avant de continuer."
+
+msgid "Drag to reorder"
+msgstr "Glisser pour réordonner"
+
+msgid "Duplicate"
+msgstr "Dupliquer"
+
+msgid "Domain metadata (read-only)"
+msgstr "Métadonnées de domaine (lecture seule)"
+
+msgid "Content"
+msgstr "Contenu"
+
+msgid "Block palette"
+msgstr "Palette de blocs"
+
+msgid "Insert through the form (works without JavaScript)"
+msgstr "Insérer via le formulaire (fonctionne sans JavaScript)"
+
+msgid "Block type"
+msgstr "Type de bloc"
+
+msgid "Insert position"
+msgstr "Position d'insertion"
+
+msgid "At the top"
+msgstr "Au début"
+
+msgid "At the end"
+msgstr "À la fin"
+
+#, python-format
+msgid "After block %(number)s"
+msgstr "Après le bloc %(number)s"
+
+msgid "Insert block"
+msgstr "Insérer un bloc"
+
+msgid "Media"
+msgstr "Médias"
+
+msgid "The file is stored by the local media provider and referenced by id; the working copy is autosaved, not versioned."
+msgstr ""
+"Le fournisseur de médias local stocke le fichier, référencé par son id ; la copie de travail est enregistrée "
+"automatiquement, sans créer de version."
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "Upload and insert media"
+msgstr "Téléverser et insérer le média"
+
