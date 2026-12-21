@@ -191,6 +191,7 @@ def test_image_references_media_by_id_only() -> None:
     assert image.media_id == Identifiers.MEDIA
     assert set(image.model_dump()) == {
         "id",
+        "meta",
         "type",
         "media_id",
         "alt",

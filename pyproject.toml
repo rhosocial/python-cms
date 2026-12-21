@@ -30,6 +30,7 @@ classifiers = [
 # the open decisions.
 dependencies = [
     "pydantic>=2.7",
+    "babel>=2.12",
 ]
 
 [project.optional-dependencies]
@@ -54,6 +55,10 @@ where = ["src"]
 # rhosocial/ is a PEP 420 namespace shared with rhosocial.agentplane,
 # rhosocial.webui, rhosocial.user and rhosocial.activerecord.
 namespaces = true
+
+[tool.setuptools.package-data]
+"rhosocial.cms" = ["py.typed", "locales/messages.pot", "locales/*/LC_MESSAGES/*.po"]
+"rhosocial.cms.adapters.web" = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
@@ -87,3 +92,9 @@ check_untyped_defs = true
 no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# The identity app ships no py.typed marker in this local checkout; its values
+# are narrowed at the one place the CMS reads them.
+module = "rhosocial.user.*"
+ignore_missing_imports = true

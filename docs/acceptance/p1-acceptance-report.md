@@ -5,20 +5,22 @@
 - 依据：`docs/acceptance/p1-acceptance.md`、`docs/design/knowledge-platform.md`、
   `docs/design/app-shell.md`、`AGENTS.md`
 - 状态：已执行可运行部分；R3、R16、M7、X5 已修复并复验；R5、R10、R11、M2、M3、M4
-  已补齐动作并复验；未提交任何改动
+  已补齐动作并复验；Web 首个切片（页面、会话身份、CSRF、基础编辑器）已实现并验收
+  I2、W1、W9、W11、W12、W15、W17、X2、X3；未提交任何改动
 
 ## 摘要
 
 | 结果 | 数量 |
 |---|---|
-| pass | 38 |
+| pass | 47 |
 | fail | 0 |
-| blocked | 20 |
+| blocked | 11 |
 | **合计** | **58**（I1–I8、R1–R18、M1–M10、W1–W17、X1–X5） |
 
 失败项：**无**。R3、R16、M7、X5 原先的四项失败已在同一工作区修复并复验（见各行的证据），
-R5、R10、R11、M2、M3、M4 由本轮新增的 REST/MCP 动作补齐。其余阻塞项集中在 Web 面
-（编辑器、页面、会话身份、多语言）以及依赖 Web 面的跨面检查，不是测试无法运行。
+R5、R10、R11、M2、M3、M4 由本轮新增的 REST/MCP 动作补齐，Web 首个切片补齐了
+I2、W1、W9、W11、W12、W15、W17、X2、X3。其余阻塞项集中在完整的所见即所得编辑器、
+版本时间线、建议审阅、分享、预览、统计注入与多人协作，不是测试无法运行。
 
 ## 环境与方法
 
@@ -30,7 +32,8 @@ R5、R10、R11、M2、M3、M4 由本轮新增的 REST/MCP 动作补齐。其余�
 - REST：FastAPI 应用进程内驱动，`httpx.ASGITransport`。
 - MCP：`mcp` SDK 2.4.0 的 Streamable HTTP 传输，进程内 `httpx2.ASGITransport`，无网络。
 - 媒体：`local` 真实文件系统 + 内存 S3 客户端（`tests/test_media.py` 的 fake），无真实 S3。
-- Web/浏览器：本机不启动浏览器；Web 面在本切片没有路由。
+- Web/浏览器：`CMS_ENABLE_WEB=1` 时在 FastAPI 上挂载 Jinja 页面；测试用 `httpx.ASGITransport`
+  与假浏览器身份解析器，不启动浏览器、不使用真实 Keycloak。六种语言目录随包加载。
 - 每条命令都在 180 秒内完成；用例集合见各行的“证据”。
 
 ## 1. 身份与访问（I1–I8）
@@ -38,7 +41,7 @@ R5、R10、R11、M2、M3、M4 由本轮新增的 REST/MCP 动作补齐。其余�
 | 编号 | 结果 | 证据 | 说明 |
 |---|---|---|---|
 | I1 | pass | 无凭据 `POST /api/v1/collections` → **401** | REST 管理端点拒绝匿名 |
-| I2 | blocked | Web 面无任何路由：`CMS_ENABLE_WEB` 默认 0，`CmsApplications.web` 为 `None` | 无法观察“303 到身份应用登录”；需要 Web 会话与登录流 |
+| I2 | pass | Web 面：无 cookie `GET /documents` → **303**，Location `/auth/login?next=%2Fdocuments`；`/edit/{id}` 同；`/cms` 部署下 next 为 `%2Fcms%2Fdocuments` | 匿名浏览器被送往身份应用登录页并记住目标页；公开阅读页 `/documents/{id}` 是对外页面，匿名可读公开已发布内容。回归：`TestBrowserIdentity::test_an_anonymous_visit_is_redirected_to_login_with_next`、`TestBasePath` |
 | I3 | pass | 篡改 Bearer → **401**；REST 只读 Bearer，篡改 `RHOSOCIAL_SESSION` cookie 不参与（**401**）。在真实 SQLite 身份库上：篡改 session → `None`，且**不回退**到同时携带的有效 token | 非“半身份” |
 | I4 | pass | SQLite 身份库：用户 `status=disabled` 且 session/token 均有效 → `authenticate_session_async` / `authenticate_access_token_async` 都返回 `None` | 由 user app 助手判定，不是 CMS 重实现 |
 | I5 | pass | revoked 与 expired 的 session/token → `None` | 同上 |
@@ -86,24 +89,37 @@ R5、R10、R11、M2、M3、M4 由本轮新增的 REST/MCP 动作补齐。其余�
 
 ## 4. Web（W1–W17）
 
-Web 面在本切片只有声明，没有路由/模板/会话身份/编辑器，因此全部 blocked。原因按组：
+Web 首个切片已实现：`CMS_ENABLE_WEB=1` 时挂载 Jinja 页面（文档列表、阅读页、单文档编辑器），
+浏览器身份按所选身份系统解析，所有 POST 都校验 CSRF 并走 PRG 重定向。完整的所见即所得
+编辑器、版本时间线、建议审阅、分享、预览、统计与副驾驶仍然是后续切片。
 
 | 编号 | 结果 | 证据 / 原因 |
 |---|---|---|
-| W1–W10、W13–W14 | blocked | 没有 Web 路由、Jinja 页面、编辑器、版本时间线、建议审阅或副驾驶面板（`CmsApplications.web` 未装配） |
-| W11 | blocked | 没有 Web 界面，六种语言与 `dir="rtl"` 无从渲染 |
-| W12 | blocked | base path 只在 REST 路由上验证过（`/cms/api/v1/...` 200，裸路径 404）；Web 链接/资产/cookie 不存在 |
-| W15 | blocked | 没有公开阅读页的 HTTP 路由；站点投影只是纯函数（Feed/Sitemap 已在 R12 验证） |
+| W1 | pass | 浏览器会话 → `GET /documents` **200** → `GET /documents/{id}` **200**；列表只含调用者可见的文档（bob 看不到 alice 的私有文章，组织内公开的文章两人都可见）。回归：`TestBrowserIdentity` |
+| W2 | blocked | 基础块编辑已可用（文本框、增删、上下移、自动保存、显式保存），但没有 WYSIWYG、块面板、拖拽与撤销/重做。回归：`TestEditor` |
+| W3 | blocked | 图片/PDF/表格等非文本块只作为只读块原样保留，不能插入或渲染 |
+| W4 | blocked | 自动保存有状态行和 409 错误页，但没有冲突差异展示；不静默覆盖由 `autosave_conflict` / `stale_version` 保证 |
+| W5 | blocked | 没有版本时间线与差异视图；版本只出现在发布选择框里 |
+| W6 | blocked | 没有建议审阅界面（建议引擎在 REST/MCP 已验收，见 R5 / M4） |
+| W7 | blocked | 没有多人编辑界面 |
+| W8 | blocked | 没有可见性设置/分享界面；可见性只在读取时生效 |
+| W9 | pass | Web 表单：`POST /edit/{id}/publish` → **303**，指针指向所选版本；`POST /edit/{id}/unpublish` → **303**，指针停用、版本保留。定时发布未实现。回归：`TestEditor::test_publish_moves_the_pointer_and_unpublish_deactivates_it`、`TestPublicReading` |
+| W10 | blocked | 没有按语言/可见性的预览 |
+| W11 | pass | 六种联合国工作语言目录随包交付；切换器列出六种本语言名；cookie > `Accept-Language` > en 协商；阿拉伯语 `dir="rtl"` 且编辑器页面同样是 RTL，样式只用逻辑属性（`margin-inline` 等）。回归：`TestLocalization`（含中文 cookie 渲染中文、阿拉伯语读写页 RTL、目录完整性） |
+| W12 | pass | `CMS_PUBLIC_URL=http://testserver/cms`：`/cms/documents` **200**、裸 `/documents` **404**、匿名重定向 next 为 `%2Fcms%2Fdocuments`、页面内链接与资产均为 `/cms/...`、语言 cookie 的 Path 为部署前缀。会话/CSRF cookie 的 Path 属于身份应用。回归：`TestBasePath` |
+| W13 | blocked | 没有副驾驶面板 |
+| W14 | blocked | 没有副驾驶，也就没有失败/超时路径 |
+| W15 | pass | 公开阅读页只显示活动发布指针指向的版本（head 前移后仍是旧发布版本）；页面含 canonical、OpenGraph 与 JSON-LD `Article` 结构化数据。回归：`TestPublicReading::test_the_pointer_version_is_shown_after_the_head_moves` |
 | W16 | blocked | `rhosocial.cms.site.analytics` 只提供描述符；没有页面注入点 |
-| W17 | blocked | 没有公开阅读页，无论是否启用 JavaScript |
+| W17 | pass | 公开阅读页不含任何脚本标签，纯 HTML 可读。回归：`TestPublicReading` |
 
 ## 5. 跨面一致性（X1–X5）
 
 | 编号 | 结果 | 证据 | 说明 |
 |---|---|---|---|
 | X1 | pass | REST 创建的文章，MCP `cms_documents_get` 立即可见，文档 id 与 head id 一致 | |
-| X2 | blocked | Web 发布页不存在（Web 面未装配）。REST 指针不变量见 R8，公开投影见 R12 | 无法比较“Web 发布版本 = REST 指针 = Feed 条目”三者 |
-| X3 | blocked | 没有 Web 编辑器可打开 `edit_url`。MCP `cms_documents_create_draft` 现已返回 `edit_url`（M3），但 Web 面无路由，无法验证“打开同一版本” | |
+| X2 | pass | Web 发布后的阅读页显示 v1；REST 指针（`get_active`）的 `version_id` 等于 v1；`FeedProjection` 条目含同一 `article_id` 与标题 | 回归：`TestCrossSurface::test_web_publication_equals_the_rest_pointer_and_the_feed` |
+| X3 | pass | MCP `document.create_draft` 返回 `edit_url`；解析其路径 `GET /edit/{id}` 在 Web 编辑器打开同一文档，页面显示同一 head 版本号 | 回归：`TestCrossSurface::test_a_mcp_draft_opens_in_the_web_editor`。走动作分发，不是线上 MCP 传输 |
 | X4 | pass | 只读 token：REST `POST /collections` → **403**；MCP `tools/call cms_collections_create` → **403**，含 `cms.collections:write` | 任一面都不能绕过拒绝 |
 | X5 | pass | REST 侧 401 / 403 / 404（`document_not_found`）/ 409（`autosave_conflict`）/ 422 均成立；MCP 侧 403、404（工具错误文本含 `document_not_found`）成立；MCP `cms_documents_autosave` 现在接受 `blocks: []`（tool inputSchema 中 `blocks.type="array"`，与 REST 同一 JSON 结构），陈旧 `expected_revision=9` → 工具结果 `is_error=true`，文本含 `autosave_conflict` | 回归：`tests/test_app_shell.py::TestMcpSurface::test_autosave_accepts_blocks_and_reports_the_conflict_over_mcp`。根因是 `$ref` 未被 MCP 参数模型生成器解析；`CmsInput.protocol_schema` 现内联本地 `$ref` |
 
@@ -140,3 +156,41 @@ Web 面在本切片只有声明，没有路由/模板/会话身份/编辑器，�
   `test_versions.py`、`test_suggestions.py`、`test_editing.py`、`test_documents.py`、
   `test_publications.py`、`test_collections.py`、`test_identity.py`、`test_visibility.py`、
   `test_blocks.py`、`test_content_rows.py`、`test_app_settings.py`）。
+
+## 8. Web 首个切片（本轮新增）
+
+`CMS_ENABLE_WEB=1` 时 `serve.create_app()` 在 REST 之旁挂载 `CmsWebSurface`
+（FastAPI + Jinja2）；默认仍关闭。页面与路由（均在部署前缀之下）：
+
+| 路由 | 页面 / 动作 |
+|---|---|
+| `GET /` | 已登录 → 文档列表；匿名 → 303 登录 |
+| `GET /documents` | 文档列表（只含调用者可见的文档） |
+| `GET /documents/{id}` | 阅读页：匿名读者看公开且活动的发布版本；已登录看可见的 head 版本 |
+| `GET /edit/{id}` | 编辑器：草稿或 head 的文本块、版本与发布状态 |
+| `POST /edit/{id}/autosave` | 自动保存工作副本（不产生版本），PRG |
+| `POST /edit/{id}/save` | 显式保存：把工作副本提交为新的不可变版本，PRG |
+| `POST /edit/{id}/publish` | 发布表单：指针指向所选版本，PRG |
+| `POST /edit/{id}/unpublish` | 取消发布：停用指针、保留版本，PRG |
+| `GET /locale` | 语言切换：写偏好 cookie 后回到安全的 `next` |
+| `GET /webui/*`、`/web-assets/*` | 共享 `rhosocial.webui` 资产与 CMS 自有 CSS/JS |
+
+身份与 CSRF：
+
+- `local`：`RHOSOCIAL_SESSION` 经 user app 的 `authenticate_session_async` 校验（经
+  `LocalIdentityResolver`）；CSRF 是身份应用的 `csrf_token` cookie 与表单回显的双提交，
+  再与 `user_sessions.csrf_hash` 比对。
+- `agentplane`：`RHOSOCIAL_ACCESS` cookie 中的 Keycloak 令牌经既有 JWKS 解析器本地验签；
+  CSRF 是框架的双提交 cookie。
+- 匿名访问需要登录的页面 → 303 到 `CMS_WEB_LOGIN_URL`（默认 `/auth/login`）带 `next`；
+  `CMS_PUBLIC_URL` 的路径前缀进入每个链接、重定向、资产地址与语言 cookie 的 Path。
+
+国际化：`src/rhosocial/cms/i18n.py` 复用 user app 的 `LocalePolicy`/`Locales` 与
+cookie > `Accept-Language` > en 协商；六种语言目录在 `src/rhosocial/cms/locales/`，
+模板与 Python 文案全部经 gettext（Jinja 与 Python 均用 babel 提取，`messages.pot` 随包），
+日期/数字用 Babel 按 locale 格式化，复数用 `ngettext`，阿拉伯语 `dir="rtl"`。
+
+测试：`tests/test_web_surface.py`（53 项）覆盖匿名重定向、私有/公开读取、列表可见性、
+自动保存不建版本、显式保存建版本、发布/取消发布指针、无 CSRF 与错误 CSRF 拒绝、
+session 摘要不匹配拒绝、base path、公开页只显示发布版本、X2/X3、六种语言加载、
+中文 cookie、阿拉伯语 RTL（读写页）、协商、缺失目录回落英文、目录完整性与模板扫描。

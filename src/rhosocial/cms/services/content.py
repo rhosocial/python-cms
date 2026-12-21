@@ -11,14 +11,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from ..domain import (
     Collection,
     CollectionSchema,
     Document,
+    DocumentEditor,
     DocumentVersion,
     Draft,
+    PublicArticle,
     Publication,
     Suggestion,
     VersionSource,
@@ -253,6 +255,13 @@ class DocumentService:
             raise DocumentNotFoundError(request.document_id)
         return VersionView.from_version(editor.history.find(request.version))
 
+    async def editor(self, document_id: UUID, *, viewer: Viewer) -> DocumentEditor:
+        """The document with its history, if the caller may see it."""
+        editor = await self._documents.editor(document_id)
+        if editor is None or not editor.document.is_visible_to(viewer):
+            raise DocumentNotFoundError(document_id)
+        return editor
+
     async def read_section(
         self,
         request: DocumentSectionInput,
@@ -320,6 +329,10 @@ class DraftService:
             )
         stored = await self._drafts.upsert(draft)
         return DraftView.from_draft(stored)
+
+    async def current(self, document_id: UUID) -> Draft | None:
+        """The stored working copy of a document, without changing it."""
+        return await self._drafts.get(document_id)
 
     async def commit(self, request: DocumentSaveInput, *, actor: str) -> DocumentDetailView:
         """Promote the current autosave into a new immutable version.
@@ -395,6 +408,19 @@ class PublicationService:
             at=self._clock.now(),
         )
         return PublicationView.from_publication(stored)
+
+    async def active(self, document_id: UUID, channel: str = "web") -> Publication | None:
+        """The active pointer of one channel, or ``None``."""
+        return await self._publications.get_active(document_id, channel)
+
+    async def public_article(
+        self,
+        document_id: UUID,
+        channel: str = "web",
+        at: datetime | None = None,
+    ) -> PublicArticle | None:
+        """The published version, only when it is public and the pointer active."""
+        return await self._publications.public_article(document_id, channel, at)
 
 
 class SuggestionService:

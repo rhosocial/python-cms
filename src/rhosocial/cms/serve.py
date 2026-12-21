@@ -59,7 +59,7 @@ def mcp_resource_url(settings: Settings) -> str:
 
 
 def create_app() -> FastAPI:
-    """The REST (and future Web) application, ready for uvicorn."""
+    """The REST and Web application, ready for uvicorn."""
     configure_event_loop()
     async_container = AsyncContainer.from_settings(Settings.from_env())
     container = async_container.container
@@ -77,6 +77,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="RhoSocial CMS", lifespan=lifespan)
     if container.settings.surfaces.rest:
         applications.mount_rest(app, prefix=container.settings.base_path)
+    if container.settings.surfaces.web:
+        applications.mount_web(app, prefix=container.settings.base_path)
     app.state.cms = container
     return app
 

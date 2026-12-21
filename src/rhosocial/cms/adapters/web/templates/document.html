@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/document.html #}
+{% block head %}
+{% if page.public %}
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ page.document.title }}">
+<meta property="og:description" content="{{ page.document.summary or '' }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:locale" content="{{ page.document.language }}">
+<meta property="article:published_time" content="{{ page.publication.published_at.isoformat() if page.publication else page.version.created_at.isoformat() }}">
+<meta property="article:modified_time" content="{{ page.version.created_at.isoformat() }}">
+<script type="application/ld+json">{{ structured_data | tojson }}</script>
+{% else %}
+<meta name="robots" content="noindex">
+{% endif %}
+{% endblock %}
+{% block content %}
+<article class="cms-document">
+  <header class="cms-document-header">
+    <h1>{{ page.document.title }}</h1>
+    <p class="cms-meta">
+      {{ page.document.language }} · {{ gettext("Version %(number)s") % {"number": page.version.version_no} }} · {{ page.version.created_by }}
+      {% if page.public %}
+      · <span class="cms-badge cms-badge-public">{{ gettext("Published") }}</span>
+      {% elif page.publication %}
+      · <span class="cms-badge cms-badge-public">{{ gettext("Published") }}</span>
+      {% else %}
+      · <span class="cms-badge">{{ gettext("Not published") }}</span>
+      {% endif %}
+    </p>
+    {% if page.document.summary %}<p class="cms-summary">{{ page.document.summary }}</p>{% endif %}
+    {% if identity %}
+    <p class="cms-actions">
+      <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Edit this document") }}</a>
+    </p>
+    {% endif %}
+  </header>
+  <div class="cms-content">
+    {{ blocks_html }}
+  </div>
+</article>
+{% endblock %}

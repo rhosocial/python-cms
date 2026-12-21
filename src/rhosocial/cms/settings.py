@@ -281,8 +281,9 @@ class SurfaceSettings:
     """Which protocol surfaces this process serves.
 
     At least one must be enabled: a process that serves nothing is a
-    configuration mistake, not a deployment. The Web editor is not part of the
-    first slice, so ``web`` defaults to off while REST and MCP default to on.
+    configuration mistake, not a deployment. The Web surface is off by
+    default, so a deployment opts in when it wants the browser pages; REST and
+    MCP default to on.
     """
 
     web: bool = False
@@ -387,6 +388,9 @@ class Settings:
     pool_min_size: int = 1
     pool_max_size: int = 10
     pool_timeout: float = 30.0
+    web_login_url: str = "/auth/login"
+    web_access_cookie: str = "RHOSOCIAL_ACCESS"
+    web_csrf_cookie: str = "csrf_token"
 
     def __post_init__(self) -> None:
         if not self.public_url or not self.public_url.strip():
@@ -408,6 +412,12 @@ class Settings:
             raise ConfigurationError("CMS_POOL_TIMEOUT must be positive")
         if not self.site_title.strip():
             raise ConfigurationError("CMS_SITE_TITLE must not be empty")
+        if not self.web_login_url.strip():
+            raise ConfigurationError("CMS_WEB_LOGIN_URL must not be empty")
+        if not self.web_access_cookie.strip():
+            raise ConfigurationError("CMS_WEB_ACCESS_COOKIE must not be empty")
+        if not self.web_csrf_cookie.strip():
+            raise ConfigurationError("CMS_WEB_CSRF_COOKIE must not be empty")
 
     @property
     def base_path(self) -> str:
@@ -446,4 +456,7 @@ class Settings:
             pool_min_size=env.integer("CMS_POOL_MIN_SIZE", 1),
             pool_max_size=env.integer("CMS_POOL_MAX_SIZE", 10),
             pool_timeout=env.number("CMS_POOL_TIMEOUT", 30.0),
+            web_login_url=env.text("CMS_WEB_LOGIN_URL", "/auth/login"),
+            web_access_cookie=env.text("CMS_WEB_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
+            web_csrf_cookie=env.text("CMS_WEB_CSRF_COOKIE", "csrf_token"),
         )

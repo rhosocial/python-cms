@@ -1,0 +1,134 @@
+{# src/rhosocial/cms/adapters/web/templates/_macros.html #}
+{% macro csrf_field(token) -%}
+<input type="hidden" name="csrf_token" value="{{ token }}">
+{%- endmacro %}
+
+{% macro hidden(name, value="") -%}
+<input type="hidden" name="{{ name }}" value="{{ value }}">
+{%- endmacro %}
+
+{% macro block_label(kind) -%}
+{%- if kind == 'paragraph' %}{{ gettext("Paragraph") }}
+{%- elif kind == 'heading' %}{{ gettext("Heading") }}
+{%- elif kind == 'list' %}{{ gettext("List") }}
+{%- elif kind == 'quote' %}{{ gettext("Quote") }}
+{%- elif kind == 'code' %}{{ gettext("Code") }}
+{%- elif kind == 'markdown' %}{{ gettext("Markdown") }}
+{%- elif kind == 'latex' %}{{ gettext("Math (LaTeX)") }}
+{%- elif kind == 'mermaid' %}{{ gettext("Mermaid diagram") }}
+{%- elif kind == 'table' %}{{ gettext("Table") }}
+{%- elif kind == 'image' %}{{ gettext("Image") }}
+{%- elif kind == 'divider' %}{{ gettext("Divider") }}
+{%- elif kind == 'embed' %}{{ gettext("Embed") }}
+{%- else %}{{ kind }}{% endif -%}
+{%- endmacro %}
+
+{% macro media_preview(row) -%}
+{% if row.type == 'image' and row.media_url %}
+<img class="cms-media-preview" src="{{ row.media_url }}" alt="{{ row.alt }}">
+{% endif %}
+{%- endmacro %}
+
+{#
+  Type-specific editor inputs for one row. Every field is emitted for every
+  row (as a hidden empty input when the type does not use it), so the
+  repeated fields stay aligned index by index. `prefix` is `block` for an
+  existing row and `new` for the palette's insert form.
+#}
+{% macro typed_fields(row, prefix) -%}
+<div class="cms-block-fields">
+  {% if row.type == 'heading' %}
+  <label class="cms-field"><span>{{ gettext("Heading level") }}</span>
+    <select name="{{ prefix }}_level">
+      {% for level in range(1, 7) %}
+      <option value="{{ level }}"{% if row.level == level %} selected{% endif %}>{{ level }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_level") }}{% endif %}
+
+  {% if row.type == 'code' %}
+  <label class="cms-field"><span>{{ gettext("Language") }}</span>
+    <input type="text" name="{{ prefix }}_language" value="{{ row.language }}" maxlength="64" placeholder="{{ gettext("python") }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_language") }}{% endif %}
+
+  {% if row.type == 'latex' %}
+  <label class="cms-field"><span>{{ gettext("Formula layout") }}</span>
+    <select name="{{ prefix }}_display">
+      <option value="">{{ gettext("Inline") }}</option>
+      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("Display") }}</option>
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_display") }}{% endif %}
+
+  {% if row.type == 'list' %}
+  <label class="cms-field"><span>{{ gettext("List style") }}</span>
+    <select name="{{ prefix }}_ordered">
+      <option value="">{{ gettext("Bulleted") }}</option>
+      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("Numbered") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("List items (one per line)") }}</span>
+    <textarea name="{{ prefix }}_items" rows="3">{{ row.items_text }}</textarea>
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_ordered") }}
+  {{ hidden(prefix ~ "_items") }}
+  {% endif %}
+
+  {% if row.type == 'table' %}
+  <label class="cms-field"><span>{{ gettext("Header cells (separated by |)") }}</span>
+    <input type="text" name="{{ prefix }}_table_header" value="{{ row.header_text }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("Rows (one per line, cells separated by |)") }}</span>
+    <textarea name="{{ prefix }}_table_rows" rows="3">{{ row.rows_text }}</textarea>
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_table_header") }}
+  {{ hidden(prefix ~ "_table_rows") }}
+  {% endif %}
+
+  {% if row.type == 'image' %}
+  <label class="cms-field"><span>{{ gettext("Media id") }}</span>
+    <input type="text" name="{{ prefix }}_media_id" value="{{ row.media_id }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("Alternative text") }}</span>
+    <input type="text" name="{{ prefix }}_alt" value="{{ row.alt }}" maxlength="2000">
+  </label>
+  <label class="cms-field"><span>{{ gettext("Caption") }}</span>
+    <input type="text" name="{{ prefix }}_caption" value="{{ row.caption }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("Image purpose") }}</span>
+    <select name="{{ prefix }}_decorative">
+      <option value="">{{ gettext("Described") }}</option>
+      <option value="1"{% if row.decorative %} selected{% endif %}>{{ gettext("Decorative") }}</option>
+    </select>
+  </label>
+  {{ media_preview(row) }}
+  {% else %}
+  {{ hidden(prefix ~ "_media_id") }}
+  {{ hidden(prefix ~ "_alt") }}
+  {{ hidden(prefix ~ "_caption") }}
+  {{ hidden(prefix ~ "_decorative") }}
+  {% endif %}
+
+  {% if row.type == 'quote' %}
+  <label class="cms-field"><span>{{ gettext("Attribution") }}</span>
+    <input type="text" name="{{ prefix }}_attribution" value="{{ row.attribution }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_attribution") }}{% endif %}
+
+  {% if row.type == 'embed' %}
+  <label class="cms-field"><span>{{ gettext("Embed URL") }}</span>
+    <input type="url" name="{{ prefix }}_url" value="{{ row.url }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("Embed title") }}</span>
+    <input type="text" name="{{ prefix }}_embed_title" value="{{ row.embed_title }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_url") }}
+  {{ hidden(prefix ~ "_embed_title") }}
+  {% endif %}
+</div>
+{%- endmacro %}

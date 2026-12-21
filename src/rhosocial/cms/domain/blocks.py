@@ -13,6 +13,7 @@ whitelist rendering belong to the adapters (project rule 5).
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Iterator
 from typing import Annotated, ClassVar, Literal, Self
@@ -23,6 +24,8 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    HttpUrl,
+    JsonValue,
     RootModel,
     model_validator,
 )
@@ -82,12 +85,43 @@ type BlockId = Annotated[
 ]
 
 
+class BlockMetaRules:
+    """Rules of the namespaced domain metadata a block carries.
+
+    The CMS validates the container only: every namespace starts with
+    ``x-`` (for example ``x-legal``) and every value is a JSON object. What a
+    namespace means belongs to the domain application that defines it, and
+    the CMS preserves it verbatim across every save.
+    """
+
+    NAMESPACE = re.compile(r"^x-[a-z][a-z0-9-]*$")
+    MAX_NAMESPACES: ClassVar[int] = 20
+
+    @classmethod
+    def validate(cls, meta: dict[str, dict[str, JsonValue]]) -> dict[str, dict[str, JsonValue]]:
+        """Reject a namespace the CMS would not be able to preserve."""
+        if len(meta) > cls.MAX_NAMESPACES:
+            raise ValueError(f"a block carries at most {cls.MAX_NAMESPACES} metadata namespaces")
+        for namespace in meta:
+            if not cls.NAMESPACE.fullmatch(namespace):
+                raise ValueError(f"metadata namespace {namespace!r} must look like 'x-<name>'")
+        return meta
+
+
+type BlockMeta = Annotated[dict[str, dict[str, JsonValue]], AfterValidator(BlockMetaRules.validate)]
+
+
 class BaseBlock(BaseModel):
-    """Common shape of every block: a stable id plus the typed payload."""
+    """Common shape of every block: a stable id plus the typed payload.
+
+    ``meta`` is the namespaced extension point: the CMS round-trips it and a
+    domain application interprets it (never the other way round).
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: BlockId
+    meta: BlockMeta = Field(default_factory=dict)
 
 
 class ParagraphBlock(BaseBlock):
@@ -201,6 +235,25 @@ class ImageBlock(BaseBlock):
         return self
 
 
+class DividerBlock(BaseBlock):
+    """A thematic break between sections."""
+
+    type: Literal["divider"] = "divider"
+
+
+class EmbedBlock(BaseBlock):
+    """A placeholder for content embedded from elsewhere.
+
+    The reading page never frames the URL: it renders a placeholder card
+    that links to the source, so an embed cannot run third-party code inside
+    the page (project rule 5).
+    """
+
+    type: Literal["embed"] = "embed"
+    url: HttpUrl
+    title: BlockText = ""
+
+
 type Block = Annotated[
     ParagraphBlock
     | HeadingBlock
@@ -211,7 +264,9 @@ type Block = Annotated[
     | MarkdownBlock
     | LatexBlock
     | MermaidBlock
-    | ImageBlock,
+    | ImageBlock
+    | DividerBlock
+    | EmbedBlock,
     Field(discriminator="type"),
 ]
 
