@@ -1,0 +1,51 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "RhoSocial Knowledge",
+  "home_page_url": "https://example.com/kb/",
+  "feed_url": "https://example.com/kb/feeds/feed.json",
+  "description": "Notes & guides",
+  "language": "en",
+  "items": [
+    {
+      "id": "urn:uuid:018f4a1e-0000-7000-8000-000000000012",
+      "url": "https://example.com/kb/zh-CN/a/zh-guide",
+      "title": "中文 & <em>指南</em>",
+      "summary": "第一篇中文文章，包含 & 符号。",
+      "content_html": "<p>你好，世界。</p>",
+      "date_published": "2026-12-21T08:00:00+00:00",
+      "date_modified": "2026-12-21T08:15:00+00:00",
+      "authors": [
+        {
+          "name": "张三"
+        }
+      ],
+      "tags": [
+        "指南",
+        "cms & more"
+      ],
+      "language": "zh-CN"
+    },
+    {
+      "id": "urn:uuid:018f4a1e-0000-7000-8000-000000000011",
+      "url": "https://example.com/kb/en/a/getting-started",
+      "title": "Getting started with <blocks> & more",
+      "summary": "Quotes \" and apostrophes ' are fine.",
+      "content_html": "<p>Hello & welcome, <em>reader</em>.</p>",
+      "date_published": "2026-12-20T09:00:00+00:00",
+      "date_modified": "2026-12-20T09:30:00+00:00",
+      "authors": [
+        {
+          "name": "Ada Lovelace"
+        },
+        {
+          "name": "Grace Hopper"
+        }
+      ],
+      "tags": [
+        "cms",
+        "guide"
+      ],
+      "language": "en"
+    }
+  ]
+}
