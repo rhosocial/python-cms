@@ -1,0 +1,227 @@
+# Translations template for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:08+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(count)s document"
+msgid_plural "%(count)s documents"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s version"
+msgid_plural "%(count)s versions"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "A %(type)s block is preserved as-is; this editor only changes text blocks."
+msgstr ""
+
+msgid "A newer autosave exists; reload before editing."
+msgstr ""
+
+msgid "Add a block"
+msgstr ""
+
+msgid "Add block"
+msgstr ""
+
+msgid "Another active publication already exists."
+msgstr ""
+
+msgid "Autosave"
+msgstr ""
+
+msgid "Autosave failed; your edits stay in this page."
+msgstr ""
+
+msgid "Autosave first: there is no working copy to commit."
+msgstr ""
+
+#, python-format
+msgid "Autosave refused (%(status)s)."
+msgstr ""
+
+msgid "Autosaved (working copy only)."
+msgstr ""
+
+msgid "Autosaving…"
+msgstr ""
+
+msgid "Back to documents"
+msgstr ""
+
+msgid "Change language"
+msgstr ""
+
+#, python-format
+msgid "Document revision %(revision)s"
+msgstr ""
+
+msgid "Documents"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+#, python-format
+msgid "Edit %(title)s"
+msgstr ""
+
+msgid "Edit this document"
+msgstr ""
+
+msgid "Forbidden"
+msgstr ""
+
+#, python-format
+msgid "Head version %(number)s"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Markdown source"
+msgstr ""
+
+#, python-format
+msgid "Media %(id)s"
+msgstr ""
+
+msgid "More documents exist than this page shows."
+msgstr ""
+
+msgid "Move down"
+msgstr ""
+
+msgid "Move up"
+msgstr ""
+
+msgid "New block text"
+msgstr ""
+
+msgid "No CSRF token is available; writes will be refused."
+msgstr ""
+
+msgid "No documents are visible to you."
+msgstr ""
+
+msgid "Not published"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Publication"
+msgstr ""
+
+msgid "Publication pointer deactivated."
+msgstr ""
+
+msgid "Publication pointer moved."
+msgstr ""
+
+msgid "Publish version"
+msgstr ""
+
+msgid "Published"
+msgstr ""
+
+#, python-format
+msgid "Published on %(channel)s"
+msgstr ""
+
+msgid "Read page"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Request refused"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save version"
+msgstr ""
+
+msgid "Saved as a new immutable version."
+msgstr ""
+
+msgid "Saving commits the autosaved working copy as a new immutable version."
+msgstr ""
+
+msgid "The CSRF token is missing or does not match the session."
+msgstr ""
+
+msgid "The document changed since you last saw it."
+msgstr ""
+
+msgid "The document was not found."
+msgstr ""
+
+msgid "The metadata does not satisfy its schema."
+msgstr ""
+
+msgid "The publication pointer cannot make that change."
+msgstr ""
+
+msgid "The request could not be completed."
+msgstr ""
+
+msgid "The submitted form is invalid."
+msgstr ""
+
+msgid "The version was not found."
+msgstr ""
+
+msgid "The working copy is based on an older version."
+msgstr ""
+
+msgid "There is no active publication pointer."
+msgstr ""
+
+msgid "There is no autosaved working copy to commit."
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+#, python-format
+msgid "Unpublish %(channel)s"
+msgstr ""
+
+msgid "Unsaved changes…"
+msgstr ""
+
+#, python-format
+msgid "Version %(number)s"
+msgstr ""
+
+msgid "Working copy autosaved (no version was created)."
+msgstr ""
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on %(base)s"
+msgstr ""
+
+msgid "head"
+msgstr ""
+

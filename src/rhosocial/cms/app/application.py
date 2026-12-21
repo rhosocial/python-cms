@@ -113,6 +113,7 @@ class CmsApplications:
     rest: AsyncApplication | None
     mcp: AsyncApplication | None
     web: AsyncApplication | None
+    _container: Container
     _specs: dict[str, ActionSpec]
     _unsupported_mcp_tools: dict[str, str]
 
@@ -141,6 +142,7 @@ class CmsApplications:
             rest=surfaces.get("rest"),
             mcp=surfaces.get("mcp"),
             web=surfaces.get("web"),
+            _container=container,
             _specs=by_id,
             _unsupported_mcp_tools=unsupported,
         )
@@ -261,6 +263,14 @@ class CmsApplications:
             raise UnsupportedSurfaceError("<all>", "mcp")
         self.mcp.mount_mcp(server)
         UnsupportedToolAnswer(self._unsupported_mcp_tools).install(server)
+
+    def mount_web(self, app: Any, *, prefix: str = "") -> None:
+        """Mount the CMS Web pages below the deployment prefix."""
+        if self.web is None:
+            raise UnsupportedSurfaceError("<all>", "web")
+        from ..adapters.web.pages import CmsWebSurface
+
+        CmsWebSurface(self._container).mount(app, prefix=prefix)
 
     def mcp_tool_scopes(self) -> dict[str, str]:
         """Tool name to required scope, for the transport's scope policy."""

@@ -1,0 +1,233 @@
+# Translations for the RhoSocial CMS Web surface.
+# This file is distributed under the same license as the project.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ar\n"
+"Language-Team: ar <LL@li.org>\n"
+"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 >= 11 && n % 100 <= 99 ? 4 : 5);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(count)s document"
+msgid_plural "%(count)s documents"
+msgstr[0] "لا مستندات"
+msgstr[1] "مستند واحد"
+msgstr[2] "مستندان"
+msgstr[3] "%(count)s مستندات"
+msgstr[4] "%(count)s مستندًا"
+msgstr[5] "%(count)s مستند"
+
+#, python-format
+msgid "%(count)s version"
+msgid_plural "%(count)s versions"
+msgstr[0] "لا إصدارات"
+msgstr[1] "إصدار واحد"
+msgstr[2] "إصداران"
+msgstr[3] "%(count)s إصدارات"
+msgstr[4] "%(count)s إصدارًا"
+msgstr[5] "%(count)s إصدار"
+
+#, python-format
+msgid "A %(type)s block is preserved as-is; this editor only changes text blocks."
+msgstr "يُحفظ مقطع %(type)s كما هو؛ هذا المحرر يغيّر المقاطع النصية فقط."
+
+msgid "A newer autosave exists; reload before editing."
+msgstr "توجد مسودة حفظ تلقائي أحدث؛ أعد التحميل قبل التحرير."
+
+msgid "Add a block"
+msgstr "إضافة مقطع"
+
+msgid "Add block"
+msgstr "إضافة المقطع"
+
+msgid "Another active publication already exists."
+msgstr "توجد منشورة نشطة أخرى بالفعل."
+
+msgid "Autosave"
+msgstr "حفظ تلقائي"
+
+msgid "Autosave failed; your edits stay in this page."
+msgstr "فشل الحفظ التلقائي؛ تبقى تعديلاتك في هذه الصفحة."
+
+msgid "Autosave first: there is no working copy to commit."
+msgstr "احفظ تلقائيًا أولاً: لا توجد نسخة عمل لتثبيتها."
+
+#, python-format
+msgid "Autosave refused (%(status)s)."
+msgstr "رُفض الحفظ التلقائي (%(status)s)."
+
+msgid "Autosaved (working copy only)."
+msgstr "تم الحفظ التلقائي (نسخة العمل فقط)."
+
+msgid "Autosaving…"
+msgstr "جارٍ الحفظ التلقائي…"
+
+msgid "Back to documents"
+msgstr "العودة إلى المستندات"
+
+msgid "Change language"
+msgstr "تغيير اللغة"
+
+#, python-format
+msgid "Document revision %(revision)s"
+msgstr "مراجعة المستند %(revision)s"
+
+msgid "Documents"
+msgstr "المستندات"
+
+msgid "Edit"
+msgstr "تحرير"
+
+#, python-format
+msgid "Edit %(title)s"
+msgstr "تحرير %(title)s"
+
+msgid "Edit this document"
+msgstr "تحرير هذا المستند"
+
+msgid "Forbidden"
+msgstr "ممنوع"
+
+#, python-format
+msgid "Head version %(number)s"
+msgstr "الإصدار الحالي %(number)s"
+
+msgid "Language"
+msgstr "اللغة"
+
+msgid "Markdown source"
+msgstr "مصدر Markdown"
+
+#, python-format
+msgid "Media %(id)s"
+msgstr "وسائط %(id)s"
+
+msgid "More documents exist than this page shows."
+msgstr "توجد مستندات أكثر مما تعرضه هذه الصفحة."
+
+msgid "Move down"
+msgstr "نقل لأسفل"
+
+msgid "Move up"
+msgstr "نقل لأعلى"
+
+msgid "New block text"
+msgstr "نص المقطع الجديد"
+
+msgid "No CSRF token is available; writes will be refused."
+msgstr "لا يتوفر رمز CSRF؛ ستُرفض الكتابة."
+
+msgid "No documents are visible to you."
+msgstr "لا توجد مستندات مرئية لك."
+
+msgid "Not published"
+msgstr "غير منشور"
+
+msgid "Note"
+msgstr "ملاحظة"
+
+msgid "Publication"
+msgstr "النشر"
+
+msgid "Publication pointer deactivated."
+msgstr "تم تعطيل مؤشر النشر."
+
+msgid "Publication pointer moved."
+msgstr "تم نقل مؤشر النشر."
+
+msgid "Publish version"
+msgstr "نشر الإصدار"
+
+msgid "Published"
+msgstr "منشور"
+
+#, python-format
+msgid "Published on %(channel)s"
+msgstr "منشور على %(channel)s"
+
+msgid "Read page"
+msgstr "صفحة القراءة"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Request refused"
+msgstr "رُفض الطلب"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Save version"
+msgstr "حفظ الإصدار"
+
+msgid "Saved as a new immutable version."
+msgstr "تم الحفظ كإصدار جديد غير قابل للتغيير."
+
+msgid "Saving commits the autosaved working copy as a new immutable version."
+msgstr "الحفظ يثبّت نسخة العمل المحفوظة تلقائيًا كإصدار جديد غير قابل للتغيير."
+
+msgid "The CSRF token is missing or does not match the session."
+msgstr "رمز CSRF مفقود أو لا يطابق الجلسة."
+
+msgid "The document changed since you last saw it."
+msgstr "تغيّر المستند منذ آخر مشاهدة."
+
+msgid "The document was not found."
+msgstr "لم يُعثر على المستند."
+
+msgid "The metadata does not satisfy its schema."
+msgstr "البيانات الوصفية لا تطابق مخططها."
+
+msgid "The publication pointer cannot make that change."
+msgstr "لا يمكن لمؤشر النشر إجراء هذا التغيير."
+
+msgid "The request could not be completed."
+msgstr "تعذّر إكمال الطلب."
+
+msgid "The submitted form is invalid."
+msgstr "النموذج المرسل غير صالح."
+
+msgid "The version was not found."
+msgstr "لم يُعثر على الإصدار."
+
+msgid "The working copy is based on an older version."
+msgstr "نسخة العمل مبنية على إصدار أقدم."
+
+msgid "There is no active publication pointer."
+msgstr "لا يوجد مؤشر نشر نشط."
+
+msgid "There is no autosaved working copy to commit."
+msgstr "لا توجد نسخة عمل محفوظة تلقائيًا لتثبيتها."
+
+msgid "Title"
+msgstr "العنوان"
+
+#, python-format
+msgid "Unpublish %(channel)s"
+msgstr "إلغاء نشر %(channel)s"
+
+msgid "Unsaved changes…"
+msgstr "تغييرات غير محفوظة…"
+
+#, python-format
+msgid "Version %(number)s"
+msgstr "الإصدار %(number)s"
+
+msgid "Working copy autosaved (no version was created)."
+msgstr "تم حفظ نسخة العمل تلقائيًا (لم يُنشأ إصدار)."
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on %(base)s"
+msgstr "مراجعة نسخة العمل %(revision)s، مبنية على %(base)s"
+
+msgid "head"
+msgstr "الحالي"
+

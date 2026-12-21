@@ -1,0 +1,227 @@
+# Translations for the RhoSocial CMS Web surface.
+# This file is distributed under the same license as the project.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid "%(count)s document"
+msgid_plural "%(count)s documents"
+msgstr[0] "%(count)s documento"
+msgstr[1] "%(count)s documentos"
+msgstr[2] ""
+
+#, python-format
+msgid "%(count)s version"
+msgid_plural "%(count)s versions"
+msgstr[0] "%(count)s versión"
+msgstr[1] "%(count)s versiones"
+msgstr[2] ""
+
+#, python-format
+msgid "A %(type)s block is preserved as-is; this editor only changes text blocks."
+msgstr "Un bloque %(type)s se conserva tal cual; este editor solo cambia bloques de texto."
+
+msgid "A newer autosave exists; reload before editing."
+msgstr "Existe un autoguardado más reciente; recarga antes de editar."
+
+msgid "Add a block"
+msgstr "Añadir un bloque"
+
+msgid "Add block"
+msgstr "Añadir bloque"
+
+msgid "Another active publication already exists."
+msgstr "Ya existe otra publicación activa."
+
+msgid "Autosave"
+msgstr "Autoguardar"
+
+msgid "Autosave failed; your edits stay in this page."
+msgstr "El autoguardado falló; tus cambios siguen en esta página."
+
+msgid "Autosave first: there is no working copy to commit."
+msgstr "Autoguarda primero: no hay copia de trabajo que confirmar."
+
+#, python-format
+msgid "Autosave refused (%(status)s)."
+msgstr "Autoguardado rechazado (%(status)s)."
+
+msgid "Autosaved (working copy only)."
+msgstr "Autoguardado (solo copia de trabajo)."
+
+msgid "Autosaving…"
+msgstr "Autoguardando…"
+
+msgid "Back to documents"
+msgstr "Volver a los documentos"
+
+msgid "Change language"
+msgstr "Cambiar idioma"
+
+#, python-format
+msgid "Document revision %(revision)s"
+msgstr "Revisión del documento %(revision)s"
+
+msgid "Documents"
+msgstr "Documentos"
+
+msgid "Edit"
+msgstr "Editar"
+
+#, python-format
+msgid "Edit %(title)s"
+msgstr "Editar %(title)s"
+
+msgid "Edit this document"
+msgstr "Editar este documento"
+
+msgid "Forbidden"
+msgstr "Prohibido"
+
+#, python-format
+msgid "Head version %(number)s"
+msgstr "Versión actual %(number)s"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Markdown source"
+msgstr "Fuente Markdown"
+
+#, python-format
+msgid "Media %(id)s"
+msgstr "Medio %(id)s"
+
+msgid "More documents exist than this page shows."
+msgstr "Existen más documentos de los que muestra esta página."
+
+msgid "Move down"
+msgstr "Bajar"
+
+msgid "Move up"
+msgstr "Subir"
+
+msgid "New block text"
+msgstr "Texto del bloque nuevo"
+
+msgid "No CSRF token is available; writes will be refused."
+msgstr "No hay token CSRF; las escrituras se rechazarán."
+
+msgid "No documents are visible to you."
+msgstr "No hay documentos visibles para ti."
+
+msgid "Not published"
+msgstr "Sin publicar"
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Publication"
+msgstr "Publicación"
+
+msgid "Publication pointer deactivated."
+msgstr "Puntero de publicación desactivado."
+
+msgid "Publication pointer moved."
+msgstr "Puntero de publicación movido."
+
+msgid "Publish version"
+msgstr "Publicar versión"
+
+msgid "Published"
+msgstr "Publicado"
+
+#, python-format
+msgid "Published on %(channel)s"
+msgstr "Publicado en %(channel)s"
+
+msgid "Read page"
+msgstr "Página de lectura"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Request refused"
+msgstr "Solicitud rechazada"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save version"
+msgstr "Guardar versión"
+
+msgid "Saved as a new immutable version."
+msgstr "Guardado como nueva versión inmutable."
+
+msgid "Saving commits the autosaved working copy as a new immutable version."
+msgstr "Guardar confirma la copia de trabajo como nueva versión inmutable."
+
+msgid "The CSRF token is missing or does not match the session."
+msgstr "Falta el token CSRF o no coincide con la sesión."
+
+msgid "The document changed since you last saw it."
+msgstr "El documento cambió desde la última vez que lo viste."
+
+msgid "The document was not found."
+msgstr "No se encontró el documento."
+
+msgid "The metadata does not satisfy its schema."
+msgstr "Los metadatos no cumplen su esquema."
+
+msgid "The publication pointer cannot make that change."
+msgstr "El puntero de publicación no puede hacer ese cambio."
+
+msgid "The request could not be completed."
+msgstr "No se pudo completar la solicitud."
+
+msgid "The submitted form is invalid."
+msgstr "El formulario enviado no es válido."
+
+msgid "The version was not found."
+msgstr "No se encontró la versión."
+
+msgid "The working copy is based on an older version."
+msgstr "La copia de trabajo se basa en una versión anterior."
+
+msgid "There is no active publication pointer."
+msgstr "No hay puntero de publicación activo."
+
+msgid "There is no autosaved working copy to commit."
+msgstr "No hay copia de trabajo autoguardada que confirmar."
+
+msgid "Title"
+msgstr "Título"
+
+#, python-format
+msgid "Unpublish %(channel)s"
+msgstr "Despublicar %(channel)s"
+
+msgid "Unsaved changes…"
+msgstr "Cambios sin guardar…"
+
+#, python-format
+msgid "Version %(number)s"
+msgstr "Versión %(number)s"
+
+msgid "Working copy autosaved (no version was created)."
+msgstr "Copia de trabajo autoguardada (no se creó versión)."
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on %(base)s"
+msgstr "Revisión de la copia de trabajo %(revision)s, basada en %(base)s"
+
+msgid "head"
+msgstr "actual"
+

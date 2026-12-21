@@ -30,6 +30,8 @@ from .adapters.identity.access import BearerAccessResolver, LocalCredentialSourc
 from .adapters.identity.agentplane import AgentplaneIdentityResolver
 from .adapters.identity.base import IdentityResolver
 from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver
+from .adapters.web.base import BrowserAuthenticator
+from .adapters.web.identity import AgentplaneBrowserIdentity, LocalBrowserIdentity
 from .media import (
     AsyncLocalMediaStorage,
     AsyncS3MediaStorage,
@@ -157,6 +159,7 @@ class Container:
     repositories: Repositories
     services: Services
     manages_identity_backend: bool = False
+    browser: BrowserAuthenticator | None = None
 
     def real_storage(self) -> Storage:
         """The storage the readiness probe pings."""
@@ -178,6 +181,7 @@ class Container:
         site: SiteConfig | None = None,
         repositories: Repositories | None = None,
         clock: Clock | None = None,
+        browser: BrowserAuthenticator | None = None,
     ) -> Container:
         """Select one implementation of every port from the typed settings.
 
@@ -208,6 +212,9 @@ class Container:
             manages_identity_backend=(
                 identity is None and settings.identity.system is IdentitySystem.LOCAL
             ),
+            browser=(
+                browser if browser is not None else cls.browser_from(settings, resolved_identity)
+            ),
         )
 
     @classmethod
@@ -228,6 +235,36 @@ class Container:
         ):
             return LocalCredentialSource(identity)
         return identity.verifier
+
+    @classmethod
+    def browser_from(
+        cls,
+        settings: Settings,
+        identity: IdentityResolver,
+    ) -> BrowserAuthenticator | None:
+        """The browser identity of the selected system, when Web is on.
+
+        The branch on the identity system's name exists only here. A custom
+        resolver (tests, embedding) has no browser mechanism of its own, so it
+        answers anonymous until the host injects one.
+        """
+        if not settings.surfaces.web:
+            return None
+        if settings.identity.system is IdentitySystem.LOCAL:
+            if not isinstance(identity, LocalIdentityResolver):
+                return None
+            return LocalBrowserIdentity(
+                identity,
+                session_cookie=settings.identity.session_cookie,
+                csrf_cookie=settings.web_csrf_cookie,
+            )
+        if not isinstance(identity, AgentplaneIdentityResolver):
+            return None
+        return AgentplaneBrowserIdentity(
+            identity,
+            access_cookie=settings.web_access_cookie,
+            csrf_cookie=settings.web_csrf_cookie,
+        )
 
     @classmethod
     def repositories_from(cls, storage: Storage) -> Repositories:

@@ -23,7 +23,7 @@ Container ──────────────► storage (PostgreSQL pool
       ▼
 CmsApplications ───────► AsyncApplication("rest")  → FastAPI routes
                          AsyncApplication("mcp")   → MCP tools
-                         AsyncApplication("web")   → declared, empty for now
+                         AsyncApplication("web")   → Jinja pages mounted alongside
       │
       ▼
 serve.create_app()        zero-argument uvicorn factory
@@ -154,19 +154,19 @@ code is untouched. No live database and no Keycloak are used.
 
 ## 8. What remains for the Web editor
 
-The Web surface is declared in settings and assembled as an empty
-`AsyncApplication`; no Web binding exists yet. Remaining work:
+The Web surface is mounted when ``CMS_ENABLE_WEB=1``: document list, reading
+page, and a single-document editor (text blocks, add/remove/reorder, autosave,
+explicit save, publish/unpublish) with browser identity, CSRF-protected forms
+and post/redirect/get. Six-language catalogues, RTL support and Babel
+formatting are in place. Remaining work:
 
-- Jinja page shell and the shared `rhosocial.webui` assets (tokens, layout,
-  RTL support), served below the deployment prefix.
-- Session-cookie identity for the browser (the REST shell only reads bearer
-  credentials today) and the login/redirect flow to the identity app.
-- The block editor (WYSIWYG, block palette, drag/drop, undo/redo), autosave
-  status and conflict display.
+- The full block editor (WYSIWYG, block palette, drag/drop, undo/redo),
+  autosave conflict display.
 - Version timeline/diff, suggestion review and accept/reject, visibility
-  sharing, publish/schedule dialogs, preview by language/visibility.
-- The six UN languages, Arabic `dir="rtl"`, CSRF protection for forms.
-- Read-only public reading pages (canonical URL, OG/JSON-LD, feeds, sitemap,
-  robots, analytics injection only on public pages) and the copilot panel.
+  sharing, preview by language/visibility.
+- Read-only public site extras (canonical URL is the document page today; OG,
+  JSON-LD and feeds exist, but sitemap/robots/analytics injection do not).
 - Media serving for the local provider (the registry is built; the HTTP mount
   is not).
+- The copilot panel.
+

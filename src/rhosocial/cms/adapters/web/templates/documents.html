@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/documents.html #}
+{% block content %}
+<h1>{{ gettext("Documents") }}</h1>
+<p class="cms-meta">{{ ngettext("%(count)s document", "%(count)s documents", page.items|length) % {"count": format_number(page.items|length)} }}</p>
+{% if page.items %}
+<ul class="cms-doc-list">
+  {% for item in page.items %}
+  <li class="cms-doc-list-item">
+    <a class="cms-doc-title" href="{{ links.url('/documents/' ~ item.id) }}">{{ item.title }}</a>
+    <span class="cms-meta">{{ item.language }} · {{ item.status }} · {{ item.visibility.audience.value }}</span>
+    <a class="cms-action" href="{{ links.url('/edit/' ~ item.id) }}">{{ gettext("Edit") }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="cms-empty">{{ gettext("No documents are visible to you.") }}</p>
+{% endif %}
+{% if page.truncated %}
+<p class="cms-meta">{{ gettext("More documents exist than this page shows.") }}</p>
+{% endif %}
+{% endblock %}
