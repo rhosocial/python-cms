@@ -17,6 +17,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from rhosocial.activerecord.backend.expression import (
+    Column,
     ColumnCheckConstraint,
     ColumnConstraint,
     ColumnDefaultConstraint,
@@ -136,6 +137,19 @@ class CmsDdl:
             self._dialect,
             ">=",
             IntegerColumn(self._dialect, column),
+            cast("SQLValue", Literal(self._dialect, value, inline=True)),
+        )
+
+    def equals(self, column: str, value: Any) -> SQLPredicate:
+        """``"<column>" = <value>`` with an inline literal, for index predicates.
+
+        A partial index's ``WHERE`` accepts no bind parameters for the same
+        reason a CHECK does not.
+        """
+        return ComparisonPredicate(
+            self._dialect,
+            "=",
+            Column(self._dialect, column),
             cast("SQLValue", Literal(self._dialect, value, inline=True)),
         )
 

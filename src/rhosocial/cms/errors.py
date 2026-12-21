@@ -131,3 +131,84 @@ class SuggestionDocumentMismatchError(SuggestionError):
             suggestion_id,
             f"it belongs to document {actual_document_id}, not {document_id}",
         )
+
+
+class CollectionNotFoundError(DomainError):
+    """No live collection with this id exists."""
+
+    code = "collection_not_found"
+
+    def __init__(self, collection_id: UUID) -> None:
+        self.collection_id = collection_id
+        super().__init__(f"collection {collection_id} was not found")
+
+
+class MetadataError(DomainError):
+    """Article metadata does not satisfy its collection schema."""
+
+    code = "metadata_invalid"
+
+    def __init__(self, path: str, reason: str) -> None:
+        self.path = path
+        self.reason = reason
+        super().__init__(f"metadata at {path} is invalid: {reason}")
+
+
+class MetadataSchemaError(DomainError):
+    """A collection schema change breaks existing articles."""
+
+    def __init__(self, current: int, requested: int, reason: str) -> None:
+        self.current = current
+        self.requested = requested
+        self.reason = reason
+        super().__init__(f"schema version {requested} is not compatible with {current}: {reason}")
+
+
+class AutosaveConflictError(DomainError):
+    """An autosave expected an older draft revision than the stored one."""
+
+    def __init__(self, document_id: UUID, expected: int, actual: int) -> None:
+        self.document_id = document_id
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"autosave of document {document_id}: expected revision {expected}, " f"found {actual}"
+        )
+
+
+class PublicationError(DomainError):
+    """Base class of publication-pointer errors."""
+
+
+class PublicationNotFoundError(PublicationError):
+    """No active publication pointer exists for the document and channel."""
+
+    code = "publication_not_found"
+
+    def __init__(self, document_id: UUID, channel: str) -> None:
+        self.document_id = document_id
+        self.channel = channel
+        super().__init__(f"document {document_id} has no active publication on channel {channel!r}")
+
+
+class PublicationStateError(PublicationError):
+    """The publication pointer does not allow the requested transition."""
+
+    def __init__(self, publication_id: UUID, current: str, requested: str) -> None:
+        self.publication_id = publication_id
+        self.current = current
+        self.requested = requested
+        super().__init__(f"publication {publication_id}: cannot {requested} while it is {current}")
+
+
+class PublicationConflictError(PublicationError):
+    """Another active pointer already exists for the document and channel."""
+
+    def __init__(self, document_id: UUID, channel: str, publication_id: UUID) -> None:
+        self.document_id = document_id
+        self.channel = channel
+        self.publication_id = publication_id
+        super().__init__(
+            f"document {document_id} already has an active publication "
+            f"{publication_id} on channel {channel!r}"
+        )

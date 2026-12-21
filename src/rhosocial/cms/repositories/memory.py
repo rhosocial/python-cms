@@ -1,9 +1,10 @@
 # src/rhosocial/cms/repositories/memory.py
-"""In-memory fake of the document port.
+"""In-memory fakes of the content ports.
 
-Deterministic and I/O-free: it stores the domain aggregates it is given and
-answers reads from them, so an action's contract can be tested without a
-database or a driver. It is a test double, not a production backend.
+Deterministic and I/O-free: they store the domain values they are given and
+answer reads from them, so a contract can be tested without a database or a
+driver. They are test doubles, not production backends, but they enforce the
+same pointer uniqueness the database index does.
 """
 
 from __future__ import annotations
@@ -11,7 +12,20 @@ from __future__ import annotations
 from collections.abc import Iterable
 from uuid import UUID
 
+from pydantic import AwareDatetime
+
+from ..domain import (
+    Collection,
+    DocumentEditor,
+    Draft,
+    PublicArticle,
+    Publication,
+)
+from ..errors import PublicationConflictError, PublicationNotFoundError
+from .collections import CollectionRepository
 from .documents import DocumentDetail, DocumentRepository
+from .drafts import DraftRepository
+from .publications import PublicationRepository
 
 
 class InMemoryDocumentRepository(DocumentRepository):
@@ -24,3 +38,136 @@ class InMemoryDocumentRepository(DocumentRepository):
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         return self._details.get(document_id)
+
+
+class InMemoryCollectionRepository(CollectionRepository):
+    """A dictionary-backed :class:`CollectionRepository`."""
+
+    def __init__(self, collections: Iterable[Collection] = ()) -> None:
+        self._collections: dict[UUID, Collection] = {
+            collection.id: collection for collection in collections
+        }
+
+    async def get(self, collection_id: UUID) -> Collection | None:
+        return self._collections.get(collection_id)
+
+    async def list_all(self) -> tuple[Collection, ...]:
+        return tuple(self._collections.values())
+
+    async def add(self, collection: Collection) -> Collection:
+        self._collections[collection.id] = collection
+        return collection
+
+
+class InMemoryDraftRepository(DraftRepository):
+    """A dictionary-backed :class:`DraftRepository`: one row per document."""
+
+    def __init__(self, drafts: Iterable[Draft] = ()) -> None:
+        self._drafts: dict[UUID, Draft] = {draft.document_id: draft for draft in drafts}
+
+    async def get(self, document_id: UUID) -> Draft | None:
+        return self._drafts.get(document_id)
+
+    async def upsert(self, draft: Draft) -> Draft:
+        self._drafts[draft.document_id] = draft
+        return draft
+
+
+class InMemoryPublicationRepository(PublicationRepository):
+    """A list-backed :class:`PublicationRepository` over domain editors."""
+
+    def __init__(
+        self,
+        editors: Iterable[DocumentEditor] = (),
+        publications: Iterable[Publication] = (),
+    ) -> None:
+        self._editors: dict[UUID, DocumentEditor] = {
+            editor.document.id: editor for editor in editors
+        }
+        self._publications: list[Publication] = []
+        for publication in publications:
+            self._check_unique(publication)
+            self._publications.append(publication)
+
+    def _check_unique(self, candidate: Publication) -> None:
+        if not candidate.active:
+            return
+        for existing in self._publications:
+            if (
+                existing.active
+                and existing.id != candidate.id
+                and existing.document_id == candidate.document_id
+                and existing.channel == candidate.channel
+            ):
+                raise PublicationConflictError(
+                    candidate.document_id,
+                    candidate.channel,
+                    existing.id,
+                )
+
+    def _active(self, document_id: UUID, channel: str) -> Publication | None:
+        for publication in self._publications:
+            if (
+                publication.active
+                and publication.document_id == document_id
+                and publication.channel == channel
+            ):
+                return publication
+        return None
+
+    async def get_active(self, document_id: UUID, channel: str) -> Publication | None:
+        return self._active(document_id, channel)
+
+    async def history(self, document_id: UUID) -> tuple[Publication, ...]:
+        matching = [
+            publication
+            for publication in self._publications
+            if publication.document_id == document_id
+        ]
+        return tuple(sorted(matching, key=lambda item: item.published_at))
+
+    async def publish(self, publication: Publication) -> Publication:
+        current = self._active(publication.document_id, publication.channel)
+        if current is not None:
+            deactivated = current.deactivate(
+                actor=publication.published_by,
+                at=publication.published_at,
+            )
+            self._publications[self._publications.index(current)] = deactivated
+        self._publications.append(publication)
+        return publication
+
+    async def unpublish(
+        self,
+        document_id: UUID,
+        channel: str,
+        *,
+        actor: str,
+        at: AwareDatetime,
+    ) -> Publication:
+        current = self._active(document_id, channel)
+        if current is None:
+            raise PublicationNotFoundError(document_id, channel)
+        deactivated = current.deactivate(actor=actor, at=at)
+        self._publications[self._publications.index(current)] = deactivated
+        return deactivated
+
+    async def public_article(
+        self,
+        document_id: UUID,
+        channel: str,
+        at: AwareDatetime | None = None,
+    ) -> PublicArticle | None:
+        editor = self._editors.get(document_id)
+        if editor is None:
+            return None
+        publication = self._active(document_id, channel)
+        if publication is None:
+            return None
+        version = editor.history.get(publication.version_id)
+        return PublicArticle.project(
+            document=editor.document,
+            version=version,
+            publication=publication,
+            at=at,
+        )

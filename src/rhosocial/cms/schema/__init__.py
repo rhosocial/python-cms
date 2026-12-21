@@ -16,9 +16,14 @@ from rhosocial.activerecord.backend.expression.objects import Schema
 
 from ..tables import ALL_TABLES, DROP_ORDER, SCHEMA
 from ._ddl import CmsDdl, TableDdl
+from .collections import CollectionsTable
+from .document_tags import DocumentTagsTable
 from .document_versions import DocumentVersionsTable
 from .documents import DocumentsTable
+from .drafts import DraftsTable
+from .publications import PublicationsTable
 from .suggestions import SuggestionsTable
+from .tags import TagsTable
 
 if TYPE_CHECKING:
     from rhosocial.activerecord.backend.dialect.base import SQLDialectBase
@@ -34,9 +39,14 @@ class CmsSchema:
     """
 
     TABLES: tuple[type[TableDdl], ...] = (
+        CollectionsTable,
         DocumentsTable,
         DocumentVersionsTable,
         SuggestionsTable,
+        TagsTable,
+        DocumentTagsTable,
+        DraftsTable,
+        PublicationsTable,
     )
 
     @classmethod
@@ -89,8 +99,13 @@ class CmsSchema:
 __all__ = [
     "CmsDdl",
     "CmsSchema",
+    "CollectionsTable",
+    "DocumentTagsTable",
     "DocumentVersionsTable",
     "DocumentsTable",
+    "DraftsTable",
+    "PublicationsTable",
     "SuggestionsTable",
     "TableDdl",
+    "TagsTable",
 ]
