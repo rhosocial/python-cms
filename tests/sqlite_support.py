@@ -97,6 +97,25 @@ class SqliteSchema:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS suggestions (
+            id TEXT PRIMARY KEY,
+            document_id TEXT NOT NULL,
+            base_version_id TEXT NOT NULL,
+            action TEXT NOT NULL,
+            origin TEXT NOT NULL,
+            origin_model TEXT,
+            proposed_blocks TEXT NOT NULL,
+            proposed_title TEXT,
+            note TEXT,
+            status TEXT NOT NULL,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            decided_by TEXT,
+            decided_at TEXT,
+            applied_version_id TEXT
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS drafts (
             document_id TEXT PRIMARY KEY,
             base_version_id TEXT,

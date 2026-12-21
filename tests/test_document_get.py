@@ -28,6 +28,7 @@ from rhosocial.cms.repositories import (
     InMemoryDocumentRepository,
 )
 from rhosocial.cms.services import Clock, DocumentService
+from rhosocial.cms.site import SiteConfig
 from rhosocial.cms.views import DocumentDetailView
 
 
@@ -38,7 +39,8 @@ def build_controller(repository: InMemoryDocumentRepository | None = None) -> Do
             repository or InMemoryDocumentRepository(),
             InMemoryCollectionRepository(),
             Clock(),
-        )
+        ),
+        SiteConfig(base_url="http://testserver", title="Test CMS"),
     )
 
 
@@ -85,6 +87,9 @@ class TestDocumentGetSpec:
             "document.get",
             "document.create",
             "document.list",
+            "document.version",
+            "document.section",
+            "document.create_draft",
         }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:

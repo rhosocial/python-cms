@@ -260,3 +260,25 @@ class BlockList(RootModel[tuple[Block, ...]]):
             if block.id == block_id:
                 return block
         raise BlockNotFoundError(block_id)
+
+    def section(self, anchor: str) -> BlockList:
+        """The anchor block and the section it opens.
+
+        A heading opens a section that runs until the next heading of the same
+        or a higher level; any other block is a one-block section. Anchors are
+        block ids, which are stable within one immutable version.
+        """
+        blocks = self.root
+        start = next((index for index, block in enumerate(blocks) if block.id == anchor), None)
+        if start is None:
+            raise BlockNotFoundError(anchor)
+        opening = blocks[start]
+        if not isinstance(opening, HeadingBlock):
+            return BlockList(root=(opening,))
+        end = len(blocks)
+        for index in range(start + 1, len(blocks)):
+            candidate = blocks[index]
+            if isinstance(candidate, HeadingBlock) and candidate.level <= opening.level:
+                end = index
+                break
+        return BlockList(root=blocks[start:end])

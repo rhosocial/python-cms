@@ -22,6 +22,8 @@ from ..domain import (
     Draft,
     PublicArticle,
     Publication,
+    SaveResult,
+    Suggestion,
     VersionHistory,
 )
 from ..errors import PublicationConflictError, PublicationNotFoundError
@@ -29,6 +31,7 @@ from .collections import CollectionRepository
 from .documents import DocumentDetail, DocumentRepository
 from .drafts import DraftRepository
 from .publications import PublicationRepository
+from .suggestions import SuggestionRepository
 
 
 class InMemoryDocumentRepository(DocumentRepository):
@@ -58,6 +61,15 @@ class InMemoryDocumentRepository(DocumentRepository):
         self._editors[document.id] = DocumentEditor(
             document=document,
             history=VersionHistory(document_id=document.id, versions=(version,)),
+        )
+        return detail
+
+    async def commit(self, result: SaveResult) -> DocumentDetail:
+        detail = DocumentDetail(document=result.document, head=result.version)
+        self._details[result.document.id] = detail
+        self._editors[result.document.id] = DocumentEditor(
+            document=result.document,
+            history=result.history,
         )
         return detail
 
@@ -107,6 +119,25 @@ class InMemoryDraftRepository(DraftRepository):
     async def upsert(self, draft: Draft) -> Draft:
         self._drafts[draft.document_id] = draft
         return draft
+
+    async def delete(self, document_id: UUID) -> None:
+        self._drafts.pop(document_id, None)
+
+
+class InMemorySuggestionRepository(SuggestionRepository):
+    """A dictionary-backed :class:`SuggestionRepository`."""
+
+    def __init__(self, suggestions: Iterable[Suggestion] = ()) -> None:
+        self._suggestions: dict[UUID, Suggestion] = {
+            suggestion.id: suggestion for suggestion in suggestions
+        }
+
+    async def add(self, suggestion: Suggestion) -> Suggestion:
+        self._suggestions[suggestion.id] = suggestion
+        return suggestion
+
+    async def get(self, suggestion_id: UUID) -> Suggestion | None:
+        return self._suggestions.get(suggestion_id)
 
 
 class InMemoryPublicationRepository(PublicationRepository):

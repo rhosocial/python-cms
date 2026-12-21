@@ -12,17 +12,21 @@ from .documents import (
     DOCUMENTS_READ,
     DOCUMENTS_WRITE,
     CreateDocument,
+    CreateDraft,
     DocumentsController,
     GetDocument,
+    GetDocumentVersion,
     ListDocuments,
+    ReadDocumentSection,
 )
-from .drafts import DRAFTS_WRITE, AutosaveDraft, DraftsController
+from .drafts import DRAFTS_WRITE, AutosaveDraft, DraftsController, SaveDraft
 from .publications import (
     PUBLICATIONS_WRITE,
     PublicationsController,
     PublishDocument,
     UnpublishDocument,
 )
+from .suggestions import SUGGESTIONS_WRITE, CreateSuggestion, SuggestionsController
 
 __all__ = [
     "COLLECTIONS_READ",
@@ -31,16 +35,23 @@ __all__ = [
     "DOCUMENTS_WRITE",
     "DRAFTS_WRITE",
     "PUBLICATIONS_WRITE",
+    "SUGGESTIONS_WRITE",
     "AutosaveDraft",
     "CollectionsController",
     "CreateCollection",
     "CreateDocument",
+    "CreateDraft",
+    "CreateSuggestion",
     "DocumentsController",
     "DraftsController",
     "GetDocument",
+    "GetDocumentVersion",
     "ListCollections",
     "ListDocuments",
     "PublicationsController",
     "PublishDocument",
+    "ReadDocumentSection",
+    "SaveDraft",
+    "SuggestionsController",
     "UnpublishDocument",
 ]

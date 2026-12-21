@@ -29,6 +29,7 @@ from ..domain import (
     Draft,
     Locale,
     Publication,
+    SaveResult,
     Suggestion,
     SuggestionAction,
     SuggestionOrigin,
@@ -39,7 +40,7 @@ from ..domain import (
     VersionSource,
     Visibility,
 )
-from ..errors import VersionNotFoundError
+from ..errors import DocumentNotFoundError, RevisionConflictError, VersionNotFoundError
 from ..models import (
     CollectionModel,
     DocumentModel,
@@ -379,6 +380,10 @@ class DocumentRepository(ABC):
         """Persist a new document and its first version in one write."""
 
     @abstractmethod
+    async def commit(self, result: SaveResult) -> DocumentDetail:
+        """Persist one head change: update the document, append the version."""
+
+    @abstractmethod
     async def list_documents(
         self,
         *,
@@ -467,6 +472,42 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             await DocumentRowMapper.from_document(document).save()
             await DocumentRowMapper.from_version(version).save()
         return DocumentDetail(document=document, head=version)
+
+    async def commit(self, result: SaveResult) -> DocumentDetail:
+        """Update the head row and insert the version in one transaction.
+
+        The version row is only ever inserted: a committed head change never
+        rewrites an existing snapshot (project rule 2). The document row is the
+        one mutable side of the pair, and it is updated from the domain value
+        the editor already validated.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(result.document.id))
+            if row is None:
+                raise DocumentNotFoundError(result.document.id)
+            if row.revision != result.document.revision - 1:
+                # Another commit advanced the head between the editor's read
+                # and this write; the caller's lock token is stale.
+                raise RevisionConflictError(
+                    document_id=result.document.id,
+                    expected=result.document.revision - 1,
+                    actual=row.revision,
+                )
+            updated = DocumentRowMapper.from_document(result.document)
+            row.head_version_id = updated.head_version_id
+            row.revision = updated.revision
+            row.title = updated.title
+            row.summary = updated.summary
+            row.status = updated.status
+            row.tags = updated.tags
+            row.metadata = updated.metadata
+            row.metadata_schema_version = updated.metadata_schema_version
+            row.visibility = updated.visibility
+            row.updated_by = updated.updated_by
+            row.updated_at = updated.updated_at
+            await row.save()
+            await DocumentRowMapper.from_version(result.version).save()
+        return DocumentDetail(document=result.document, head=result.version)
 
     async def list_documents(
         self,

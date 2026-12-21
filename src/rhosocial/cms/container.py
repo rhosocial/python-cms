@@ -48,10 +48,12 @@ from .repositories import (
     ActiveRecordDocumentRepository,
     ActiveRecordDraftRepository,
     ActiveRecordPublicationRepository,
+    ActiveRecordSuggestionRepository,
     CollectionRepository,
     DocumentRepository,
     DraftRepository,
     PublicationRepository,
+    SuggestionRepository,
 )
 from .services import (
     Clock,
@@ -59,6 +61,7 @@ from .services import (
     DocumentService,
     DraftService,
     PublicationService,
+    SuggestionService,
 )
 from .settings import IdentitySystem, Settings
 from .site import SiteConfig
@@ -83,6 +86,7 @@ class Repositories:
     documents: DocumentRepository
     drafts: DraftRepository
     publications: PublicationRepository
+    suggestions: SuggestionRepository
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,7 @@ class Services:
     documents: DocumentService
     drafts: DraftService
     publications: PublicationService
+    suggestions: SuggestionService
 
 
 @dataclass(frozen=True)
@@ -232,6 +237,7 @@ class Container:
             documents=ActiveRecordDocumentRepository(storage),
             drafts=ActiveRecordDraftRepository(storage),
             publications=ActiveRecordPublicationRepository(storage),
+            suggestions=ActiveRecordSuggestionRepository(storage),
         )
 
     @classmethod
@@ -248,6 +254,11 @@ class Container:
             publications=PublicationService(
                 repositories.documents,
                 repositories.publications,
+                clock,
+            ),
+            suggestions=SuggestionService(
+                repositories.suggestions,
+                repositories.documents,
                 clock,
             ),
         )

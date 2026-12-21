@@ -31,6 +31,10 @@ class DraftRepository(ABC):
     async def upsert(self, draft: Draft) -> Draft:
         """Insert or overwrite the single autosave row of the document."""
 
+    @abstractmethod
+    async def delete(self, document_id: UUID) -> None:
+        """Drop the autosave row; a committed draft has become a version."""
+
 
 class ActiveRecordDraftRepository(DraftRepository):
     """Upserts autosaves through ``cms.drafts``."""
@@ -73,3 +77,9 @@ class ActiveRecordDraftRepository(DraftRepository):
             row.updated_at = draft.updated_at
             await row.save()
         return draft
+
+    async def delete(self, document_id: UUID) -> None:
+        async with self._scope(write=True):
+            row = cast(DraftModel | None, await DraftModel.find_one(document_id))
+            if row is not None:
+                await row.delete()

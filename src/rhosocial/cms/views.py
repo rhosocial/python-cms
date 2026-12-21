@@ -9,6 +9,7 @@ domain change cannot silently mutate an already-returned envelope.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -21,8 +22,10 @@ from .domain import (
     Document,
     DocumentVersion,
     Draft,
+    HeadingBlock,
     PublicArticle,
     Publication,
+    Suggestion,
     Visibility,
 )
 
@@ -277,3 +280,110 @@ class PublicArticleView(BaseModel):
             version=VersionView.from_version(article.version),
             publication=PublicationView.from_publication(article.publication),
         )
+
+
+class SuggestionView(BaseModel):
+    """Projection of one stored suggestion; never a version."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: UUID
+    document_id: UUID
+    base_version_id: UUID
+    action: str
+    origin: str
+    origin_model: str | None
+    proposed_blocks: BlockList
+    proposed_title: str | None
+    note: str | None
+    status: str
+    created_by: str
+    created_at: datetime
+    decided_by: str | None
+    decided_at: datetime | None
+    applied_version_id: UUID | None
+
+    @classmethod
+    def from_suggestion(cls, suggestion: Suggestion) -> SuggestionView:
+        """Project a domain suggestion."""
+        return cls(
+            id=suggestion.id,
+            document_id=suggestion.document_id,
+            base_version_id=suggestion.base_version_id,
+            action=suggestion.action.value,
+            origin=suggestion.origin.value,
+            origin_model=suggestion.origin_model,
+            proposed_blocks=suggestion.proposed_blocks,
+            proposed_title=suggestion.proposed_title,
+            note=suggestion.note,
+            status=suggestion.status.value,
+            created_by=suggestion.created_by,
+            created_at=suggestion.created_at,
+            decided_by=suggestion.decided_by,
+            decided_at=suggestion.decided_at,
+            applied_version_id=suggestion.applied_version_id,
+        )
+
+
+class SectionView(BaseModel):
+    """One section of one immutable version, bounded to ``max_chars``.
+
+    The text is a plain projection (the block kind in brackets, then its
+    readable payload), not HTML: an adapter that renders markup does so
+    separately, and nothing here can exceed the requested budget.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document_id: UUID
+    version_id: UUID
+    version_no: int
+    anchor: str
+    title: str | None
+    text: str
+    truncated: bool
+
+    @classmethod
+    def from_section(
+        cls,
+        version: DocumentVersion,
+        *,
+        anchor: str,
+        section: BlockList,
+        max_chars: int,
+    ) -> SectionView:
+        """Project ``section`` of ``version``, cutting it at ``max_chars``."""
+        full = "\n\n".join(cls.line_of(block) for block in section.blocks())
+        opening = section.root[0] if section.root else None
+        return cls(
+            document_id=version.document_id,
+            version_id=version.id,
+            version_no=version.version_no,
+            anchor=anchor,
+            title=opening.text if isinstance(opening, HeadingBlock) else None,
+            text=full[:max_chars],
+            truncated=len(full) > max_chars,
+        )
+
+    @staticmethod
+    def line_of(block: Any) -> str:
+        """One block as a readable line: its kind, text and remaining payload."""
+        payload = block.model_dump(mode="json")
+        kind = str(payload.pop("type", "block"))
+        payload.pop("id", None)
+        text = payload.pop("text", None)
+        if isinstance(text, str):
+            rest = f" {json.dumps(payload, ensure_ascii=False)}" if payload else ""
+            return f"[{kind}] {text}{rest}"
+        return f"[{kind}] {json.dumps(payload, ensure_ascii=False)}"
+
+
+class DraftCreatedView(BaseModel):
+    """The MCP draft-creation envelope: ids plus the links a client opens."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    article_id: UUID
+    version: int
+    url: str
+    edit_url: str

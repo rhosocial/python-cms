@@ -8,13 +8,24 @@ credential and reaches an action through ``ActionContext`` (project rule 1).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 from uuid import UUID
 
 from pydantic import Field
 from rhosocial.agentplane.extras.pydantic import PydanticInput
 
-from .domain import BlockList, Collection, Document, Locale, Slug, Visibility
+from .domain import (
+    BlockList,
+    Collection,
+    Document,
+    DocumentVersion,
+    Locale,
+    Slug,
+    SuggestionAction,
+    SuggestionOrigin,
+    Visibility,
+)
 
 InputT = TypeVar("InputT", bound="CmsInput")
 
@@ -88,7 +99,26 @@ class CmsInput(PydanticInput):
         """Return ``value`` as this model, parsing a raw mapping if needed."""
         if isinstance(value, cls):
             return value
-        return cast(InputT, cls.from_protocol_data(value or {}))
+        return cls.from_protocol_data(value or {})
+
+    @classmethod
+    def from_protocol_data(cls: type[InputT], raw: Mapping[str, Any]) -> InputT:
+        """Parse raw data, reading an explicit null of an optional field as absent.
+
+        The MCP argument model is generated from the JSON schema, and a field
+        whose default comes from a factory (``default_factory``) has no schema
+        default: the generated model then sends ``None`` even when the caller
+        omitted the field. Dropping those nulls keeps a transport artefact from
+        overriding the model's own default. A required field still rejects
+        null, because only optional fields are normalised.
+        """
+        optional = {name for name, field in cls.model_fields.items() if not field.is_required()}
+        cleaned = {
+            key: value
+            for key, value in dict(raw).items()
+            if not (value is None and key in optional)
+        }
+        return cast(InputT, super().from_protocol_data(cleaned))
 
     @classmethod
     def protocol_schema(cls) -> dict[str, Any]:
@@ -212,6 +242,80 @@ class DraftAutosaveInput(CmsInput):
         ge=0,
         description="Autosave revision the caller last saw, for optimistic locking.",
     )
+
+
+class DocumentSaveInput(CmsInput):
+    """Input of ``document.save``: commit the current draft as a new version.
+
+    The content is not repeated here: the action reads the autosaved working
+    copy and turns it into an immutable version. ``base_version_id`` comes
+    from that draft, so a draft derived from an older head is refused (409)
+    instead of silently overwriting newer content.
+    """
+
+    document_id: UUID
+    expected_revision: int | None = Field(
+        default=None,
+        ge=0,
+        description="Document head revision the caller last saw, for optimistic locking.",
+    )
+    note: str | None = Field(
+        default=None,
+        max_length=DocumentVersion.MAX_NOTE_LENGTH,
+        description="Optional note recorded on the new version.",
+    )
+
+
+class DocumentVersionGetInput(CmsInput):
+    """Input of ``document.version``: one immutable version by number or id."""
+
+    document_id: UUID
+    version: str = Field(
+        min_length=1,
+        max_length=40,
+        description="Version number (for example '2') or version id (a UUID).",
+    )
+
+
+class DocumentSectionInput(CmsInput):
+    """Input of ``document.section``: one bounded section of a version."""
+
+    document_id: UUID
+    anchor: str = Field(
+        min_length=1,
+        max_length=80,
+        description="Block id of the section's opening block (a heading opens its section).",
+    )
+    version: str | None = Field(
+        default=None,
+        max_length=40,
+        description="Version number or id; the document head when absent.",
+    )
+    max_chars: int = Field(
+        default=2_000,
+        ge=1,
+        le=8_000,
+        description="Upper bound of the returned text; the truncated flag says whether it applied.",
+    )
+
+
+class SuggestionCreateInput(CmsInput):
+    """Input of ``suggestion.create``: a proposal anchored to one version.
+
+    The proposal is stored, never applied: no field names a version to write,
+    because only an explicit acceptance produces a new version.
+    """
+
+    document_id: UUID
+    base_version_id: UUID = Field(
+        description="The immutable version the proposal was written against.",
+    )
+    proposed_blocks: BlockList
+    proposed_title: str | None = Field(default=None, max_length=Document.MAX_TITLE_LENGTH)
+    action: SuggestionAction = SuggestionAction.REWRITE
+    origin: SuggestionOrigin = SuggestionOrigin.HUMAN
+    origin_model: str | None = Field(default=None, max_length=100)
+    note: str | None = Field(default=None, max_length=2_000)
 
 
 class PublishInput(CmsInput):

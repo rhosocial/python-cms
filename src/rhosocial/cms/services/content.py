@@ -20,17 +20,30 @@ from ..domain import (
     DocumentVersion,
     Draft,
     Publication,
+    Suggestion,
     VersionSource,
+    Viewer,
 )
-from ..errors import CollectionNotFoundError, DocumentNotFoundError, MetadataError
+from ..errors import (
+    CollectionNotFoundError,
+    DocumentNotFoundError,
+    DraftNotFoundError,
+    MetadataError,
+    StaleVersionError,
+    VersionNotFoundError,
+)
 from ..inputs import (
     CollectionCreateInput,
     CollectionListInput,
     DocumentCreateInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentSaveInput,
+    DocumentSectionInput,
+    DocumentVersionGetInput,
     DraftAutosaveInput,
     PublishInput,
+    SuggestionCreateInput,
     UnpublishInput,
 )
 from ..repositories import (
@@ -39,6 +52,7 @@ from ..repositories import (
     DocumentRepository,
     DraftRepository,
     PublicationRepository,
+    SuggestionRepository,
 )
 from ..views import (
     CollectionListView,
@@ -48,6 +62,9 @@ from ..views import (
     DocumentView,
     DraftView,
     PublicationView,
+    SectionView,
+    SuggestionView,
+    VersionView,
 )
 
 __all__ = [
@@ -57,6 +74,7 @@ __all__ = [
     "DraftService",
     "FixedClock",
     "PublicationService",
+    "SuggestionService",
 ]
 
 
@@ -138,10 +156,14 @@ class DocumentService:
         self._collections = collections
         self._clock = clock
 
-    async def get(self, request: DocumentGetInput, *, actor: str) -> DocumentDetailView:
-        """Read one document together with its head version."""
+    async def get(self, request: DocumentGetInput, *, viewer: Viewer) -> DocumentDetailView:
+        """Read one document together with its head version.
+
+        A document whose audience does not admit the caller is answered as
+        absent: the reader is told nothing about content it may not see.
+        """
         detail = await self._documents.get(request.document_id)
-        if detail is None:
+        if detail is None or not detail.document.is_visible_to(viewer):
             raise DocumentNotFoundError(request.document_id)
         return DocumentDetailView.from_parts(detail.document, detail.head)
 
@@ -201,15 +223,58 @@ class DocumentService:
         detail = await self._documents.create(document, version)
         return DocumentDetailView.from_parts(detail.document, detail.head)
 
-    async def list_items(self, request: DocumentListInput, *, actor: str) -> DocumentListView:
-        """List live documents, newest first, bounded by ``limit``."""
+    async def list_items(self, request: DocumentListInput, *, viewer: Viewer) -> DocumentListView:
+        """List live documents, newest first, bounded by ``limit``.
+
+        The repository page is filtered by the caller's audience before it is
+        returned; ``truncated`` still reflects the unfiltered page, because a
+        full page means more rows may exist even when all of them are hidden.
+        """
         documents = await self._documents.list_documents(
             collection_id=request.collection_id,
             limit=request.limit,
         )
         return DocumentListView(
-            items=tuple(DocumentView.from_document(item) for item in documents),
+            items=tuple(
+                DocumentView.from_document(item) for item in documents if item.is_visible_to(viewer)
+            ),
             truncated=len(documents) == request.limit,
+        )
+
+    async def get_version(
+        self,
+        request: DocumentVersionGetInput,
+        *,
+        viewer: Viewer,
+    ) -> VersionView:
+        """Read one immutable version by number or id, if the caller may see it."""
+        editor = await self._documents.editor(request.document_id)
+        if editor is None or not editor.document.is_visible_to(viewer):
+            raise DocumentNotFoundError(request.document_id)
+        return VersionView.from_version(editor.history.find(request.version))
+
+    async def read_section(
+        self,
+        request: DocumentSectionInput,
+        *,
+        viewer: Viewer,
+    ) -> SectionView:
+        """Read one bounded section of one version (the head when unnamed)."""
+        editor = await self._documents.editor(request.document_id)
+        if editor is None or not editor.document.is_visible_to(viewer):
+            raise DocumentNotFoundError(request.document_id)
+        if request.version is None:
+            version = editor.history.latest()
+            if version is None:
+                raise VersionNotFoundError(editor.document.id, "head")
+        else:
+            version = editor.history.find(request.version)
+        section = version.blocks.section(request.anchor)
+        return SectionView.from_section(
+            version,
+            anchor=request.anchor,
+            section=section,
+            max_chars=request.max_chars,
         )
 
 
@@ -256,6 +321,42 @@ class DraftService:
         stored = await self._drafts.upsert(draft)
         return DraftView.from_draft(stored)
 
+    async def commit(self, request: DocumentSaveInput, *, actor: str) -> DocumentDetailView:
+        """Promote the current autosave into a new immutable version.
+
+        Two checks run before anything is written: the draft's base version
+        must still be the document head (otherwise the working copy would
+        overwrite newer content) and, when the caller supplies it, the document
+        revision must match. Both are conflicts (409), never silent overwrites.
+        """
+        editor = await self._documents.editor(request.document_id)
+        if editor is None:
+            raise DocumentNotFoundError(request.document_id)
+        draft = await self._drafts.get(request.document_id)
+        if draft is None:
+            raise DraftNotFoundError(request.document_id)
+        head = editor.document.head_version_id
+        if draft.base_version_id is not None and draft.base_version_id != head:
+            raise StaleVersionError(request.document_id, draft.base_version_id, head)
+        expected = (
+            request.expected_revision
+            if request.expected_revision is not None
+            else editor.document.revision
+        )
+        result = editor.save(
+            expected_revision=expected,
+            blocks=draft.blocks,
+            title=draft.title,
+            summary=draft.summary,
+            note=request.note,
+            actor=actor,
+            at=self._clock.now(),
+        )
+        detail = await self._documents.commit(result)
+        # The working copy is now the version; the next autosave starts from it.
+        await self._drafts.delete(request.document_id)
+        return DocumentDetailView.from_parts(detail.document, detail.head)
+
 
 class PublicationService:
     """Move and stop the publication pointer of a document."""
@@ -294,3 +395,44 @@ class PublicationService:
             at=self._clock.now(),
         )
         return PublicationView.from_publication(stored)
+
+
+class SuggestionService:
+    """Record proposed changes; deciding them is the editor's job."""
+
+    def __init__(
+        self,
+        suggestions: SuggestionRepository,
+        documents: DocumentRepository,
+        clock: Clock,
+    ) -> None:
+        self._suggestions = suggestions
+        self._documents = documents
+        self._clock = clock
+
+    async def create(self, request: SuggestionCreateInput, *, actor: str) -> SuggestionView:
+        """Store one proposal anchored to an existing version.
+
+        The base version must exist in the document's history; it does not
+        have to be the head. A proposal against an older version is kept and
+        later reads as stale, which is exactly what the domain models.
+        """
+        editor = await self._documents.editor(request.document_id)
+        if editor is None:
+            raise DocumentNotFoundError(request.document_id)
+        base = editor.history.get(request.base_version_id)
+        suggestion = Suggestion(
+            id=uuid4(),
+            document_id=editor.document.id,
+            base_version_id=base.id,
+            action=request.action,
+            origin=request.origin,
+            origin_model=request.origin_model,
+            proposed_blocks=request.proposed_blocks,
+            proposed_title=request.proposed_title,
+            note=request.note,
+            created_by=actor,
+            created_at=self._clock.now(),
+        )
+        stored = await self._suggestions.add(suggestion)
+        return SuggestionView.from_suggestion(stored)

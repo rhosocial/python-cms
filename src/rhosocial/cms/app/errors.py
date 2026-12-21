@@ -18,16 +18,19 @@ from rhosocial.agentplane.errors import (
 
 from ..errors import (
     AutosaveConflictError,
+    BlockNotFoundError,
     CmsError,
     CollectionNotFoundError,
     DocumentNotFoundError,
     DomainError,
+    DraftNotFoundError,
     MetadataError,
     MetadataSchemaError,
     PublicationConflictError,
     PublicationNotFoundError,
     PublicationStateError,
     RevisionConflictError,
+    StaleVersionError,
     VersionNotFoundError,
 )
 
@@ -66,12 +69,15 @@ class CmsErrorMapping:
         CollectionNotFoundError,
         PublicationNotFoundError,
         VersionNotFoundError,
+        DraftNotFoundError,
+        BlockNotFoundError,
     )
     CONFLICT: tuple[type[BaseException], ...] = (
         RevisionConflictError,
         AutosaveConflictError,
         PublicationConflictError,
         PublicationStateError,
+        StaleVersionError,
     )
     INVALID: tuple[type[BaseException], ...] = (
         MetadataError,

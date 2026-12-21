@@ -29,12 +29,16 @@ class Principal:
     is the client id, not the service-account user the token's ``sub`` names:
     the client is the party that acts, and the account user is its
     implementation detail. A ``"user"`` credential keeps its ``sub``.
+
+    ``groups`` is the group membership the credential states. Audience
+    evaluation reads it; no request parameter can add to it.
     """
 
     subject: str
     scopes: frozenset[str] = frozenset()
     display_name: str | None = None
     kind: Literal["user", "service"] = "user"
+    groups: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if not isinstance(self.subject, str) or not self.subject.strip():
@@ -42,6 +46,11 @@ class Principal:
         if self.kind not in ("user", "service"):
             raise ValueError(f"unknown principal kind: {self.kind!r}")
         object.__setattr__(self, "scopes", frozenset(self.scopes))
+        object.__setattr__(
+            self,
+            "groups",
+            frozenset(str(group).strip() for group in self.groups if str(group).strip()),
+        )
 
     def has_scope(self, scope: str) -> bool:
         """Whether the credential itself carries *scope*."""

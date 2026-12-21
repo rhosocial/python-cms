@@ -109,10 +109,15 @@ class AgentplaneIdentityResolver:
                 or getattr(verified, "client_id", None)
                 or subject
             )
+        claims = dict(getattr(verified, "claims", {}) or {})
+        raw_groups = claims.get("groups", ())
+        if isinstance(raw_groups, str):
+            raw_groups = (raw_groups,)
         return Principal(
             subject=subject,
             scopes=frozenset(verified.scopes),
             kind=kind,
+            groups=frozenset(str(group) for group in raw_groups),
         )
 
     async def resolve_request(

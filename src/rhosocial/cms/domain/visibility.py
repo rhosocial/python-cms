@@ -13,11 +13,19 @@ schema change.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import ClassVar, Self
+from typing import Any, ClassVar, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class Audience(StrEnum):
@@ -32,6 +40,34 @@ class Audience(StrEnum):
     GROUPS = "groups"
     ORGANIZATION = "organization"
     PUBLIC = "public"
+
+
+class Viewer(BaseModel):
+    """The reader an audience is evaluated for, derived from the credential.
+
+    ``groups`` is part of the identity the token carries, never a request
+    parameter: a caller cannot widen its own audience by naming a group it is
+    not in. Claims are read by :meth:`from_claims`, the only place a token's
+    shape is interpreted.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    subject: str = Field(min_length=1, max_length=255)
+    groups: frozenset[str] = frozenset()
+
+    @classmethod
+    def from_claims(
+        cls,
+        subject: str,
+        claims: Mapping[str, Any] | None = None,
+    ) -> Viewer:
+        """Build a reader from a verified subject and that credential's claims."""
+        raw = (claims or {}).get("groups", ())
+        if isinstance(raw, str):
+            raw = (raw,)
+        groups = frozenset(str(item).strip() for item in raw if str(item).strip())
+        return cls(subject=subject, groups=groups)
 
 
 class Visibility(BaseModel):
@@ -97,3 +133,37 @@ class Visibility(BaseModel):
         if self.audience is Audience.PUBLIC and not self.is_public_at(at):
             return Audience.PRIVATE
         return self.audience
+
+    def grants(
+        self,
+        viewer: Viewer,
+        *,
+        owner: str,
+        at: AwareDatetime | None = None,
+    ) -> bool:
+        """Whether this audience admits ``viewer`` for content owned by ``owner``.
+
+        This is the audience question only, not an authorization decision
+        (project rule 8): the RBAC scope of the credential is checked
+        separately. An expired policy falls back to owner-only for every
+        audience, not just ``public`` -- a time-limited share must not keep
+        outliving its deadline through another audience.
+        """
+        instant = at if at is not None else datetime.now(UTC)
+        if viewer.subject == owner:
+            # The creator always keeps access to its own document, whatever
+            # the audience or the expiry says.
+            return True
+        if self.expires_at is not None and instant >= self.expires_at:
+            return False
+        if self.audience is Audience.PUBLIC:
+            return True
+        if self.audience is Audience.ORGANIZATION:
+            # A verified principal already belongs to this deployment's one
+            # organization; cross-organization sharing does not exist.
+            return True
+        if self.audience is Audience.USERS:
+            return viewer.subject in self.subjects
+        if self.audience is Audience.GROUPS:
+            return bool(viewer.groups.intersection(self.subjects))
+        return False

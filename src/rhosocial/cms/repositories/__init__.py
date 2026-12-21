@@ -18,14 +18,17 @@ from .memory import (
     InMemoryDocumentRepository,
     InMemoryDraftRepository,
     InMemoryPublicationRepository,
+    InMemorySuggestionRepository,
 )
 from .publications import ActiveRecordPublicationRepository, PublicationRepository
+from .suggestions import ActiveRecordSuggestionRepository, SuggestionRepository
 
 __all__ = [
     "ActiveRecordCollectionRepository",
     "ActiveRecordDocumentRepository",
     "ActiveRecordDraftRepository",
     "ActiveRecordPublicationRepository",
+    "ActiveRecordSuggestionRepository",
     "CollectionRepository",
     "DocumentDetail",
     "DocumentRepository",
@@ -35,5 +38,7 @@ __all__ = [
     "InMemoryDocumentRepository",
     "InMemoryDraftRepository",
     "InMemoryPublicationRepository",
+    "InMemorySuggestionRepository",
     "PublicationRepository",
+    "SuggestionRepository",
 ]

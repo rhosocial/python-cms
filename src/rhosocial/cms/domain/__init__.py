@@ -47,7 +47,7 @@ from .suggestions import (
     SuggestionStatus,
 )
 from .versions import DocumentVersion, VersionHistory, VersionSource
-from .visibility import Audience, Visibility
+from .visibility import Audience, Viewer, Visibility
 
 __all__ = [
     "Audience",
@@ -94,5 +94,6 @@ __all__ = [
     "TranslationSet",
     "VersionHistory",
     "VersionSource",
+    "Viewer",
     "Visibility",
 ]

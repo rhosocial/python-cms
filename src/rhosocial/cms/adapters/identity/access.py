@@ -34,7 +34,7 @@ class BearerAccessResolver:
         return AgentplanePrincipal(
             subject=principal.subject,
             scopes=principal.scopes,
-            claims={"kind": principal.kind},
+            claims={"kind": principal.kind, "groups": sorted(principal.groups)},
         )
 
     async def resolve(self, credential: str) -> AgentplanePrincipal | None:

@@ -8,6 +8,7 @@ SQLite backend through the same ActiveRecord stack.
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -32,6 +33,7 @@ from rhosocial.cms.repositories import (
     InMemoryDocumentRepository,
     InMemoryDraftRepository,
     InMemoryPublicationRepository,
+    InMemorySuggestionRepository,
 )
 from rhosocial.cms.services import Clock, FixedClock
 from rhosocial.cms.settings import Settings
@@ -44,6 +46,7 @@ ALL_SCOPES = frozenset(
         "cms.documents:write",
         "cms.drafts:write",
         "cms.publications:write",
+        "cms.suggestions:write",
     }
 )
 FORBIDDEN_MCP_FIELDS = frozenset(
@@ -73,10 +76,14 @@ class NoopStorage:
 
 
 class FakeIdentity:
-    """One token maps to one principal; everything else is refused."""
+    """One token maps to one principal; everything else is refused.
 
-    def __init__(self) -> None:
-        self._tokens = {
+    A test that needs several callers (the audience tests do) passes its own
+    token table; the default is the single author used by the surface tests.
+    """
+
+    def __init__(self, tokens: dict[str, Principal] | None = None) -> None:
+        self._tokens = tokens or {
             "alice-token": Principal(subject="alice", scopes=ALL_SCOPES),
         }
 
@@ -117,6 +124,7 @@ def memory_repositories(
         documents=documents or InMemoryDocumentRepository(),
         drafts=InMemoryDraftRepository(),
         publications=publications or InMemoryPublicationRepository(),
+        suggestions=InMemorySuggestionRepository(),
     )
 
 
@@ -134,10 +142,11 @@ class Shell:
         *,
         storage: Any = None,
         repositories: Repositories | None = None,
+        identity: FakeIdentity | None = None,
         clock: Clock | None = None,
     ) -> None:
         self.settings = settings
-        self.identity = FakeIdentity()
+        self.identity = identity if identity is not None else FakeIdentity()
         self.storage = storage if storage is not None else NoopStorage()
         self.container = Container.from_settings(
             settings,
@@ -154,11 +163,57 @@ class Shell:
     def headers(self) -> dict[str, str]:
         return {"Authorization": "Bearer alice-token"}
 
+    def headers_for(self, token: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {token}"}
+
     def client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
             transport=httpx.ASGITransport(app=self.app),
             base_url="http://testserver",
         )
+
+
+class SqliteShell:
+    """A :class:`Shell` over a real SQLite backend, opened around one test.
+
+    The environment is prepared on entry and released on exit, so a test body
+    only sees the assembled shell -- the same ActiveRecord repositories the
+    PostgreSQL deployment uses, with the two test-only model adaptations.
+    """
+
+    def __init__(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        *,
+        identity: FakeIdentity | None = None,
+        clock: Clock | None = None,
+        **settings: str,
+    ) -> None:
+        self._database = tmp_path / "cms.sqlite3"
+        self._tmp_path = tmp_path
+        self._monkeypatch = monkeypatch
+        self._identity = identity
+        self._clock = clock
+        self._settings = settings
+        self._environment: SqliteEnvironment | None = None
+
+    async def __aenter__(self) -> Shell:
+        environment = SqliteEnvironment(self._database)
+        environment.adapt(self._monkeypatch)
+        storage = await environment.prepare()
+        self._environment = environment
+        return Shell(
+            Environments.settings(self._tmp_path, **self._settings),
+            storage=storage,
+            repositories=Container.repositories_from(storage),
+            identity=self._identity,
+            clock=self._clock,
+        )
+
+    async def __aexit__(self, *exc_info: object) -> None:
+        if self._environment is not None:
+            await self._environment.release()
 
 
 class TestAssembly:
@@ -189,9 +244,22 @@ class TestAssembly:
             "document.get",
             "document.list",
             "document.publish",
+            "document.save",
             "document.unpublish",
+            "document.version",
+            "suggestion.create",
         }
-        assert mcp_ids == rest_ids - {"document.publish", "document.unpublish"}
+        assert mcp_ids == {
+            "collection.create",
+            "collection.list",
+            "document.autosave",
+            "document.create",
+            "document.create_draft",
+            "document.get",
+            "document.list",
+            "document.section",
+            "suggestion.create",
+        }
 
     async def test_every_declared_surface_has_its_binding(self, tmp_path: Path) -> None:
         shell = memory_shell(Environments.settings(tmp_path))
@@ -224,6 +292,8 @@ class TestAssembly:
         expected = {spec.mcp.tool for spec in shell.applications.specs if spec.mcp is not None}
         assert tools == expected
         assert "cms_documents_publish" not in tools
+        assert "cms_documents_save" not in tools
+        assert "cms_documents_version" not in tools
 
     async def test_the_mcp_schema_carries_no_credential_or_identity_field(
         self, tmp_path: Path
@@ -486,8 +556,8 @@ class TestRestSurface:
         assert shell.container.site.url("a/x") == "http://testserver/cms/a/x"
 
 
-class TestMcpSurface:
-    """Calls over the MCP tool schema and results, not just the internal dispatch."""
+class McpCalls:
+    """Helpers shared by the MCP surface tests: a mounted server and its token."""
 
     @staticmethod
     def server(shell: Shell) -> Any:
@@ -514,6 +584,15 @@ class TestMcpSurface:
     def text_of(result: Any) -> str:
         """The concatenated text content of one tool result."""
         return " ".join(getattr(block, "text", "") for block in result.content)
+
+    @staticmethod
+    def json_of(result: Any) -> Any:
+        """The JSON payload of a successful tool result's first text block."""
+        return json.loads(result.content[0].text)
+
+
+class TestMcpSurface(McpCalls):
+    """Calls over the MCP tool schema and results, not just the internal dispatch."""
 
     async def test_a_rest_only_action_answers_unsupported_over_mcp(self, tmp_path: Path) -> None:
         from mcp import Client
@@ -542,6 +621,8 @@ class TestMcpSurface:
         # answering 403 for a tool it has never heard of.
         assert scopes["cms_documents_publish"] == "cms.publications:write"
         assert scopes["cms_documents_unpublish"] == "cms.publications:write"
+        assert scopes["cms_documents_save"] == "cms.documents:write"
+        assert scopes["cms_documents_version"] == "cms.documents:read"
 
     async def test_autosave_accepts_blocks_and_reports_the_conflict_over_mcp(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -725,3 +806,421 @@ class TestContainerLifecycle:
         )
 
         assert shell.container.media.names == ("local", "s3")
+
+
+class TestExplicitSave:
+    """R5/R6: save promotes the draft; a stale base or revision is a 409."""
+
+    async def test_saving_the_draft_appends_an_immutable_version(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await client.post(
+                    "/api/v1/documents",
+                    json={"slug": "notes", "title": "Notes"},
+                    headers=shell.headers,
+                )
+                document_id = created.json()["document"]["id"]
+                autosaved = await client.put(
+                    f"/api/v1/documents/{document_id}/draft",
+                    json={
+                        "title": "Notes",
+                        "blocks": [{"id": "b1", "type": "paragraph", "text": "Committed."}],
+                    },
+                    headers=shell.headers,
+                )
+                saved = await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={"expected_revision": 1},
+                    headers=shell.headers,
+                )
+                fetched = await client.get(
+                    f"/api/v1/documents/{document_id}",
+                    headers=shell.headers,
+                )
+                again = await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={},
+                    headers=shell.headers,
+                )
+
+            assert autosaved.status_code == 200
+            assert saved.status_code == 201
+            assert saved.json()["head"]["version_no"] == 2
+            assert saved.json()["document"]["revision"] == 2
+            assert saved.json()["head"]["blocks"][0]["text"] == "Committed."
+            assert fetched.json()["head"]["version_no"] == 2
+            # The working copy became the version; there is nothing left to commit.
+            assert again.status_code == 404
+            assert again.json()["error"]["code"] == "draft_not_found"
+
+    async def test_a_stale_base_or_revision_is_a_conflict(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await client.post(
+                    "/api/v1/documents",
+                    json={"slug": "notes", "title": "Notes"},
+                    headers=shell.headers,
+                )
+                document_id = created.json()["document"]["id"]
+                first_version = created.json()["head"]["id"]
+                await client.put(
+                    f"/api/v1/documents/{document_id}/draft",
+                    json={"title": "Notes", "blocks": []},
+                    headers=shell.headers,
+                )
+                # The draft matches head 1, but the caller saw revision 0.
+                stale_revision = await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={"expected_revision": 0},
+                    headers=shell.headers,
+                )
+                await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={"expected_revision": 1},
+                    headers=shell.headers,
+                )
+                # A working copy still derived from version 1 cannot overwrite head 2.
+                await client.put(
+                    f"/api/v1/documents/{document_id}/draft",
+                    json={
+                        "title": "Notes",
+                        "blocks": [],
+                        "base_version_id": first_version,
+                    },
+                    headers=shell.headers,
+                )
+                stale_base = await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={},
+                    headers=shell.headers,
+                )
+
+            assert stale_revision.status_code == 409
+            assert stale_revision.json()["error"]["code"] == "revision_conflict"
+            assert stale_base.status_code == 409
+            assert stale_base.json()["error"]["code"] == "stale_version"
+
+    async def test_a_suggestion_is_stored_without_touching_the_head(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await client.post(
+                    "/api/v1/documents",
+                    json={"slug": "notes", "title": "Notes"},
+                    headers=shell.headers,
+                )
+                document_id = created.json()["document"]["id"]
+                head = created.json()["head"]["id"]
+                proposed = await client.post(
+                    f"/api/v1/documents/{document_id}/suggestions",
+                    json={
+                        "base_version_id": head,
+                        "proposed_blocks": [{"id": "b1", "type": "paragraph", "text": "Proposed."}],
+                        "note": "Tighten this.",
+                    },
+                    headers=shell.headers,
+                )
+                fetched = await client.get(
+                    f"/api/v1/documents/{document_id}",
+                    headers=shell.headers,
+                )
+                no_second_version = await client.get(
+                    f"/api/v1/documents/{document_id}/versions/2",
+                    headers=shell.headers,
+                )
+
+            assert proposed.status_code == 201
+            assert proposed.json()["status"] == "open"
+            assert proposed.json()["base_version_id"] == head
+            assert proposed.json()["applied_version_id"] is None
+            assert fetched.json()["document"]["revision"] == 1
+            assert fetched.json()["head"]["id"] == head
+            assert no_second_version.status_code == 404
+
+
+class TestVersionPermalink:
+    """R10: one immutable version is served by number and by id."""
+
+    async def test_a_version_is_served_by_number_and_by_id(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await client.post(
+                    "/api/v1/documents",
+                    json={"slug": "notes", "title": "Notes"},
+                    headers=shell.headers,
+                )
+                document_id = created.json()["document"]["id"]
+                await client.put(
+                    f"/api/v1/documents/{document_id}/draft",
+                    json={"title": "Notes", "blocks": []},
+                    headers=shell.headers,
+                )
+                saved = await client.post(
+                    f"/api/v1/documents/{document_id}/versions",
+                    json={"expected_revision": 1},
+                    headers=shell.headers,
+                )
+                head_id = saved.json()["head"]["id"]
+                by_number = await client.get(
+                    f"/api/v1/documents/{document_id}/versions/1",
+                    headers=shell.headers,
+                )
+                by_id = await client.get(
+                    f"/api/v1/documents/{document_id}/versions/{head_id}",
+                    headers=shell.headers,
+                )
+                missing = await client.get(
+                    f"/api/v1/documents/{document_id}/versions/99",
+                    headers=shell.headers,
+                )
+                malformed = await client.get(
+                    f"/api/v1/documents/{document_id}/versions/not-a-version",
+                    headers=shell.headers,
+                )
+
+            assert by_number.status_code == 200
+            assert by_number.json()["version_no"] == 1
+            assert by_id.status_code == 200
+            assert by_id.json()["id"] == head_id
+            assert by_id.json()["version_no"] == 2
+            assert missing.status_code == 404
+            assert missing.json()["error"]["code"] == "version_not_found"
+            assert malformed.status_code == 404
+            assert malformed.json()["error"]["code"] == "version_not_found"
+
+
+class TestSubjectAwareReads:
+    """R11: list/get only return documents the caller's audience admits."""
+
+    @staticmethod
+    def identity() -> FakeIdentity:
+        return FakeIdentity(
+            {
+                "alice-token": Principal(subject="alice", scopes=ALL_SCOPES),
+                "bob-token": Principal(
+                    subject="bob",
+                    scopes=ALL_SCOPES,
+                    groups=frozenset({"editors"}),
+                ),
+                "carol-token": Principal(subject="carol", scopes=ALL_SCOPES),
+            }
+        )
+
+    @staticmethod
+    def audiences() -> dict[str, dict[str, object]]:
+        return {
+            "private": {},
+            "users": {"audience": "users", "subjects": ["bob"]},
+            "groups": {"audience": "groups", "subjects": ["editors"]},
+            "org": {"audience": "organization"},
+            "public": {"audience": "public"},
+            "expired": {
+                "audience": "public",
+                "expires_at": "2020-01-01T00:00:00Z",
+            },
+        }
+
+    async def test_list_and_get_return_only_the_caller_audience(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        expected = {
+            # audience: (bob may read, carol may read)
+            "private": (False, False),
+            "users": (True, False),
+            "groups": (True, False),
+            "org": (True, True),
+            "public": (True, True),
+            "expired": (False, False),
+        }
+        async with SqliteShell(tmp_path, monkeypatch, identity=self.identity()) as shell:
+            async with shell.client() as client:
+                ids: dict[str, str] = {}
+                for name, visibility in self.audiences().items():
+                    response = await client.post(
+                        "/api/v1/documents",
+                        json={
+                            "slug": name,
+                            "title": name.title(),
+                            "visibility": visibility,
+                        },
+                        headers=shell.headers,
+                    )
+                    assert response.status_code == 201, response.text
+                    ids[name] = response.json()["document"]["id"]
+
+                alice_gets = {
+                    name: await client.get(
+                        f"/api/v1/documents/{document_id}", headers=shell.headers
+                    )
+                    for name, document_id in ids.items()
+                }
+                bob_gets = {
+                    name: await client.get(
+                        f"/api/v1/documents/{document_id}",
+                        headers=shell.headers_for("bob-token"),
+                    )
+                    for name, document_id in ids.items()
+                }
+                carol_gets = {
+                    name: await client.get(
+                        f"/api/v1/documents/{document_id}",
+                        headers=shell.headers_for("carol-token"),
+                    )
+                    for name, document_id in ids.items()
+                }
+                alice_list = await client.get("/api/v1/documents", headers=shell.headers)
+                bob_list = await client.get(
+                    "/api/v1/documents", headers=shell.headers_for("bob-token")
+                )
+                carol_list = await client.get(
+                    "/api/v1/documents", headers=shell.headers_for("carol-token")
+                )
+                named_user = await client.get(
+                    "/api/v1/documents?user_id=bob", headers=shell.headers
+                )
+                named_subject = await client.get(
+                    "/api/v1/documents?subject=bob", headers=shell.headers
+                )
+
+            # The owner keeps its own documents, expired or not.
+            assert all(response.status_code == 200 for response in alice_gets.values())
+            for name, (bob, carol) in expected.items():
+                assert bob_gets[name].status_code == (200 if bob else 404), name
+                assert carol_gets[name].status_code == (200 if carol else 404), name
+            assert len(alice_list.json()["items"]) == 6
+            assert len(bob_list.json()["items"]) == 4
+            assert len(carol_list.json()["items"]) == 2
+            # Identity is a property of the credential, never a query field.
+            assert named_user.status_code == 422
+            assert named_subject.status_code == 422
+
+
+class TestMcpContentTools(McpCalls):
+    """M2/M3/M4: section reads, draft creation and suggestions over MCP."""
+
+    async def test_section_reads_one_bounded_slice(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import rhosocial.agentplane.shell.mcp.async_ as mcp_shell
+        from mcp import Client
+
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as http:
+                created = await http.post(
+                    "/api/v1/documents",
+                    json={
+                        "slug": "long",
+                        "title": "Long",
+                        "blocks": [
+                            {"id": "h1", "type": "heading", "level": 1, "text": "Intro"},
+                            {"id": "p1", "type": "paragraph", "text": "A" * 5_000},
+                            {"id": "h2", "type": "heading", "level": 1, "text": "Next"},
+                            {"id": "p2", "type": "paragraph", "text": "Short."},
+                        ],
+                    },
+                    headers=shell.headers,
+                )
+            document_id = created.json()["document"]["id"]
+            monkeypatch.setattr(mcp_shell, "get_access_token", self.token)
+            async with Client(self.server(shell)) as client:
+                cut = await client.call_tool(
+                    "cms_documents_section",
+                    {"document_id": document_id, "anchor": "h1", "max_chars": 300},
+                )
+                whole = await client.call_tool(
+                    "cms_documents_section",
+                    {"document_id": document_id, "anchor": "h2"},
+                )
+                missing = await client.call_tool(
+                    "cms_documents_section",
+                    {"document_id": document_id, "anchor": "no-such-block"},
+                )
+
+        bounded = self.json_of(cut)
+        assert bounded["anchor"] == "h1"
+        assert bounded["title"] == "Intro"
+        assert bounded["truncated"] is True
+        assert len(bounded["text"]) == 300
+        # The section stops at the next heading of the same level.
+        assert "Next" not in bounded["text"]
+        assert self.json_of(whole)["truncated"] is False
+        assert missing.is_error
+        assert "block_not_found" in self.text_of(missing)
+
+    async def test_create_draft_returns_links_from_the_configured_base(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import rhosocial.agentplane.shell.mcp.async_ as mcp_shell
+        from mcp import Client
+
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            monkeypatch.setattr(mcp_shell, "get_access_token", self.token)
+            async with Client(self.server(shell)) as client:
+                created = await client.call_tool(
+                    "cms_documents_create_draft",
+                    {"slug": "mcp-notes", "title": "MCP notes"},
+                )
+            payload = self.json_of(created)
+            async with shell.client() as http:
+                fetched = await http.get(
+                    f"/api/v1/documents/{payload['article_id']}",
+                    headers=shell.headers,
+                )
+
+        assert payload["version"] == 1
+        assert payload["url"] == "https://cms.example.com/en/a/mcp-notes"
+        assert payload["edit_url"] == f"https://cms.example.com/edit/{payload['article_id']}"
+        assert fetched.status_code == 200
+        assert fetched.json()["document"]["id"] == payload["article_id"]
+
+    async def test_suggestions_create_never_publishes(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import rhosocial.agentplane.shell.mcp.async_ as mcp_shell
+        from mcp import Client
+
+        async with SqliteShell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as http:
+                created = await http.post(
+                    "/api/v1/documents",
+                    json={"slug": "notes", "title": "Notes"},
+                    headers=shell.headers,
+                )
+            document_id = created.json()["document"]["id"]
+            head = created.json()["head"]["id"]
+            monkeypatch.setattr(mcp_shell, "get_access_token", self.token)
+            async with Client(self.server(shell)) as client:
+                proposed = await client.call_tool(
+                    "cms_suggestions_create",
+                    {
+                        "document_id": document_id,
+                        "base_version_id": head,
+                        "proposed_blocks": [{"id": "b1", "type": "paragraph", "text": "Proposed."}],
+                        "note": "Tighten this.",
+                    },
+                )
+                fetched = await client.call_tool(
+                    "cms_documents_get",
+                    {"document_id": document_id},
+                )
+            async with shell.client() as http:
+                no_second_version = await http.get(
+                    f"/api/v1/documents/{document_id}/versions/2",
+                    headers=shell.headers,
+                )
+
+        suggestion = self.json_of(proposed)
+        detail = self.json_of(fetched)
+        assert suggestion["status"] == "open"
+        assert suggestion["base_version_id"] == head
+        assert suggestion["applied_version_id"] is None
+        assert detail["document"]["revision"] == 1
+        assert detail["head"]["id"] == head
+        assert no_second_version.status_code == 404

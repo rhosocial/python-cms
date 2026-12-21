@@ -31,6 +31,7 @@ from ..controllers import (
     DocumentsController,
     DraftsController,
     PublicationsController,
+    SuggestionsController,
 )
 from .features import AsyncErrorMappingFeature
 
@@ -120,9 +121,10 @@ class CmsApplications:
         """Build the specs once and mount each on the surfaces it declares."""
         controllers = (
             CollectionsController(container.services.collections),
-            DocumentsController(container.services.documents),
+            DocumentsController(container.services.documents, container.site),
             DraftsController(container.services.drafts),
             PublicationsController(container.services.publications),
+            SuggestionsController(container.services.suggestions),
         )
         specs = tuple(spec for controller in controllers for spec in controller.actions)
         by_id = {spec.id: spec for spec in specs}

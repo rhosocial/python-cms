@@ -47,17 +47,23 @@ class DocumentNotFoundError(DomainError):
 class BlockNotFoundError(DomainError):
     """A block id was looked up in a block list that does not contain it."""
 
+    code = "block_not_found"
+
     def __init__(self, block_id: str) -> None:
         self.block_id = block_id
         super().__init__(f"block {block_id!r} is not part of this block list")
 
 
 class VersionNotFoundError(DomainError):
-    """A version id was looked up in a history that does not contain it."""
+    """A version was looked up in a history that does not contain it.
+
+    ``version_id`` is whatever the caller named: a UUID, a version number or
+    an unparsable permalink segment. The message keeps it verbatim.
+    """
 
     code = "version_not_found"
 
-    def __init__(self, document_id: UUID, version_id: UUID) -> None:
+    def __init__(self, document_id: UUID, version_id: UUID | int | str) -> None:
         self.document_id = document_id
         self.version_id = version_id
         super().__init__(f"document {document_id} has no version {version_id}")
@@ -179,6 +185,36 @@ class AutosaveConflictError(DomainError):
         self.actual = actual
         super().__init__(
             f"autosave of document {document_id}: expected revision {expected}, " f"found {actual}"
+        )
+
+
+class DraftNotFoundError(DomainError):
+    """A document has no autosave row to commit."""
+
+    code = "draft_not_found"
+
+    def __init__(self, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(f"document {document_id} has no autosaved draft")
+
+
+class StaleVersionError(DomainError):
+    """The draft was derived from a version that is no longer the head."""
+
+    code = "stale_version"
+
+    def __init__(
+        self,
+        document_id: UUID,
+        base_version_id: UUID | None,
+        head_version_id: UUID | None,
+    ) -> None:
+        self.document_id = document_id
+        self.base_version_id = base_version_id
+        self.head_version_id = head_version_id
+        super().__init__(
+            f"document {document_id}: the draft is based on version {base_version_id}, "
+            f"but the head is {head_version_id}; rebase or discard it"
         )
 
 

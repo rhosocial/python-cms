@@ -8,6 +8,7 @@ from .content import (
     DraftService,
     FixedClock,
     PublicationService,
+    SuggestionService,
 )
 
 __all__ = [
@@ -17,4 +18,5 @@ __all__ = [
     "DraftService",
     "FixedClock",
     "PublicationService",
+    "SuggestionService",
 ]

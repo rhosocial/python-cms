@@ -80,6 +80,11 @@ the same `ActionSpec`.
 | `document.get` | `GET /documents/{document_id}` | `cms_documents_get` | `cms.documents:read` |
 | `document.list` | `GET /documents` | `cms_documents_list` | `cms.documents:read` |
 | `document.autosave` | `PUT /documents/{document_id}/draft` | `cms_documents_autosave` | `cms.drafts:write` |
+| `document.save` | `POST /documents/{document_id}/versions` (201) | — | `cms.documents:write` |
+| `document.version` | `GET /documents/{document_id}/versions/{version}` | — | `cms.documents:read` |
+| `document.section` | — | `cms_documents_section` | `cms.documents:read` |
+| `document.create_draft` | — | `cms_documents_create_draft` | `cms.documents:write` |
+| `suggestion.create` | `POST /documents/{document_id}/suggestions` (201) | `cms_suggestions_create` | `cms.suggestions:write` |
 | `document.publish` | `POST /documents/{document_id}/publications` (201) | — | `cms.publications:write` |
 | `document.unpublish` | `DELETE /documents/{document_id}/publications/{channel}` | — | `cms.publications:write` |
 
@@ -87,10 +92,22 @@ REST routes live below `<base path>/api/v1`. No input model has a
 `user_id`/`subject` field: the actor is `ctx.require_identity().subject`, stamped
 by the action.
 
+Reads are audience-filtered: `document.get`, `document.list`,
+`document.version` and `document.section` evaluate the document's visibility
+against the verified principal (subject plus the group claim) and answer an
+invisible document as absent. Audience is not authorization: the scope check
+still runs first, and no request field can widen either.
+
+Autosave never creates a version. `document.save` promotes the current working
+copy into one immutable version, refusing a draft whose base is no longer the
+head (`409 stale_version`) or a stale document revision
+(`409 revision_conflict`).
+
 Publishing is REST-only on purpose: binding a version to a public channel is a
 management decision, and the MCP face is for drafts and reads. Asking for it on
 MCP raises `UnsupportedSurfaceError` (`code = "unsupported"`), never a 404 or an
-unknown tool.
+unknown tool; the same refusal covers the REST-only `document.save` and
+`document.version` names.
 
 ## 5. Errors
 

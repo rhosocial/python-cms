@@ -29,7 +29,7 @@ from ..errors import (
     RevisionConflictError,
     TranslationGroupMismatchError,
 )
-from .visibility import Visibility
+from .visibility import Viewer, Visibility
 
 if TYPE_CHECKING:
     from .collections import CollectionSchema
@@ -163,6 +163,15 @@ class Document(BaseModel):
                 expected=expected,
                 actual=self.revision,
             )
+
+    def is_visible_to(self, viewer: Viewer, at: AwareDatetime | None = None) -> bool:
+        """Whether this document's audience admits ``viewer``.
+
+        The owner is ``created_by``: a private document is readable by the
+        subject that created it. This is not an authorization check -- the
+        credential's scope is enforced by the access feature.
+        """
+        return self.visibility.grants(viewer, owner=self.created_by, at=at)
 
     def advance_head(
         self,

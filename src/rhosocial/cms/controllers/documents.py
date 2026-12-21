@@ -15,9 +15,22 @@ from rhosocial.agentplane.actions import ActionSpec, McpBinding, RestBinding
 from rhosocial.agentplane.context import ActionContext
 from rhosocial.agentplane.views import V
 
-from ..inputs import DocumentCreateInput, DocumentGetInput, DocumentListInput
+from ..inputs import (
+    DocumentCreateInput,
+    DocumentGetInput,
+    DocumentListInput,
+    DocumentSectionInput,
+    DocumentVersionGetInput,
+)
 from ..services import DocumentService
-from ..views import DocumentDetailView, DocumentListView
+from ..site import SiteConfig
+from ..views import (
+    DocumentDetailView,
+    DocumentListView,
+    DraftCreatedView,
+    SectionView,
+    VersionView,
+)
 from .base import CmsController
 
 #: Scope that authorises reading documents; the vocabulary is the CMS's own.
@@ -37,9 +50,9 @@ class GetDocument(AsyncAction):
         self._service = service
 
     async def run(self, ctx: ActionContext) -> V:
-        actor = ctx.require_identity().subject
+        viewer = CmsController.viewer(ctx)
         request = DocumentGetInput.coerce(ctx.input)
-        return await self._service.get(request, actor=actor)
+        return await self._service.get(request, viewer=viewer)
 
 
 class CreateDocument(AsyncAction):
@@ -61,15 +74,62 @@ class ListDocuments(AsyncAction):
         self._service = service
 
     async def run(self, ctx: ActionContext) -> V:
-        actor = ctx.require_identity().subject
+        viewer = CmsController.viewer(ctx)
         request = DocumentListInput.coerce(ctx.input)
-        return await self._service.list_items(request, actor=actor)
+        return await self._service.list_items(request, viewer=viewer)
+
+
+class GetDocumentVersion(AsyncAction):
+    """Read one immutable version by number or id (the permalink read)."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = DocumentVersionGetInput.coerce(ctx.input)
+        return await self._service.get_version(request, viewer=viewer)
+
+
+class ReadDocumentSection(AsyncAction):
+    """Read one section of one version, bounded to the requested budget."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = DocumentSectionInput.coerce(ctx.input)
+        return await self._service.read_section(request, viewer=viewer)
+
+
+class CreateDraft(AsyncAction):
+    """Create a draft article and return the links a client opens."""
+
+    def __init__(self, service: DocumentService, site: SiteConfig) -> None:
+        self._service = service
+        self._site = site
+
+    async def run(self, ctx: ActionContext) -> V:
+        actor = ctx.require_identity().subject
+        request = DocumentCreateInput.coerce(ctx.input)
+        detail = await self._service.create(request, actor=actor)
+        version = detail.head.version_no if detail.head is not None else 0
+        return DraftCreatedView(
+            article_id=detail.document.id,
+            version=version,
+            url=self._site.url(f"{detail.document.locale}/a/{detail.document.slug}"),
+            edit_url=self._site.url(f"edit/{detail.document.id}"),
+        )
 
 
 class DocumentsController(CmsController):
     """The document domain's actions, declared once for every surface."""
 
-    def __init__(self, service: DocumentService) -> None:
+    #: The REST-only permalink read; MCP reads sections instead of whole versions.
+    unsupported_mcp_tools = {"cms_documents_version": "document.version"}
+
+    def __init__(self, service: DocumentService, site: SiteConfig) -> None:
         self._actions = (
             ActionSpec(
                 id="document.get",
@@ -125,6 +185,63 @@ class DocumentsController(CmsController):
                     title="List documents",
                     description="List CMS documents, bounded to one page.",
                     read_only_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="document.version",
+                action=GetDocumentVersion(service),
+                track="async",
+                summary="Read one immutable version by number or id",
+                input=DocumentVersionGetInput,
+                output=VersionView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/versions/{version}",
+                    method="GET",
+                ),
+            ),
+            ActionSpec(
+                id="document.section",
+                action=ReadDocumentSection(service),
+                track="async",
+                summary="Read one bounded section by anchor",
+                input=DocumentSectionInput,
+                output=SectionView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"mcp"}),
+                mcp=McpBinding(
+                    tool="cms_documents_section",
+                    title="Read document section",
+                    description=(
+                        "Read one section of a CMS version by its anchor block id; "
+                        "the text is bounded and the truncated flag says when it was cut."
+                    ),
+                    read_only_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="document.create_draft",
+                action=CreateDraft(service, site),
+                track="async",
+                summary="Create a draft and return its links",
+                input=DocumentCreateInput,
+                output=DraftCreatedView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=False,
+                surfaces=frozenset({"mcp"}),
+                mcp=McpBinding(
+                    tool="cms_documents_create_draft",
+                    title="Create draft",
+                    description=(
+                        "Create a CMS draft article and return "
+                        "{article_id, version, url, edit_url}."
+                    ),
+                    destructive_hint=False,
                 ),
             ),
         )
