@@ -16,10 +16,13 @@ from pydantic import AwareDatetime
 
 from ..domain import (
     Collection,
+    Document,
     DocumentEditor,
+    DocumentVersion,
     Draft,
     PublicArticle,
     Publication,
+    VersionHistory,
 )
 from ..errors import PublicationConflictError, PublicationNotFoundError
 from .collections import CollectionRepository
@@ -31,13 +34,46 @@ from .publications import PublicationRepository
 class InMemoryDocumentRepository(DocumentRepository):
     """A dictionary-backed :class:`DocumentRepository`."""
 
-    def __init__(self, details: Iterable[DocumentDetail] = ()) -> None:
+    def __init__(
+        self,
+        details: Iterable[DocumentDetail] = (),
+        editors: Iterable[DocumentEditor] = (),
+    ) -> None:
         self._details: dict[UUID, DocumentDetail] = {
             detail.document.id: detail for detail in details
+        }
+        self._editors: dict[UUID, DocumentEditor] = {
+            editor.document.id: editor for editor in editors
         }
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         return self._details.get(document_id)
+
+    async def editor(self, document_id: UUID) -> DocumentEditor | None:
+        return self._editors.get(document_id)
+
+    async def create(self, document: Document, version: DocumentVersion) -> DocumentDetail:
+        detail = DocumentDetail(document=document, head=version)
+        self._details[document.id] = detail
+        self._editors[document.id] = DocumentEditor(
+            document=document,
+            history=VersionHistory(document_id=document.id, versions=(version,)),
+        )
+        return detail
+
+    async def list_documents(
+        self,
+        *,
+        collection_id: UUID | None = None,
+        limit: int = 50,
+    ) -> tuple[Document, ...]:
+        documents = [
+            detail.document
+            for detail in self._details.values()
+            if collection_id is None or detail.document.collection_id == collection_id
+        ]
+        documents.sort(key=lambda item: item.updated_at, reverse=True)
+        return tuple(documents[:limit])
 
 
 class InMemoryCollectionRepository(CollectionRepository):

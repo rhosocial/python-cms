@@ -11,6 +11,8 @@ with the CLI fourth surface.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import cast
 from uuid import UUID
 
@@ -21,6 +23,7 @@ from ..domain import (
     Collection,
     CollectionSchema,
     Document,
+    DocumentEditor,
     DocumentStatus,
     DocumentVersion,
     Draft,
@@ -32,6 +35,7 @@ from ..domain import (
     SuggestionStatus,
     Tag,
     TagAssignment,
+    VersionHistory,
     VersionSource,
     Visibility,
 )
@@ -46,6 +50,7 @@ from ..models import (
     SuggestionModel,
     TagModel,
 )
+from ..storage import ConnectionSource
 
 
 class DocumentDetail(BaseModel):
@@ -365,26 +370,113 @@ class DocumentRepository(ABC):
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         """Return the document and its head version, or ``None``."""
 
+    @abstractmethod
+    async def editor(self, document_id: UUID) -> DocumentEditor | None:
+        """Return the document with its whole version history, or ``None``."""
+
+    @abstractmethod
+    async def create(self, document: Document, version: DocumentVersion) -> DocumentDetail:
+        """Persist a new document and its first version in one write."""
+
+    @abstractmethod
+    async def list_documents(
+        self,
+        *,
+        collection_id: UUID | None = None,
+        limit: int = 50,
+    ) -> tuple[Document, ...]:
+        """Return live documents, newest first, at most ``limit`` of them."""
+
 
 class ActiveRecordDocumentRepository(DocumentRepository):
-    """Reads document aggregates through the ``cms.*`` ActiveRecord models."""
+    """Reads and writes document aggregates through the ``cms.*`` models.
+
+    ``connections`` is the container's pool. When it is given every statement
+    runs inside one borrowed connection, so the pool -- not the model class --
+    owns the connection lifetime; without it (unit tests, DDL scripts) the
+    class-level backend is used directly.
+    """
+
+    def __init__(self, connections: ConnectionSource | None = None) -> None:
+        self._connections = connections
+
+    @asynccontextmanager
+    async def _scope(self) -> AsyncIterator[None]:
+        """Borrow a connection for one SQL section, if a pool is configured."""
+        if self._connections is None:
+            yield
+            return
+        async with self._connections.connection():
+            yield
+
+    @asynccontextmanager
+    async def _write_scope(self) -> AsyncIterator[None]:
+        """A transactional connection for a multi-row write."""
+        if self._connections is None:
+            async with DocumentModel.backend().transaction():
+                yield
+            return
+        async with self._connections.connection() as backend:
+            async with backend.transaction():
+                yield
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
-        # ``find_one`` is declared to return the framework base record; the
-        # cast restores what the class actually is.
-        row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
-        if row is None or row.deleted_at is not None:
-            return None
-        head: DocumentVersion | None = None
-        if row.head_version_id is not None:
-            version_row = cast(
-                DocumentVersionModel | None,
-                await DocumentVersionModel.find_one(row.head_version_id),
+        async with self._scope():
+            # ``find_one`` is declared to return the framework base record; the
+            # cast restores what the class actually is.
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
+            if row is None or row.deleted_at is not None:
+                return None
+            head: DocumentVersion | None = None
+            if row.head_version_id is not None:
+                version_row = cast(
+                    DocumentVersionModel | None,
+                    await DocumentVersionModel.find_one(row.head_version_id),
+                )
+                if version_row is None:
+                    raise VersionNotFoundError(document_id, row.head_version_id)
+                head = DocumentRowMapper.to_version(version_row)
+            return DocumentDetail(
+                document=DocumentRowMapper.to_document(row),
+                head=head,
             )
-            if version_row is None:
-                raise VersionNotFoundError(document_id, row.head_version_id)
-            head = DocumentRowMapper.to_version(version_row)
-        return DocumentDetail(
-            document=DocumentRowMapper.to_document(row),
-            head=head,
+
+    async def editor(self, document_id: UUID) -> DocumentEditor | None:
+        async with self._scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
+            if row is None or row.deleted_at is not None:
+                return None
+            version_rows = cast(
+                list[DocumentVersionModel],
+                await DocumentVersionModel.find_all({"document_id": document_id}),
+            )
+        document = DocumentRowMapper.to_document(row)
+        history = VersionHistory(
+            document_id=document_id,
+            versions=tuple(
+                sorted(
+                    (DocumentRowMapper.to_version(item) for item in version_rows),
+                    key=lambda version: version.version_no,
+                )
+            ),
         )
+        return DocumentEditor(document=document, history=history)
+
+    async def create(self, document: Document, version: DocumentVersion) -> DocumentDetail:
+        async with self._write_scope():
+            await DocumentRowMapper.from_document(document).save()
+            await DocumentRowMapper.from_version(version).save()
+        return DocumentDetail(document=document, head=version)
+
+    async def list_documents(
+        self,
+        *,
+        collection_id: UUID | None = None,
+        limit: int = 50,
+    ) -> tuple[Document, ...]:
+        filters = {"collection_id": collection_id} if collection_id is not None else None
+        async with self._scope():
+            rows = cast(list[DocumentModel], await DocumentModel.find_all(filters))
+        documents = [DocumentRowMapper.to_document(row) for row in rows if row.deleted_at is None]
+        documents.sort(key=lambda item: item.updated_at, reverse=True)
+        return tuple(documents[:limit])

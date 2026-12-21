@@ -179,6 +179,25 @@ class CollectionView(BaseModel):
         )
 
 
+class CollectionListView(BaseModel):
+    """Bounded list of collections: the V envelope of ``collection.list``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    items: tuple[CollectionView, ...]
+    total: int
+    truncated: bool
+
+
+class DocumentListView(BaseModel):
+    """Bounded list of document metadata: the V envelope of ``document.list``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    items: tuple[DocumentView, ...]
+    truncated: bool
+
+
 class DraftView(BaseModel):
     """Projection of the mutable autosave row (never a version)."""
 

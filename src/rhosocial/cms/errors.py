@@ -21,6 +21,8 @@ class DomainError(CmsError):
 class RevisionConflictError(DomainError):
     """The expected revision does not match the document's current revision."""
 
+    code = "revision_conflict"
+
     def __init__(self, document_id: UUID, expected: int, actual: int) -> None:
         self.document_id = document_id
         self.expected = expected
@@ -52,6 +54,8 @@ class BlockNotFoundError(DomainError):
 
 class VersionNotFoundError(DomainError):
     """A version id was looked up in a history that does not contain it."""
+
+    code = "version_not_found"
 
     def __init__(self, document_id: UUID, version_id: UUID) -> None:
         self.document_id = document_id
@@ -167,6 +171,8 @@ class MetadataSchemaError(DomainError):
 class AutosaveConflictError(DomainError):
     """An autosave expected an older draft revision than the stored one."""
 
+    code = "autosave_conflict"
+
     def __init__(self, document_id: UUID, expected: int, actual: int) -> None:
         self.document_id = document_id
         self.expected = expected
@@ -194,6 +200,8 @@ class PublicationNotFoundError(PublicationError):
 class PublicationStateError(PublicationError):
     """The publication pointer does not allow the requested transition."""
 
+    code = "publication_state"
+
     def __init__(self, publication_id: UUID, current: str, requested: str) -> None:
         self.publication_id = publication_id
         self.current = current
@@ -203,6 +211,8 @@ class PublicationStateError(PublicationError):
 
 class PublicationConflictError(PublicationError):
     """Another active pointer already exists for the document and channel."""
+
+    code = "publication_conflict"
 
     def __init__(self, document_id: UUID, channel: str, publication_id: UUID) -> None:
         self.document_id = document_id

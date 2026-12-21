@@ -34,6 +34,7 @@ from .contracts import (
     StorageKeyRules,
     StoredObject,
 )
+from .signature import MediaSignature
 
 
 class S3MediaSettings(BaseModel):
@@ -259,27 +260,26 @@ class S3MediaStorage:
                 actual=len(data),
                 provider=self.provider_name,
             )
+        effective_type = MediaSignature.checked(
+            data,
+            content_type,
+            provider=self.provider_name,
+            key=key,
+        )
         try:
-            if content_type is None:
-                self.client.put_object(
-                    Bucket=self._settings.bucket,
-                    Key=object_key,
-                    Body=data,
-                )
-            else:
-                self.client.put_object(
-                    Bucket=self._settings.bucket,
-                    Key=object_key,
-                    Body=data,
-                    ContentType=content_type,
-                )
+            self.client.put_object(
+                Bucket=self._settings.bucket,
+                Key=object_key,
+                Body=data,
+                ContentType=effective_type,
+            )
         except Exception as exc:
             raise S3ErrorTranslator.translate(exc, key=key) from None
         return StoredObject(
             key=key,
             size=len(data),
             etag=Sha256Rules.of(data),
-            content_type=content_type,
+            content_type=effective_type,
         )
 
     def get(self, key: StorageKey) -> bytes:

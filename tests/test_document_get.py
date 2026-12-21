@@ -24,9 +24,22 @@ from rhosocial.cms.inputs import DocumentGetInput
 from rhosocial.cms.repositories import (
     DocumentDetail,
     DocumentRowMapper,
+    InMemoryCollectionRepository,
     InMemoryDocumentRepository,
 )
+from rhosocial.cms.services import Clock, DocumentService
 from rhosocial.cms.views import DocumentDetailView
+
+
+def build_controller(repository: InMemoryDocumentRepository | None = None) -> DocumentsController:
+    """The document controller over an in-memory port."""
+    return DocumentsController(
+        DocumentService(
+            repository or InMemoryDocumentRepository(),
+            InMemoryCollectionRepository(),
+            Clock(),
+        )
+    )
 
 
 class Fixtures:
@@ -66,14 +79,17 @@ class Fixtures:
 class TestDocumentGetSpec:
     """What the ActionSpec declares is the contract every surface generates."""
 
-    def test_one_action_is_declared(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
-        assert len(controller.actions) == 1
+    def test_the_document_group_declares_its_slice(self) -> None:
+        controller = build_controller()
+        assert {spec.id for spec in controller.actions} == {
+            "document.get",
+            "document.create",
+            "document.list",
+        }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
-        spec = controller.actions[0]
-        assert spec.id == "document.get"
+        controller = build_controller()
+        spec = next(spec for spec in controller.actions if spec.id == "document.get")
         assert spec.track == "async"
         assert spec.effect == "read"
         assert spec.scopes == frozenset({"cms.documents:read"})
@@ -99,7 +115,7 @@ class TestDocumentGetAction:
 
     async def test_returns_the_document_and_its_head_version(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context(DocumentGetInput(document_id=Identifiers.DOCUMENT)),
@@ -116,7 +132,7 @@ class TestDocumentGetAction:
 
     async def test_the_envelope_renders_as_plain_data(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context(DocumentGetInput(document_id=Identifiers.DOCUMENT)),
@@ -129,7 +145,7 @@ class TestDocumentGetAction:
 
     async def test_accepts_a_raw_mapping_as_input(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context({"document_id": str(Identifiers.DOCUMENT)}),
@@ -139,7 +155,7 @@ class TestDocumentGetAction:
         assert view.document.id == Identifiers.DOCUMENT
 
     async def test_unknown_document_is_a_domain_error(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
+        controller = build_controller()
         missing = UUID("018f4a1e-0000-7000-8000-00000000ffff")
         with pytest.raises(DocumentNotFoundError) as caught:
             await controller.run(

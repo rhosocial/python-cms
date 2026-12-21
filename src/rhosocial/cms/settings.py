@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import ClassVar
+from urllib.parse import urlsplit
 
 __all__ = [
     "ConfigurationError",
@@ -24,8 +25,10 @@ __all__ = [
     "IdentityDatabaseSettings",
     "IdentitySettings",
     "IdentitySystem",
+    "MediaSettings",
     "OAuthSettings",
     "Settings",
+    "SurfaceSettings",
 ]
 
 
@@ -78,6 +81,35 @@ class Environment:
             return int(raw)
         except ValueError as exc:
             raise ConfigurationError(f"{name}={raw!r} is not an integer") from exc
+
+    def number(self, name: str, default: float) -> float:
+        """A floating-point value, validated once at construction."""
+        raw = self.optional(name)
+        if raw is None:
+            return default
+        try:
+            return float(raw)
+        except ValueError as exc:
+            raise ConfigurationError(f"{name}={raw!r} is not a number") from exc
+
+    def boolean(self, name: str, default: bool) -> bool:
+        """A switch accepting the usual true/false spellings, nothing else."""
+        raw = self.optional(name)
+        if raw is None:
+            return default
+        text = raw.lower()
+        if text in {"1", "true", "yes", "on"}:
+            return True
+        if text in {"0", "false", "no", "off"}:
+            return False
+        raise ConfigurationError(f"{name}={raw!r} is not a boolean")
+
+    def csv(self, name: str, default: tuple[str, ...] = ()) -> tuple[str, ...]:
+        """A comma-separated list, with blank entries dropped."""
+        raw = self.optional(name)
+        if raw is None:
+            return default
+        return tuple(part.strip() for part in raw.split(",") if part.strip())
 
 
 @dataclass(frozen=True)
@@ -245,21 +277,147 @@ class IdentitySettings:
 
 
 @dataclass(frozen=True)
+class SurfaceSettings:
+    """Which protocol surfaces this process serves.
+
+    At least one must be enabled: a process that serves nothing is a
+    configuration mistake, not a deployment. The Web editor is not part of the
+    first slice, so ``web`` defaults to off while REST and MCP default to on.
+    """
+
+    web: bool = False
+    rest: bool = True
+    mcp: bool = True
+
+    def __post_init__(self) -> None:
+        if not (self.web or self.rest or self.mcp):
+            raise ConfigurationError("at least one of CMS_ENABLE_WEB/REST/MCP must be on")
+
+    @property
+    def enabled(self) -> tuple[str, ...]:
+        """The enabled surface names, in a stable order."""
+        names = []
+        if self.web:
+            names.append("web")
+        if self.rest:
+            names.append("rest")
+        if self.mcp:
+            names.append("mcp")
+        return tuple(names)
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, str]) -> SurfaceSettings:
+        env = Environment(values)
+        return cls(
+            web=env.boolean("CMS_ENABLE_WEB", False),
+            rest=env.boolean("CMS_ENABLE_REST", True),
+            mcp=env.boolean("CMS_ENABLE_MCP", True),
+        )
+
+
+@dataclass(frozen=True)
+class MediaSettings:
+    """The media providers a deployment enables, and their coordinates.
+
+    ``local`` is the intrinsic provider and is always registered by the
+    composition root; the tuple names the additional providers. ``s3`` and
+    ``cdn`` are optional and only validated when named.
+    """
+
+    PROVIDERS: ClassVar[frozenset[str]] = frozenset({"local", "s3", "cdn"})
+
+    providers: tuple[str, ...] = ("local",)
+    local_root: str = "media"
+    local_url_base: str = "/media"
+    s3_bucket: str | None = None
+    s3_prefix: str = ""
+    s3_region: str | None = None
+    s3_endpoint_url: str | None = None
+    cdn_base_url: str | None = None
+
+    def __post_init__(self) -> None:
+        unknown = sorted(set(self.providers) - self.PROVIDERS)
+        if unknown:
+            raise ConfigurationError(f"unknown media providers: {unknown}")
+        if len(set(self.providers)) != len(self.providers):
+            raise ConfigurationError("media providers must be unique")
+        if not self.local_root.strip():
+            raise ConfigurationError("CMS_MEDIA_LOCAL_ROOT must not be empty")
+        if "s3" in self.providers and not (self.s3_bucket or "").strip():
+            raise ConfigurationError("CMS_MEDIA_S3_BUCKET is required for the s3 provider")
+        if "cdn" in self.providers and not (self.cdn_base_url or "").strip():
+            raise ConfigurationError("CMS_MEDIA_CDN_BASE_URL is required for the cdn provider")
+
+    @property
+    def all_providers(self) -> tuple[str, ...]:
+        """Every registered provider: local first, then the declared extras."""
+        names = ["local", *(name for name in self.providers if name != "local")]
+        return tuple(dict.fromkeys(names))
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, str]) -> MediaSettings:
+        env = Environment(values)
+        return cls(
+            providers=env.csv("CMS_MEDIA_PROVIDERS", ("local",)),
+            local_root=env.text("CMS_MEDIA_LOCAL_ROOT", "media"),
+            local_url_base=env.text("CMS_MEDIA_LOCAL_URL_BASE", "/media"),
+            s3_bucket=env.optional("CMS_MEDIA_S3_BUCKET"),
+            s3_prefix=env.text("CMS_MEDIA_S3_PREFIX"),
+            s3_region=env.optional("CMS_MEDIA_S3_REGION"),
+            s3_endpoint_url=env.optional("CMS_MEDIA_S3_ENDPOINT"),
+            cdn_base_url=env.optional("CMS_MEDIA_CDN_BASE_URL"),
+        )
+
+
+@dataclass(frozen=True)
 class Settings:
     """The whole deployment configuration of one CMS process."""
 
     identity: IdentitySettings
     database: DatabaseSettings
+    surfaces: SurfaceSettings = field(default_factory=SurfaceSettings)
+    media: MediaSettings = field(default_factory=MediaSettings)
     public_url: str = "http://localhost:8000"
     bind_host: str = "127.0.0.1"
     bind_port: int = 8000
     log_level: str = "WARNING"
+    site_title: str = "RhoSocial CMS"
+    site_description: str = ""
+    site_language: str = "en"
+    pool_min_size: int = 1
+    pool_max_size: int = 10
+    pool_timeout: float = 30.0
 
     def __post_init__(self) -> None:
         if not self.public_url or not self.public_url.strip():
             raise ConfigurationError("CMS_PUBLIC_URL must not be empty")
+        parsed = urlsplit(self.public_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ConfigurationError(
+                f"CMS_PUBLIC_URL must be an absolute http(s) URL, got {self.public_url!r}"
+            )
+        if parsed.query or parsed.fragment:
+            raise ConfigurationError("CMS_PUBLIC_URL carries no query or fragment")
         if not 1 <= self.bind_port <= 65535:
             raise ConfigurationError(f"CMS_BIND_PORT must be 1..65535, got {self.bind_port}")
+        if self.pool_min_size < 0 or self.pool_max_size < 1:
+            raise ConfigurationError("the connection pool sizes must be non-negative")
+        if self.pool_min_size > self.pool_max_size:
+            raise ConfigurationError("CMS_POOL_MIN_SIZE cannot exceed CMS_POOL_MAX_SIZE")
+        if self.pool_timeout <= 0:
+            raise ConfigurationError("CMS_POOL_TIMEOUT must be positive")
+        if not self.site_title.strip():
+            raise ConfigurationError("CMS_SITE_TITLE must not be empty")
+
+    @property
+    def base_path(self) -> str:
+        """The path prefix the deployment is served under, or ``""``.
+
+        ``https://example.com/cms`` serves every route below ``/cms``; the
+        public site projections and the REST routes share this one prefix so a
+        link never drops it.
+        """
+        return urlsplit(self.public_url).path.rstrip("/")
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -276,8 +434,16 @@ class Settings:
                 password=env.text("CMS_DB_PASSWORD"),
                 schema=env.text("CMS_DB_SCHEMA", "cms"),
             ),
-            public_url=env.text("CMS_PUBLIC_URL", "http://localhost:8000"),
+            surfaces=SurfaceSettings.from_values(source),
+            media=MediaSettings.from_values(source),
+            public_url=env.text("CMS_PUBLIC_URL", "http://localhost:8000").rstrip("/"),
             bind_host=env.text("CMS_BIND_HOST", "127.0.0.1"),
             bind_port=env.integer("CMS_BIND_PORT", 8000),
             log_level=env.text("CMS_LOG_LEVEL", "WARNING"),
+            site_title=env.text("CMS_SITE_TITLE", "RhoSocial CMS"),
+            site_description=env.text("CMS_SITE_DESCRIPTION"),
+            site_language=env.text("CMS_SITE_LANGUAGE", "en"),
+            pool_min_size=env.integer("CMS_POOL_MIN_SIZE", 1),
+            pool_max_size=env.integer("CMS_POOL_MAX_SIZE", 10),
+            pool_timeout=env.number("CMS_POOL_TIMEOUT", 30.0),
         )

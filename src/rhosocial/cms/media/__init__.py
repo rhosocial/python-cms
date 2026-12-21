@@ -48,6 +48,7 @@ from .s3 import (
     S3MediaSettings,
     S3MediaStorage,
 )
+from .signature import MediaSignature
 
 __all__ = [
     "AssetLocation",
@@ -69,6 +70,7 @@ __all__ = [
     "MediaProvider",
     "MediaRejectedError",
     "MediaRegistry",
+    "MediaSignature",
     "MediaStoragePort",
     "MediaTooLargeError",
     "MediaUnavailableError",

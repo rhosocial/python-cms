@@ -13,6 +13,8 @@ pair: the loser's INSERT fails instead of creating a second pointer.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import cast
 from uuid import UUID
 
@@ -21,6 +23,7 @@ from pydantic import AwareDatetime
 from ..domain import DocumentVersion, PublicArticle, Publication
 from ..errors import PublicationNotFoundError
 from ..models import DocumentModel, DocumentVersionModel, PublicationModel
+from ..storage import ConnectionSource
 from .documents import DocumentRowMapper
 
 
@@ -63,42 +66,60 @@ class PublicationRepository(ABC):
 class ActiveRecordPublicationRepository(PublicationRepository):
     """Reads and writes publication pointers through ``cms.publications``."""
 
+    def __init__(self, connections: ConnectionSource | None = None) -> None:
+        self._connections = connections
+
+    @asynccontextmanager
+    async def _scope(self, *, write: bool = False) -> AsyncIterator[None]:
+        if self._connections is None:
+            yield
+            return
+        async with self._connections.connection() as backend:
+            if write:
+                async with backend.transaction():
+                    yield
+            else:
+                yield
+
     async def get_active(self, document_id: UUID, channel: str) -> Publication | None:
-        row = cast(
-            PublicationModel | None,
-            await PublicationModel.find_one(
-                {"document_id": document_id, "channel": channel, "active": True}
-            ),
-        )
+        async with self._scope():
+            row = cast(
+                PublicationModel | None,
+                await PublicationModel.find_one(
+                    {"document_id": document_id, "channel": channel, "active": True}
+                ),
+            )
         if row is None:
             return None
         return DocumentRowMapper.to_publication(row)
 
     async def history(self, document_id: UUID) -> tuple[Publication, ...]:
-        rows = cast(
-            list[PublicationModel],
-            await PublicationModel.find_all({"document_id": document_id}),
-        )
+        async with self._scope():
+            rows = cast(
+                list[PublicationModel],
+                await PublicationModel.find_all({"document_id": document_id}),
+            )
         publications = [DocumentRowMapper.to_publication(row) for row in rows]
         return tuple(sorted(publications, key=lambda item: item.published_at))
 
     async def publish(self, publication: Publication) -> Publication:
-        active_rows = cast(
-            list[PublicationModel],
-            await PublicationModel.find_all(
-                {
-                    "document_id": publication.document_id,
-                    "channel": publication.channel,
-                    "active": True,
-                }
-            ),
-        )
-        for row in active_rows:
-            row.active = False
-            row.deactivated_at = publication.published_at
-            row.deactivated_by = publication.published_by
-            await row.save()
-        await DocumentRowMapper.from_publication(publication).save()
+        async with self._scope(write=True):
+            active_rows = cast(
+                list[PublicationModel],
+                await PublicationModel.find_all(
+                    {
+                        "document_id": publication.document_id,
+                        "channel": publication.channel,
+                        "active": True,
+                    }
+                ),
+            )
+            for row in active_rows:
+                row.active = False
+                row.deactivated_at = publication.published_at
+                row.deactivated_by = publication.published_by
+                await row.save()
+            await DocumentRowMapper.from_publication(publication).save()
         return publication
 
     async def unpublish(
@@ -109,19 +130,20 @@ class ActiveRecordPublicationRepository(PublicationRepository):
         actor: str,
         at: AwareDatetime,
     ) -> Publication:
-        row = cast(
-            PublicationModel | None,
-            await PublicationModel.find_one(
-                {"document_id": document_id, "channel": channel, "active": True}
-            ),
-        )
-        if row is None:
-            raise PublicationNotFoundError(document_id, channel)
-        deactivated = DocumentRowMapper.to_publication(row).deactivate(actor=actor, at=at)
-        row.active = False
-        row.deactivated_at = deactivated.deactivated_at
-        row.deactivated_by = deactivated.deactivated_by
-        await row.save()
+        async with self._scope(write=True):
+            row = cast(
+                PublicationModel | None,
+                await PublicationModel.find_one(
+                    {"document_id": document_id, "channel": channel, "active": True}
+                ),
+            )
+            if row is None:
+                raise PublicationNotFoundError(document_id, channel)
+            deactivated = DocumentRowMapper.to_publication(row).deactivate(actor=actor, at=at)
+            row.active = False
+            row.deactivated_at = deactivated.deactivated_at
+            row.deactivated_by = deactivated.deactivated_by
+            await row.save()
         return deactivated
 
     async def public_article(
@@ -130,21 +152,22 @@ class ActiveRecordPublicationRepository(PublicationRepository):
         channel: str,
         at: AwareDatetime | None = None,
     ) -> PublicArticle | None:
-        document_row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
-        if document_row is None or document_row.deleted_at is not None:
-            return None
-        publication_row = cast(
-            PublicationModel | None,
-            await PublicationModel.find_one(
-                {"document_id": document_id, "channel": channel, "active": True}
-            ),
-        )
-        if publication_row is None:
-            return None
-        version_row = cast(
-            DocumentVersionModel | None,
-            await DocumentVersionModel.find_one(publication_row.version_id),
-        )
+        async with self._scope():
+            document_row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
+            if document_row is None or document_row.deleted_at is not None:
+                return None
+            publication_row = cast(
+                PublicationModel | None,
+                await PublicationModel.find_one(
+                    {"document_id": document_id, "channel": channel, "active": True}
+                ),
+            )
+            if publication_row is None:
+                return None
+            version_row = cast(
+                DocumentVersionModel | None,
+                await DocumentVersionModel.find_one(publication_row.version_id),
+            )
         if version_row is None:
             return None
         version: DocumentVersion = DocumentRowMapper.to_version(version_row)

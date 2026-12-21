@@ -227,6 +227,11 @@ class BlockList(RootModel[tuple[Block, ...]]):
 
     MAX_BLOCKS: ClassVar[int] = 500
 
+    @classmethod
+    def empty(cls) -> BlockList:
+        """An empty sequence, for a document whose first version is blank."""
+        return cls(root=())
+
     @model_validator(mode="after")
     def enforce_limits(self) -> Self:
         if len(self.root) > self.MAX_BLOCKS:

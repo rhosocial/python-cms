@@ -38,6 +38,7 @@ from .contracts import (
     StorageKeyRules,
     StoredObject,
 )
+from .signature import MediaSignature
 
 
 class LocalMediaSettings(BaseModel):
@@ -206,6 +207,12 @@ class LocalMediaStorage:
                 actual=len(data),
                 provider=self.provider_name,
             )
+        effective_type = MediaSignature.checked(
+            data,
+            content_type,
+            provider=self.provider_name,
+            key=key,
+        )
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             AtomicFileWriter.write(target, data)
@@ -219,7 +226,7 @@ class LocalMediaStorage:
             key=key,
             size=len(data),
             etag=Sha256Rules.of(data),
-            content_type=content_type,
+            content_type=effective_type,
         )
 
     def get(self, key: StorageKey) -> bytes:

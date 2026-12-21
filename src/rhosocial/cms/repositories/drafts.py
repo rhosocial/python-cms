@@ -9,11 +9,14 @@ touches ``cms.document_versions`` or the document head.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import cast
 from uuid import UUID
 
 from ..domain import Draft
 from ..models import DraftModel
+from ..storage import ConnectionSource
 from .documents import DocumentRowMapper
 
 
@@ -32,24 +35,41 @@ class DraftRepository(ABC):
 class ActiveRecordDraftRepository(DraftRepository):
     """Upserts autosaves through ``cms.drafts``."""
 
+    def __init__(self, connections: ConnectionSource | None = None) -> None:
+        self._connections = connections
+
+    @asynccontextmanager
+    async def _scope(self, *, write: bool = False) -> AsyncIterator[None]:
+        if self._connections is None:
+            yield
+            return
+        async with self._connections.connection() as backend:
+            if write:
+                async with backend.transaction():
+                    yield
+            else:
+                yield
+
     async def get(self, document_id: UUID) -> Draft | None:
-        row = cast(DraftModel | None, await DraftModel.find_one(document_id))
+        async with self._scope():
+            row = cast(DraftModel | None, await DraftModel.find_one(document_id))
         if row is None:
             return None
         return DocumentRowMapper.to_draft(row)
 
     async def upsert(self, draft: Draft) -> Draft:
-        row = cast(DraftModel | None, await DraftModel.find_one(draft.document_id))
-        if row is None:
-            await DocumentRowMapper.from_draft(draft).save()
-            return draft
-        row.base_version_id = draft.base_version_id
-        row.title = draft.title
-        row.summary = draft.summary
-        row.blocks = [block.model_dump(mode="json") for block in draft.blocks.root]
-        row.block_schema_version = draft.block_schema_version
-        row.revision = draft.revision
-        row.updated_by = draft.updated_by
-        row.updated_at = draft.updated_at
-        await row.save()
+        async with self._scope(write=True):
+            row = cast(DraftModel | None, await DraftModel.find_one(draft.document_id))
+            if row is None:
+                await DocumentRowMapper.from_draft(draft).save()
+                return draft
+            row.base_version_id = draft.base_version_id
+            row.title = draft.title
+            row.summary = draft.summary
+            row.blocks = [block.model_dump(mode="json") for block in draft.blocks.root]
+            row.block_schema_version = draft.block_schema_version
+            row.revision = draft.revision
+            row.updated_by = draft.updated_by
+            row.updated_at = draft.updated_at
+            await row.save()
         return draft

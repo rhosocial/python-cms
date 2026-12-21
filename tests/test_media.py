@@ -50,6 +50,13 @@ from rhosocial.cms.media import (
 PNG_MIME = "image/png"
 BINARY_MIME = "application/octet-stream"
 
+#: Minimal payloads with a real leading signature for each recognised type.
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"payload"
+JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"payload"
+GIF_BYTES = b"GIF89a" + b"payload"
+WEBP_BYTES = b"RIFF" + (12).to_bytes(4, "little") + b"WEBP" + b"payload"
+PDF_BYTES = b"%PDF-1.7\n" + b"payload"
+
 
 class FakeS3Error(Exception):
     """A boto3-shaped client error carrying only a response code."""
@@ -368,6 +375,46 @@ def test_local_missing_object_is_typed(tmp_path: Path) -> None:
     storage.delete(key)
 
 
+@pytest.mark.parametrize(
+    ("data", "content_type"),
+    [
+        (PNG_BYTES, "image/png"),
+        (JPEG_BYTES, "image/jpeg"),
+        (GIF_BYTES, "image/gif"),
+        (WEBP_BYTES, "image/webp"),
+        (PDF_BYTES, "application/pdf"),
+    ],
+)
+def test_local_accepts_a_matching_content_signature(
+    tmp_path: Path,
+    data: bytes,
+    content_type: str,
+) -> None:
+    storage = LocalMediaStorage(LocalMediaSettings(root=tmp_path / "media", base_url="/media"))
+    stored = storage.put(
+        "2026/12/aaaaaaaaaaaaaaaa-asset.bin",
+        data,
+        content_type=content_type,
+    )
+    assert stored.content_type == content_type
+
+
+def test_local_rejects_a_mismatched_declared_type(tmp_path: Path) -> None:
+    storage = LocalMediaStorage(LocalMediaSettings(root=tmp_path / "media", base_url="/media"))
+    key = "2026/12/aaaaaaaaaaaaaaaa-fake.pdf"
+    with pytest.raises(MediaRejectedError):
+        storage.put(key, PNG_BYTES, content_type="application/pdf")
+    assert not storage.exists(key)
+
+
+def test_local_sniffs_the_type_when_none_is_declared(tmp_path: Path) -> None:
+    storage = LocalMediaStorage(LocalMediaSettings(root=tmp_path / "media", base_url="/media"))
+    assert storage.put("2026/12/aaaaaaaaaaaaaaaa-image.bin", PNG_BYTES).content_type == PNG_MIME
+    assert (
+        storage.put("2026/12/bbbbbbbbbbbbbbbb-text.bin", b"plain text").content_type == BINARY_MIME
+    )
+
+
 async def test_local_delivery_uses_public_base_and_location_override() -> None:
     delivery = LocalDelivery("https://example.test/media/")
     location = MediaSamples.location("local")
@@ -437,6 +484,18 @@ def test_s3_rejects_oversized_payload() -> None:
     )
     with pytest.raises(MediaTooLargeError):
         storage.put("2026/12/aaaaaaaaaaaaaaaa-big.bin", b"123")
+
+
+def test_s3_rejects_a_mismatched_declared_type() -> None:
+    client = FakeS3Client()
+    storage = S3MediaStorage(S3MediaSettings(bucket="media-bucket"), client=client)
+    with pytest.raises(MediaRejectedError):
+        storage.put(
+            "2026/12/aaaaaaaaaaaaaaaa-fake.pdf",
+            PNG_BYTES,
+            content_type="application/pdf",
+        )
+    assert client.objects == {}
 
 
 def test_s3_credentials_never_appear_in_repr_or_errors() -> None:

@@ -10,7 +10,7 @@ it never parses a JWT itself.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Protocol
+from typing import Literal, Protocol
 
 from ...settings import OAuthSettings
 from .base import Credentials, Principal
@@ -46,6 +46,15 @@ class AgentplaneIdentityResolver:
 
     def __init__(self, verifier: TokenVerifier) -> None:
         self._verifier = verifier
+
+    @property
+    def verifier(self) -> TokenVerifier:
+        """The security-kernel verifier this adapter projects from.
+
+        Exposed so the MCP transport can reuse the one JWKS-backed verifier
+        instead of building a second cache for the same keys.
+        """
+        return self._verifier
 
     @classmethod
     def from_oauth(cls, oauth: OAuthSettings) -> AgentplaneIdentityResolver:
@@ -91,8 +100,8 @@ class AgentplaneIdentityResolver:
         # service-account user its ``sub`` names. ``effective_subject`` is the
         # framework's projection; the client id is the fallback for an older
         # principal shape. A user credential keeps ``subject`` unchanged.
-        kind = getattr(verified, "kind", "user")
-        kind = kind if kind in ("user", "service") else "user"
+        raw_kind = getattr(verified, "kind", "user")
+        kind: Literal["user", "service"] = "service" if raw_kind == "service" else "user"
         subject = str(verified.subject)
         if kind == "service":
             subject = str(
