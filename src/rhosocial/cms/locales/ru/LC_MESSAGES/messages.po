@@ -1,5 +1,4 @@
-# Translations for the RhoSocial CMS Web surface.
-# This file is distributed under the same license as the project.
+
 msgid ""
 msgstr ""
 "Project-Id-Version: rhosocial-cms 0.1.0\n"
@@ -9,7 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
 "Language-Team: ru <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2;\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n "
+"% 100 > 14) ? 1 : 2;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -224,4 +224,179 @@ msgstr "Ревизия рабочей копии %(revision)s на основе 
 
 msgid "head"
 msgstr "текущая"
+
+msgid "Accept suggestion"
+msgstr "Принять предложение"
+
+msgid "Added"
+msgstr "Добавлено"
+
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "Добавлено %(added)s, удалено %(removed)s, изменено %(changed)s"
+
+msgid "After"
+msgstr "После"
+
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "После истечения документ считается личным; оставьте пустым, если срок не нужен."
+
+msgid "An old version was restored as a new version."
+msgstr "Старая версия восстановлена как новая версия."
+
+msgid "Audience"
+msgstr "Аудитория"
+
+msgid "Back to the editor"
+msgstr "Назад к редактору"
+
+msgid "Back to the timeline"
+msgstr "Назад к хронологии"
+
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "На основе версии %(number)s"
+
+msgid "Before"
+msgstr "До"
+
+msgid "Changed"
+msgstr "Изменено"
+
+msgid "Choose a valid audience."
+msgstr "Выберите допустимую аудиторию."
+
+msgid "Compare two versions"
+msgstr "Сравнить две версии"
+
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "Разница между версией %(from)s и версией %(to)s"
+
+msgid "Expires at (UTC)"
+msgstr "Истекает (UTC)"
+
+msgid "Expiry must be a valid date and time."
+msgstr "Срок действия должен быть допустимой датой и временем."
+
+msgid "From version"
+msgstr "От версии"
+
+msgid "Named groups"
+msgstr "Указанные группы"
+
+msgid "Named users"
+msgstr "Указанные пользователи"
+
+msgid "One user or group id per line; only the named users and named groups audiences read them."
+msgstr "По одному идентификатору пользователя или группы в строке; их читают только аудитории указанных пользователей и групп."
+
+msgid "Organization"
+msgstr "Организация"
+
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "Предпросмотр %(title)s"
+
+msgid "Private"
+msgstr "Личный"
+
+msgid "Public"
+msgstr "Публичный"
+
+msgid "Reject suggestion"
+msgstr "Отклонить предложение"
+
+msgid "Removed"
+msgstr "Удалено"
+
+msgid "Restore as new version"
+msgstr "Восстановить как новую версию"
+
+msgid "Restore note"
+msgstr "Примечание к восстановлению"
+
+msgid "Save sharing"
+msgstr "Сохранить доступ"
+
+msgid "Sharing"
+msgstr "Доступ"
+
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "Доступ к %(title)s"
+
+msgid "Sharing updated."
+msgstr "Доступ обновлён."
+
+msgid "Show difference"
+msgstr "Показать разницу"
+
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "Показана версия %(number)s"
+
+msgid "Subjects"
+msgstr "Субъекты"
+
+msgid "Suggestion accepted and committed as a new version."
+msgstr "Предложение принято и зафиксировано как новая версия."
+
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "Предложение отклонено; документ не изменён."
+
+msgid "Suggestions"
+msgstr "Предложения"
+
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "Предложения %(title)s"
+
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other "
+"audiences."
+msgstr ""
+"Субъекты не соответствуют выбранной аудитории: укажите уникальные идентификаторы для пользователей или групп и ничего"
+" для остальных аудиторий."
+
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "Предложение основано на более старой версии; отклоните его или явно перебазируйте."
+
+msgid "The suggestion was already decided."
+msgstr "По предложению уже принято решение."
+
+msgid "The suggestion was not found."
+msgstr "Предложение не найдено."
+
+msgid "The two versions have the same blocks."
+msgstr "В обеих версиях одинаковые блоки."
+
+msgid "There are no pending suggestions."
+msgstr "Нет ожидающих предложений."
+
+msgid "This rendering is not published; only signed-in readers who may see the document can open it."
+msgstr "Этот вариант не опубликован; открыть его могут только вошедшие читатели, которым доступен документ."
+
+msgid "To version"
+msgstr "К версии"
+
+msgid "Version difference"
+msgstr "Разница версий"
+
+msgid "Versions"
+msgstr "Версии"
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "Версии %(title)s"
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "Ревизия рабочей копии %(revision)s на основе версии %(number)s"
+
+msgid "stale"
+msgstr "устарело"
 

@@ -1,5 +1,4 @@
-# Translations for the RhoSocial CMS Web surface.
-# This file is distributed under the same license as the project.
+
 msgid ""
 msgstr ""
 "Project-Id-Version: rhosocial-cms 0.1.0\n"
@@ -9,7 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
 "Language-Team: ar <LL@li.org>\n"
-"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 >= 11 && n % 100 <= 99 ? 4 : 5);\n"
+"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 "
+">= 11 && n % 100 <= 99 ? 4 : 5);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -230,4 +230,177 @@ msgstr "مراجعة نسخة العمل %(revision)s، مبنية على %(base
 
 msgid "head"
 msgstr "الحالي"
+
+msgid "Accept suggestion"
+msgstr "قبول الاقتراح"
+
+msgid "Added"
+msgstr "مضاف"
+
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "مضاف %(added)s، محذوف %(removed)s، معدّل %(changed)s"
+
+msgid "After"
+msgstr "بعد"
+
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "بعد الانتهاء يعامل المستند كخاص؛ اتركه فارغاً بلا انتهاء."
+
+msgid "An old version was restored as a new version."
+msgstr "تمت استعادة إصدار قديم كإصدار جديد."
+
+msgid "Audience"
+msgstr "الجمهور"
+
+msgid "Back to the editor"
+msgstr "العودة إلى المحرر"
+
+msgid "Back to the timeline"
+msgstr "العودة إلى التسلسل الزمني"
+
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "مستند إلى الإصدار %(number)s"
+
+msgid "Before"
+msgstr "قبل"
+
+msgid "Changed"
+msgstr "معدّل"
+
+msgid "Choose a valid audience."
+msgstr "اختر جمهوراً صالحاً."
+
+msgid "Compare two versions"
+msgstr "مقارنة إصدارين"
+
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "الفرق من الإصدار %(from)s إلى %(to)s"
+
+msgid "Expires at (UTC)"
+msgstr "ينتهي في (UTC)"
+
+msgid "Expiry must be a valid date and time."
+msgstr "يجب أن يكون تاريخ الانتهاء تاريخاً ووقتاً صالحين."
+
+msgid "From version"
+msgstr "من الإصدار"
+
+msgid "Named groups"
+msgstr "مجموعات محددة"
+
+msgid "Named users"
+msgstr "مستخدمون محددون"
+
+msgid "One user or group id per line; only the named users and named groups audiences read them."
+msgstr "معرّف مستخدم أو مجموعة في كل سطر؛ لا يقرأها إلا جمهور المستخدمين أو المجموعات المحددة."
+
+msgid "Organization"
+msgstr "المؤسسة"
+
+msgid "Preview"
+msgstr "معاينة"
+
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "معاينة %(title)s"
+
+msgid "Private"
+msgstr "خاص"
+
+msgid "Public"
+msgstr "عام"
+
+msgid "Reject suggestion"
+msgstr "رفض الاقتراح"
+
+msgid "Removed"
+msgstr "محذوف"
+
+msgid "Restore as new version"
+msgstr "استعادة كإصدار جديد"
+
+msgid "Restore note"
+msgstr "ملاحظة الاستعادة"
+
+msgid "Save sharing"
+msgstr "حفظ المشاركة"
+
+msgid "Sharing"
+msgstr "المشاركة"
+
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "مشاركة %(title)s"
+
+msgid "Sharing updated."
+msgstr "تم تحديث المشاركة."
+
+msgid "Show difference"
+msgstr "إظهار الفرق"
+
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "عرض الإصدار %(number)s"
+
+msgid "Subjects"
+msgstr "الموضوعات"
+
+msgid "Suggestion accepted and committed as a new version."
+msgstr "تم قبول الاقتراح وتثبيته كإصدار جديد."
+
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "تم رفض الاقتراح؛ المستند لم يتغير."
+
+msgid "Suggestions"
+msgstr "الاقتراحات"
+
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "اقتراحات %(title)s"
+
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other "
+"audiences."
+msgstr "لا تتطابق الموضوعات مع الجمهور المختار: قدّم معرّفات فريدة للمستخدمين أو المجموعات المحددة، ولا شيء لبقية الجمهور."
+
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "يستند الاقتراح إلى إصدار أقدم؛ ارفضه أو أعد تأسيسه صراحةً."
+
+msgid "The suggestion was already decided."
+msgstr "تم البت في الاقتراح بالفعل."
+
+msgid "The suggestion was not found."
+msgstr "لم يتم العثور على الاقتراح."
+
+msgid "The two versions have the same blocks."
+msgstr "الإصداران يحتويان على نفس الكتل."
+
+msgid "There are no pending suggestions."
+msgstr "لا توجد اقتراحات معلقة."
+
+msgid "This rendering is not published; only signed-in readers who may see the document can open it."
+msgstr "هذا العرض غير منشور؛ لا يمكن فتحه إلا للقراء المسجلين الذين يحق لهم رؤية المستند."
+
+msgid "To version"
+msgstr "إلى الإصدار"
+
+msgid "Version difference"
+msgstr "فرق الإصدارات"
+
+msgid "Versions"
+msgstr "الإصدارات"
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "إصدارات %(title)s"
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "مراجعة النسخة العاملة %(revision)s، مستندة إلى الإصدار %(number)s"
+
+msgid "stale"
+msgstr "قديم"
 

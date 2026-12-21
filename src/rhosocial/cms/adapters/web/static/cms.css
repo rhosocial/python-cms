@@ -222,3 +222,125 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* --- review, sharing and preview ---------------------------------------- */
+
+.cms-timeline,
+.cms-suggestion-list,
+.cms-diff {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cms-timeline-entry,
+.cms-suggestion {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-inline-start: 3px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cms-timeline-head {
+  border-inline-start-color: var(--ok);
+}
+
+.cms-timeline-title,
+.cms-suggestion-head,
+.cms-diff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.cms-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.cms-diff-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cms-diff-added {
+  border-inline-start: 3px solid var(--ok);
+}
+
+.cms-diff-removed {
+  border-inline-start: 3px solid var(--danger);
+}
+
+.cms-diff-changed {
+  border-inline-start: 3px solid var(--accent, var(--border));
+}
+
+.cms-diff-before,
+.cms-diff-after {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-width) dashed var(--border);
+}
+
+.cms-badge-added {
+  color: var(--ok);
+  border-color: currentColor;
+}
+
+.cms-badge-removed {
+  color: var(--danger);
+  border-color: currentColor;
+}
+
+.cms-badge-warn {
+  color: var(--danger);
+  border-color: currentColor;
+}
+
+.cms-block-id {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.cms-error-list {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--danger);
+}
+
+.cms-share {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cms-share textarea {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.cms-preview-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--danger);
+  background: var(--surface);
+}
+
+.cms-preview {
+  margin-block-start: var(--space-4);
+}

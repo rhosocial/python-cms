@@ -7,6 +7,44 @@
 {% for block in blocks.root %}{{ render_block(block) }}{% endfor %}
 {%- endmacro %}
 
+{% macro render_diff(diff) -%}
+<ol class="cms-diff">
+  {% for change in diff.changes %}
+  <li class="cms-diff-row cms-diff-{{ change.kind }}">
+    <p class="cms-diff-head">
+      {% if change.kind == 'added' %}<span class="cms-badge cms-badge-added">{{ gettext("Added") }}</span>
+      {% elif change.kind == 'removed' %}<span class="cms-badge cms-badge-removed">{{ gettext("Removed") }}</span>
+      {% else %}<span class="cms-badge cms-badge-changed">{{ gettext("Changed") }}</span>{% endif %}
+      <code class="cms-block-id">{{ change.block_id }}</code> · {{ change.block_type }}
+    </p>
+    {% if change.before %}
+    <div class="cms-diff-before" aria-label="{{ gettext("Before") }}">
+      <p class="cms-meta">{{ gettext("Before") }}</p>
+      {{ render_block(change.before) }}
+    </div>
+    {% endif %}
+    {% if change.after %}
+    <div class="cms-diff-after" aria-label="{{ gettext("After") }}">
+      <p class="cms-meta">{{ gettext("After") }}</p>
+      {{ render_block(change.after) }}
+    </div>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="cms-meta">{{ gettext("The two versions have the same blocks.") }}</li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro audience_label(value) -%}
+{% if value == 'private' %}{{ gettext("Private") }}
+{% elif value == 'users' %}{{ gettext("Named users") }}
+{% elif value == 'groups' %}{{ gettext("Named groups") }}
+{% elif value == 'organization' %}{{ gettext("Organization") }}
+{% elif value == 'public' %}{{ gettext("Public") }}
+{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
 {% macro render_block(block) -%}
 {% if block.type == 'paragraph' %}
 <p>{{ block.text }}</p>

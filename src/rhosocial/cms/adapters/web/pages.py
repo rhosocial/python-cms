@@ -36,16 +36,23 @@ from ...errors import (
     PublicationNotFoundError,
     PublicationStateError,
     RevisionConflictError,
+    StaleSuggestionError,
     StaleVersionError,
+    SuggestionNotFoundError,
+    SuggestionStateError,
     VersionNotFoundError,
 )
 from .base import BrowserIdentity, CsrfGuard, LoginRedirect, WebLinks
 from .forms import (
     AutosaveForm,
     BlockEditorForm,
+    DiffSelection,
     FormValues,
     PublishForm,
+    RestoreForm,
     SaveForm,
+    ShareForm,
+    SuggestionDecisionForm,
     UnpublishForm,
 )
 
@@ -72,6 +79,7 @@ class WebErrorStatus:
         VersionNotFoundError,
         DraftNotFoundError,
         PublicationNotFoundError,
+        SuggestionNotFoundError,
     )
     CONFLICT: tuple[type[Exception], ...] = (
         StaleVersionError,
@@ -79,6 +87,8 @@ class WebErrorStatus:
         AutosaveConflictError,
         PublicationStateError,
         PublicationConflictError,
+        StaleSuggestionError,
+        SuggestionStateError,
     )
     UNPROCESSABLE: tuple[type[Exception], ...] = (MetadataError,)
 
@@ -276,6 +286,14 @@ class CmsWebSurface:
             return language.gettext("Another active publication already exists.")
         if code == "metadata_invalid":
             return language.gettext("The metadata does not satisfy its schema.")
+        if code == "suggestion_not_found":
+            return language.gettext("The suggestion was not found.")
+        if code == "stale_suggestion":
+            return language.gettext(
+                "The suggestion is based on an older version; reject it or rebase it explicitly."
+            )
+        if code == "suggestion_state":
+            return language.gettext("The suggestion was already decided.")
         return language.gettext("The request could not be completed.")
 
     def csrf_page(
@@ -365,6 +383,60 @@ class CmsWebSurface:
             self._unpublish,
             methods=["POST"],
             name="cms_web_unpublish",
+        )
+        add(
+            "/edit/{document_id}/versions",
+            self._versions,
+            methods=["GET"],
+            name="cms_web_versions",
+        )
+        add(
+            "/edit/{document_id}/versions/diff",
+            self._version_diff,
+            methods=["GET"],
+            name="cms_web_version_diff",
+        )
+        add(
+            "/edit/{document_id}/versions/restore",
+            self._restore,
+            methods=["POST"],
+            name="cms_web_restore",
+        )
+        add(
+            "/edit/{document_id}/suggestions",
+            self._suggestions,
+            methods=["GET"],
+            name="cms_web_suggestions",
+        )
+        add(
+            "/edit/{document_id}/suggestions/{suggestion_id}/accept",
+            self._accept_suggestion,
+            methods=["POST"],
+            name="cms_web_accept_suggestion",
+        )
+        add(
+            "/edit/{document_id}/suggestions/{suggestion_id}/reject",
+            self._reject_suggestion,
+            methods=["POST"],
+            name="cms_web_reject_suggestion",
+        )
+        add(
+            "/edit/{document_id}/share",
+            self._share,
+            methods=["GET"],
+            name="cms_web_share",
+        )
+        add(
+            "/edit/{document_id}/share",
+            self._share_save,
+            methods=["POST"],
+            name="cms_web_share_save",
+        )
+        add(
+            "/documents/{document_id}/preview",
+            self._preview,
+            methods=["GET"],
+            name="cms_web_preview",
         )
 
     async def _root(self, request: Request) -> Response:
@@ -507,6 +579,14 @@ class CmsWebSurface:
             return language.gettext("Publication pointer moved.")
         if request.query_params.get("unpublished"):
             return language.gettext("Publication pointer deactivated.")
+        if request.query_params.get("restored"):
+            return language.gettext("An old version was restored as a new version.")
+        if request.query_params.get("accepted"):
+            return language.gettext("Suggestion accepted and committed as a new version.")
+        if request.query_params.get("rejected"):
+            return language.gettext("Suggestion rejected; the document is unchanged.")
+        if request.query_params.get("shared"):
+            return language.gettext("Sharing updated.")
         return None
 
     async def _autosave(self, request: Request, document_id: UUID) -> Response:
@@ -665,3 +745,283 @@ class CmsWebSurface:
                 status=WebErrorStatus.of(exc),
             )
         return self.redirect(f"/edit/{document_id}", unpublished="1")
+
+    # --- review, sharing and preview ---------------------------------------
+
+    def invalid_form_page(
+        self,
+        request: Request,
+        language: i18n.WebLanguage,
+        identity: BrowserIdentity,
+    ) -> HTMLResponse:
+        """The 422 answer for a form that does not parse into its typed model."""
+        return self.render(
+            "error.html",
+            request,
+            title=language.gettext("Request refused"),
+            language=language,
+            identity=identity,
+            status=422,
+            code="invalid_form",
+            message=language.gettext("The submitted form is invalid."),
+            detail="",
+        )
+
+    async def _versions(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.versions(document_id, identity.principal)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity)
+        return self.render(
+            "versions.html",
+            request,
+            title=language.gettext("Versions of %(title)s") % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            page=page,
+            notice=self.notice(language, request),
+        )
+
+    async def _version_diff(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            selection = DiffSelection(
+                from_version=request.query_params.get("from_version", ""),
+                to_version=request.query_params.get("to_version", ""),
+            )
+            page = await self._pages.version_diff(
+                document_id,
+                identity.principal,
+                from_version=selection.from_version,
+                to_version=selection.to_version,
+            )
+        except (ValidationError, ValueError):
+            return self.invalid_form_page(request, language, identity)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity)
+        return self.render(
+            "version_diff.html",
+            request,
+            title=language.gettext("Version difference"),
+            language=language,
+            identity=identity,
+            page=page,
+        )
+
+    async def _restore(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            form = RestoreForm.from_values(values)
+            await self._pages.restore(document_id, identity.principal, form)
+        except (ValidationError, ValueError):
+            return self.invalid_form_page(request, language, identity)
+        except CmsError as exc:
+            try:
+                page = await self._pages.versions(document_id, identity.principal)
+            except CmsError:
+                return self.error_page(request, exc, language=language, identity=identity)
+            return self.render(
+                "versions.html",
+                request,
+                title=language.gettext("Versions of %(title)s") % {"title": page.document.title},
+                language=language,
+                identity=identity,
+                status=WebErrorStatus.of(exc),
+                page=page,
+                error=self.error_message(language, WebErrorStatus.code(exc)),
+            )
+        return self.redirect(f"/edit/{document_id}", restored="1")
+
+    async def _suggestions(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.suggestions(document_id, identity.principal)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity)
+        return self.render(
+            "suggestions.html",
+            request,
+            title=language.gettext("Suggestions of %(title)s") % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            page=page,
+            notice=self.notice(language, request),
+        )
+
+    async def _suggestion_refusal(
+        self,
+        request: Request,
+        document_id: UUID,
+        identity: BrowserIdentity,
+        language: i18n.WebLanguage,
+        exc: CmsError,
+    ) -> HTMLResponse:
+        """Re-render the review page after a refused decision."""
+        try:
+            page = await self._pages.suggestions(document_id, identity.principal)
+        except CmsError:
+            return self.error_page(request, exc, language=language, identity=identity)
+        return self.render(
+            "suggestions.html",
+            request,
+            title=language.gettext("Suggestions of %(title)s") % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            status=WebErrorStatus.of(exc),
+            page=page,
+            error=self.error_message(language, WebErrorStatus.code(exc)),
+        )
+
+    async def _accept_suggestion(
+        self,
+        request: Request,
+        document_id: UUID,
+        suggestion_id: UUID,
+    ) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            form = SuggestionDecisionForm.from_values(values)
+            await self._pages.accept_suggestion(
+                document_id,
+                suggestion_id,
+                identity.principal,
+                form,
+            )
+        except (ValidationError, ValueError):
+            return self.invalid_form_page(request, language, identity)
+        except CmsError as exc:
+            return await self._suggestion_refusal(request, document_id, identity, language, exc)
+        return self.redirect(f"/edit/{document_id}/suggestions", accepted="1")
+
+    async def _reject_suggestion(
+        self,
+        request: Request,
+        document_id: UUID,
+        suggestion_id: UUID,
+    ) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            await self._pages.reject_suggestion(document_id, suggestion_id, identity.principal)
+        except CmsError as exc:
+            return await self._suggestion_refusal(request, document_id, identity, language, exc)
+        return self.redirect(f"/edit/{document_id}/suggestions", rejected="1")
+
+    async def _share(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.share_page(document_id, identity.principal)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity)
+        return self.render(
+            "share.html",
+            request,
+            title=language.gettext("Sharing of %(title)s") % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            page=page,
+            notice=self.notice(language, request),
+        )
+
+    async def _share_save(self, request: Request, document_id: UUID) -> Response:
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        submitted: ShareForm | None = None
+        try:
+            submitted = ShareForm.from_values(values)
+            await self._pages.share(document_id, identity.principal, submitted)
+        except (ValidationError, ValueError) as exc:
+            problems = ShareForm.problems(exc)
+            try:
+                page = await self._pages.share_page(
+                    document_id,
+                    identity.principal,
+                    form=submitted,
+                    errors=problems,
+                )
+            except CmsError as cms_exc:
+                return self.error_page(request, cms_exc, language=language, identity=identity)
+            return self.render(
+                "share.html",
+                request,
+                title=language.gettext("Sharing of %(title)s") % {"title": page.document.title},
+                language=language,
+                identity=identity,
+                status=422,
+                page=page,
+            )
+        except CmsError as exc:
+            try:
+                page = await self._pages.share_page(document_id, identity.principal)
+            except CmsError:
+                return self.error_page(request, exc, language=language, identity=identity)
+            return self.render(
+                "share.html",
+                request,
+                title=language.gettext("Sharing of %(title)s") % {"title": page.document.title},
+                language=language,
+                identity=identity,
+                status=WebErrorStatus.of(exc),
+                page=page,
+                error=self.error_message(language, WebErrorStatus.code(exc)),
+            )
+        return self.redirect(f"/edit/{document_id}/share", shared="1")
+
+    async def _preview(self, request: Request, document_id: UUID) -> Response:
+        """The draft as a reader sees it: signed-in only, never public."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            # Preview is an editorial page: even a public document's preview
+            # is not readable anonymously.
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.preview(document_id, identity.principal)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity, status=404)
+        response = self.render(
+            "preview.html",
+            request,
+            title=language.gettext("Preview of %(title)s") % {"title": page.title},
+            language=language,
+            identity=identity,
+            page=page,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+        return response

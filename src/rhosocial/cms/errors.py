@@ -99,8 +99,19 @@ class SuggestionError(DomainError):
         super().__init__(f"suggestion {suggestion_id}: {message}")
 
 
+class SuggestionNotFoundError(SuggestionError):
+    """No stored suggestion with this id exists."""
+
+    code = "suggestion_not_found"
+
+    def __init__(self, suggestion_id: UUID) -> None:
+        super().__init__(suggestion_id, "it was not found")
+
+
 class SuggestionStateError(SuggestionError):
     """The suggestion status does not allow the requested transition."""
+
+    code = "suggestion_state"
 
     def __init__(self, suggestion_id: UUID, current: str, requested: str) -> None:
         self.current = current
@@ -110,6 +121,8 @@ class SuggestionStateError(SuggestionError):
 
 class StaleSuggestionError(SuggestionError):
     """The suggestion's base version is no longer the document head."""
+
+    code = "stale_suggestion"
 
     def __init__(
         self,

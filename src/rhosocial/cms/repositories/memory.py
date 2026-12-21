@@ -24,9 +24,11 @@ from ..domain import (
     Publication,
     SaveResult,
     Suggestion,
+    SuggestionAcceptance,
+    SuggestionStatus,
     VersionHistory,
 )
-from ..errors import PublicationConflictError, PublicationNotFoundError
+from ..errors import DocumentNotFoundError, PublicationConflictError, PublicationNotFoundError
 from .collections import CollectionRepository
 from .documents import DocumentDetail, DocumentRepository
 from .drafts import DraftRepository
@@ -41,6 +43,7 @@ class InMemoryDocumentRepository(DocumentRepository):
         self,
         details: Iterable[DocumentDetail] = (),
         editors: Iterable[DocumentEditor] = (),
+        suggestions: InMemorySuggestionRepository | None = None,
     ) -> None:
         self._details: dict[UUID, DocumentDetail] = {
             detail.document.id: detail for detail in details
@@ -48,6 +51,9 @@ class InMemoryDocumentRepository(DocumentRepository):
         self._editors: dict[UUID, DocumentEditor] = {
             editor.document.id: editor for editor in editors
         }
+        # The acceptance touches two aggregates; the in-memory pair shares one
+        # store so a test observes the same all-or-nothing outcome as SQL.
+        self._suggestions = suggestions
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         return self._details.get(document_id)
@@ -71,6 +77,26 @@ class InMemoryDocumentRepository(DocumentRepository):
             document=result.document,
             history=result.history,
         )
+        return detail
+
+    async def update_document(self, document: Document) -> Document:
+        detail = self._details.get(document.id)
+        editor = self._editors.get(document.id)
+        if detail is None or editor is None:
+            raise DocumentNotFoundError(document.id)
+        self._details[document.id] = DocumentDetail(document=document, head=detail.head)
+        self._editors[document.id] = DocumentEditor(document=document, history=editor.history)
+        return document
+
+    async def accept_suggestion(self, acceptance: SuggestionAcceptance) -> DocumentDetail:
+        detail = DocumentDetail(document=acceptance.document, head=acceptance.version)
+        self._details[acceptance.document.id] = detail
+        self._editors[acceptance.document.id] = DocumentEditor(
+            document=acceptance.document,
+            history=acceptance.history,
+        )
+        if self._suggestions is not None:
+            await self._suggestions.save(acceptance.suggestion)
         return detail
 
     async def list_documents(
@@ -138,6 +164,25 @@ class InMemorySuggestionRepository(SuggestionRepository):
 
     async def get(self, suggestion_id: UUID) -> Suggestion | None:
         return self._suggestions.get(suggestion_id)
+
+    async def list_for_document(
+        self,
+        document_id: UUID,
+        *,
+        statuses: frozenset[SuggestionStatus] | None = None,
+    ) -> tuple[Suggestion, ...]:
+        matching = [
+            suggestion
+            for suggestion in self._suggestions.values()
+            if suggestion.document_id == document_id
+            and (statuses is None or suggestion.status in statuses)
+        ]
+        matching.sort(key=lambda item: (item.created_at, str(item.id)))
+        return tuple(matching)
+
+    async def save(self, suggestion: Suggestion) -> Suggestion:
+        self._suggestions[suggestion.id] = suggestion
+        return suggestion
 
 
 class InMemoryPublicationRepository(PublicationRepository):

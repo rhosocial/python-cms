@@ -34,6 +34,8 @@
     {% if identity %}
     <p class="cms-actions">
       <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Edit this document") }}</a>
+      <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions') }}">{{ gettext("Versions") }}</a>
+      <a class="cms-action" href="{{ links.url('/documents/' ~ page.document.id ~ '/preview') }}">{{ gettext("Preview") }}</a>
     </p>
     {% endif %}
   </header>

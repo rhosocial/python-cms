@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_blocks with context %}
+{# src/rhosocial/cms/adapters/web/templates/preview.html #}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<p class="cms-preview-banner">
+  <span class="cms-badge">{{ gettext("Preview") }}</span>
+  {{ gettext("This rendering is not published; only signed-in readers who may see the document can open it.") }}
+</p>
+<article class="cms-document cms-preview">
+  <header class="cms-document-header">
+    <h1>{{ page.title }}</h1>
+    <p class="cms-meta">
+      {% if page.is_draft %}
+      {{ gettext("Working copy revision %(revision)s, based on version %(number)s") % {"revision": page.draft_revision, "number": page.version_no if page.version_no is not none else "0"} }}
+      {% else %}
+      {{ gettext("Showing version %(number)s") % {"number": page.version_no if page.version_no is not none else "0"} }}
+      {% endif %}
+      · {{ page.document.language }}
+    </p>
+  </header>
+  <div class="cms-content">
+    {{ render_blocks(page.blocks) }}
+  </div>
+</article>
+{% endblock %}

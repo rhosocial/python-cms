@@ -1,5 +1,4 @@
-# Translations for the RhoSocial CMS Web surface.
-# This file is distributed under the same license as the project.
+
 msgid ""
 msgstr ""
 "Project-Id-Version: rhosocial-cms 0.1.0\n"
@@ -224,4 +223,181 @@ msgstr "Révision de la copie de travail %(revision)s, basée sur %(base)s"
 
 msgid "head"
 msgstr "actuel"
+
+msgid "Accept suggestion"
+msgstr "Accepter la suggestion"
+
+msgid "Added"
+msgstr "Ajouté"
+
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "Ajoutés %(added)s, supprimés %(removed)s, modifiés %(changed)s"
+
+msgid "After"
+msgstr "Après"
+
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "Après expiration, le document se comporte comme privé ; laissez vide pour aucune expiration."
+
+msgid "An old version was restored as a new version."
+msgstr "Une ancienne version a été restaurée comme nouvelle version."
+
+msgid "Audience"
+msgstr "Public"
+
+msgid "Back to the editor"
+msgstr "Retour à l'éditeur"
+
+msgid "Back to the timeline"
+msgstr "Retour à la chronologie"
+
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "Basée sur la version %(number)s"
+
+msgid "Before"
+msgstr "Avant"
+
+msgid "Changed"
+msgstr "Modifié"
+
+msgid "Choose a valid audience."
+msgstr "Choisissez un public valide."
+
+msgid "Compare two versions"
+msgstr "Comparer deux versions"
+
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "Différence de la version %(from)s à la version %(to)s"
+
+msgid "Expires at (UTC)"
+msgstr "Expire le (UTC)"
+
+msgid "Expiry must be a valid date and time."
+msgstr "L'expiration doit être une date et une heure valides."
+
+msgid "From version"
+msgstr "De la version"
+
+msgid "Named groups"
+msgstr "Groupes nommés"
+
+msgid "Named users"
+msgstr "Utilisateurs nommés"
+
+msgid "One user or group id per line; only the named users and named groups audiences read them."
+msgstr ""
+"Un identifiant d'utilisateur ou de groupe par ligne ; seuls les publics utilisateurs nommés et groupes nommés les "
+"lisent."
+
+msgid "Organization"
+msgstr "Organisation"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "Aperçu de %(title)s"
+
+msgid "Private"
+msgstr "Privé"
+
+msgid "Public"
+msgstr "Public"
+
+msgid "Reject suggestion"
+msgstr "Rejeter la suggestion"
+
+msgid "Removed"
+msgstr "Supprimé"
+
+msgid "Restore as new version"
+msgstr "Restaurer comme nouvelle version"
+
+msgid "Restore note"
+msgstr "Note de restauration"
+
+msgid "Save sharing"
+msgstr "Enregistrer le partage"
+
+msgid "Sharing"
+msgstr "Partage"
+
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "Partage de %(title)s"
+
+msgid "Sharing updated."
+msgstr "Partage mis à jour."
+
+msgid "Show difference"
+msgstr "Afficher la différence"
+
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "Affichage de la version %(number)s"
+
+msgid "Subjects"
+msgstr "Sujets"
+
+msgid "Suggestion accepted and committed as a new version."
+msgstr "Suggestion acceptée et validée comme nouvelle version."
+
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "Suggestion rejetée ; le document est inchangé."
+
+msgid "Suggestions"
+msgstr "Suggestions"
+
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "Suggestions de %(title)s"
+
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other "
+"audiences."
+msgstr ""
+"Les sujets ne correspondent pas au public choisi : donnez des identifiants uniques pour les utilisateurs ou groupes "
+"nommés, et aucun pour les autres publics."
+
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "La suggestion repose sur une version plus ancienne ; rejetez-la ou rebasez-la explicitement."
+
+msgid "The suggestion was already decided."
+msgstr "La suggestion a déjà été tranchée."
+
+msgid "The suggestion was not found."
+msgstr "La suggestion est introuvable."
+
+msgid "The two versions have the same blocks."
+msgstr "Les deux versions ont les mêmes blocs."
+
+msgid "There are no pending suggestions."
+msgstr "Aucune suggestion en attente."
+
+msgid "This rendering is not published; only signed-in readers who may see the document can open it."
+msgstr "Ce rendu n'est pas publié ; seuls les lecteurs connectés autorisés à voir le document peuvent l'ouvrir."
+
+msgid "To version"
+msgstr "À la version"
+
+msgid "Version difference"
+msgstr "Différence entre versions"
+
+msgid "Versions"
+msgstr "Versions"
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "Versions de %(title)s"
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "Révision de la copie de travail %(revision)s, basée sur la version %(number)s"
+
+msgid "stale"
+msgstr "périmée"
 

@@ -1,9 +1,4 @@
-# Translations template for PROJECT.
-# Copyright (C) 2026 ORGANIZATION
-# This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
-#
-#, fuzzy
+
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
@@ -223,5 +218,178 @@ msgid "Working copy revision %(revision)s, based on %(base)s"
 msgstr ""
 
 msgid "head"
+msgstr ""
+
+msgid "The suggestion was not found."
+msgstr ""
+
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr ""
+
+msgid "The suggestion was already decided."
+msgstr ""
+
+msgid "An old version was restored as a new version."
+msgstr ""
+
+msgid "Suggestion accepted and committed as a new version."
+msgstr ""
+
+msgid "Suggestion rejected; the document is unchanged."
+msgstr ""
+
+msgid "Sharing updated."
+msgstr ""
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr ""
+
+msgid "Version difference"
+msgstr ""
+
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr ""
+
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr ""
+
+#, python-format
+msgid "Preview of %(title)s"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+msgid "Removed"
+msgstr ""
+
+msgid "Changed"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "After"
+msgstr ""
+
+msgid "The two versions have the same blocks."
+msgstr ""
+
+msgid "Private"
+msgstr ""
+
+msgid "Named users"
+msgstr ""
+
+msgid "Named groups"
+msgstr ""
+
+msgid "Organization"
+msgstr ""
+
+msgid "Public"
+msgstr ""
+
+msgid "Versions"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Suggestions"
+msgstr ""
+
+msgid "Sharing"
+msgstr ""
+
+msgid "This rendering is not published; only signed-in readers who may see the document can open it."
+msgstr ""
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr ""
+
+#, python-format
+msgid "Showing version %(number)s"
+msgstr ""
+
+msgid "Back to the editor"
+msgstr ""
+
+msgid "Choose a valid audience."
+msgstr ""
+
+msgid "Expiry must be a valid date and time."
+msgstr ""
+
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other "
+"audiences."
+msgstr ""
+
+msgid "Audience"
+msgstr ""
+
+msgid "Subjects"
+msgstr ""
+
+msgid "One user or group id per line; only the named users and named groups audiences read them."
+msgstr ""
+
+msgid "Expires at (UTC)"
+msgstr ""
+
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr ""
+
+msgid "Save sharing"
+msgstr ""
+
+#, python-format
+msgid "Based on version %(number)s"
+msgstr ""
+
+msgid "stale"
+msgstr ""
+
+msgid "Accept suggestion"
+msgstr ""
+
+msgid "Reject suggestion"
+msgstr ""
+
+msgid "There are no pending suggestions."
+msgstr ""
+
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr ""
+
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr ""
+
+msgid "Back to the timeline"
+msgstr ""
+
+msgid "Restore note"
+msgstr ""
+
+msgid "Restore as new version"
+msgstr ""
+
+msgid "Compare two versions"
+msgstr ""
+
+msgid "From version"
+msgstr ""
+
+msgid "To version"
+msgstr ""
+
+msgid "Show difference"
 msgstr ""
 

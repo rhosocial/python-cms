@@ -18,6 +18,12 @@
 </p>
 {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+<p class="cms-actions">
+  <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions') }}">{{ gettext("Versions") }}</a>
+  <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions') }}">{{ gettext("Suggestions") }}</a>
+  <a class="cms-action" href="{{ links.url('/edit/' ~ page.document.id ~ '/share') }}">{{ gettext("Sharing") }}</a>
+  <a class="cms-action" href="{{ links.url('/documents/' ~ page.document.id ~ '/preview') }}">{{ gettext("Preview") }}</a>
+</p>
 <p class="cms-meta" data-autosave-status></p>
 {% if not csrf_token %}<p class="cms-error">{{ gettext("No CSRF token is available; writes will be refused.") }}</p>{% endif %}
 

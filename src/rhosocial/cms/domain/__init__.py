@@ -36,6 +36,7 @@ from .collections import (
     Tag,
     TagAssignment,
 )
+from .diff import BlockChange, BlockDiff, DiffKind
 from .documents import Document, DocumentStatus, Locale, Slug, TranslationSet
 from .drafts import Draft
 from .editing import DocumentEditor, SaveResult, SuggestionAcceptance
@@ -53,6 +54,8 @@ __all__ = [
     "Audience",
     "BaseBlock",
     "Block",
+    "BlockChange",
+    "BlockDiff",
     "BlockId",
     "BlockList",
     "BlockSchema",
@@ -65,6 +68,7 @@ __all__ = [
     "DocumentEditor",
     "DocumentStatus",
     "DocumentVersion",
+    "DiffKind",
     "Draft",
     "HeadingBlock",
     "ImageBlock",

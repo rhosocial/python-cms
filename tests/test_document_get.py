@@ -88,6 +88,10 @@ class TestDocumentGetSpec:
             "document.create",
             "document.list",
             "document.version",
+            "document.versions",
+            "document.diff",
+            "document.restore",
+            "document.share",
             "document.section",
             "document.create_draft",
         }

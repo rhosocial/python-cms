@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{# src/rhosocial/cms/adapters/web/templates/versions.html #}
+{% block content %}
+<h1>{{ gettext("Versions of %(title)s") % {"title": page.document.title} }}</h1>
+<p class="cms-meta">
+  {{ gettext("Head version %(number)s") % {"number": page.versions[0].version_no if page.versions else "0"} }} ·
+  {{ gettext("Document revision %(revision)s") % {"revision": page.document.revision} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Back to the editor") }}</a>
+</p>
+{% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+
+<ol class="cms-timeline">
+  {% for version in page.versions %}
+  <li class="cms-timeline-entry{% if version.id == page.head_version_id %} cms-timeline-head{% endif %}">
+    <p class="cms-timeline-title">
+      <strong>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</strong>
+      {% if version.id == page.head_version_id %}<span class="cms-badge">{{ gettext("head") }}</span>{% endif %}
+    </p>
+    <p class="cms-meta">{{ version.created_by }} · {{ format_datetime(version.created_at) }}</p>
+    <p>{{ version.title }}</p>
+    {% if version.summary %}<p class="cms-summary">{{ version.summary }}</p>{% endif %}
+    {% if version.note %}<p class="cms-meta">{{ version.note }}</p>{% endif %}
+    <form class="cms-inline-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/restore') }}">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="version_id" value="{{ version.id }}">
+      <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
+      <label class="cms-field">
+        <span>{{ gettext("Restore note") }}</span>
+        <input type="text" name="note" maxlength="2000">
+      </label>
+      <button type="submit">{{ gettext("Restore as new version") }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ol>
+
+<section class="cms-panel">
+  <h2>{{ gettext("Compare two versions") }}</h2>
+  <form class="cms-inline-form" method="get" action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/diff') }}">
+    <label class="cms-field">
+      <span>{{ gettext("From version") }}</span>
+      <select name="from_version">
+        {% for version in page.versions %}
+        <option value="{{ version.version_no }}"{% if loop.last %} selected{% endif %}>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field">
+      <span>{{ gettext("To version") }}</span>
+      <select name="to_version">
+        {% for version in page.versions %}
+        <option value="{{ version.version_no }}"{% if loop.first %} selected{% endif %}>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">{{ gettext("Show difference") }}</button>
+  </form>
+</section>
+{% endblock %}

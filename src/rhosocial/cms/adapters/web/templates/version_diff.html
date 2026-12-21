@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_diff with context %}
+{# src/rhosocial/cms/adapters/web/templates/version_diff.html #}
+{% block content %}
+<h1>{{ gettext("Difference from version %(from)s to %(to)s") % {"from": page.from_version.version_no, "to": page.to_version.version_no} }}</h1>
+<p class="cms-meta">
+  {{ gettext("Added %(added)s, removed %(removed)s, changed %(changed)s") % {"added": format_number(page.diff.added), "removed": format_number(page.diff.removed), "changed": format_number(page.diff.changed)} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document_id ~ '/versions') }}">{{ gettext("Back to the timeline") }}</a>
+</p>
+{{ render_diff(page.diff) }}
+{% endblock %}

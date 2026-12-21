@@ -1,5 +1,4 @@
-# Translations for the RhoSocial CMS Web surface.
-# This file is distributed under the same license as the project.
+
 msgid ""
 msgstr ""
 "Project-Id-Version: rhosocial-cms 0.1.0\n"
@@ -220,4 +219,177 @@ msgstr "工作副本修订号 %(revision)s，基于 %(base)s"
 
 msgid "head"
 msgstr "当前"
+
+msgid "Accept suggestion"
+msgstr "接受建议"
+
+msgid "Added"
+msgstr "新增"
+
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "新增 %(added)s，删除 %(removed)s，修改 %(changed)s"
+
+msgid "After"
+msgstr "之后"
+
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "到期后文档将视为私有；留空表示不过期。"
+
+msgid "An old version was restored as a new version."
+msgstr "旧版本已恢复为新的版本。"
+
+msgid "Audience"
+msgstr "受众"
+
+msgid "Back to the editor"
+msgstr "返回编辑器"
+
+msgid "Back to the timeline"
+msgstr "返回时间线"
+
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "基于版本 %(number)s"
+
+msgid "Before"
+msgstr "之前"
+
+msgid "Changed"
+msgstr "修改"
+
+msgid "Choose a valid audience."
+msgstr "请选择有效的受众。"
+
+msgid "Compare two versions"
+msgstr "比较两个版本"
+
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "从版本 %(from)s 到版本 %(to)s 的差异"
+
+msgid "Expires at (UTC)"
+msgstr "到期时间（UTC）"
+
+msgid "Expiry must be a valid date and time."
+msgstr "到期时间必须是有效的日期和时间。"
+
+msgid "From version"
+msgstr "起始版本"
+
+msgid "Named groups"
+msgstr "指定组"
+
+msgid "Named users"
+msgstr "指定用户"
+
+msgid "One user or group id per line; only the named users and named groups audiences read them."
+msgstr "每行一个用户或组 id；只有指定用户和指定组受众会读取它们。"
+
+msgid "Organization"
+msgstr "组织内"
+
+msgid "Preview"
+msgstr "预览"
+
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "%(title)s 的预览"
+
+msgid "Private"
+msgstr "私有"
+
+msgid "Public"
+msgstr "公开"
+
+msgid "Reject suggestion"
+msgstr "拒绝建议"
+
+msgid "Removed"
+msgstr "删除"
+
+msgid "Restore as new version"
+msgstr "恢复为新版本"
+
+msgid "Restore note"
+msgstr "恢复备注"
+
+msgid "Save sharing"
+msgstr "保存分享"
+
+msgid "Sharing"
+msgstr "分享"
+
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "%(title)s 的分享"
+
+msgid "Sharing updated."
+msgstr "分享设置已更新。"
+
+msgid "Show difference"
+msgstr "显示差异"
+
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "显示版本 %(number)s"
+
+msgid "Subjects"
+msgstr "主体"
+
+msgid "Suggestion accepted and committed as a new version."
+msgstr "建议已接受并提交为新版本。"
+
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "建议已拒绝；文档未变更。"
+
+msgid "Suggestions"
+msgstr "建议"
+
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "%(title)s 的建议"
+
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other "
+"audiences."
+msgstr "主体与所选受众不匹配：指定用户或指定组需要唯一的 id，其他受众不需要。"
+
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "建议基于较旧的版本；请拒绝它或显式变基。"
+
+msgid "The suggestion was already decided."
+msgstr "该建议已作出决定。"
+
+msgid "The suggestion was not found."
+msgstr "未找到该建议。"
+
+msgid "The two versions have the same blocks."
+msgstr "两个版本的区块相同。"
+
+msgid "There are no pending suggestions."
+msgstr "没有待处理的建议。"
+
+msgid "This rendering is not published; only signed-in readers who may see the document can open it."
+msgstr "此渲染未发布；只有可查看该文档的已登录读者才能打开。"
+
+msgid "To version"
+msgstr "目标版本"
+
+msgid "Version difference"
+msgstr "版本差异"
+
+msgid "Versions"
+msgstr "版本"
+
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "%(title)s 的版本"
+
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "工作副本修订号 %(revision)s，基于版本 %(number)s"
+
+msgid "stale"
+msgstr "已过期"
 

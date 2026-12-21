@@ -10,14 +10,23 @@ persistence ports through those services; the adapter never does.
 
 from __future__ import annotations
 
+from datetime import UTC
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
 
 from ..adapters.identity.base import Principal
-from ..adapters.web.forms import AutosaveForm, BlockEditorForm, BlockRow
+from ..adapters.web.forms import (
+    AutosaveForm,
+    BlockEditorForm,
+    BlockRow,
+    RestoreForm,
+    ShareForm,
+    SuggestionDecisionForm,
+)
 from ..container import Services
 from ..domain import (
+    Audience,
     Block,
     BlockList,
     CodeBlock,
@@ -35,14 +44,22 @@ from ..domain import (
     QuoteBlock,
     TableBlock,
     Viewer,
+    Visibility,
 )
 from ..errors import DocumentNotFoundError, VersionNotFoundError
 from ..inputs import (
+    DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentRestoreInput,
     DocumentSaveInput,
+    DocumentShareInput,
+    DocumentVersionListInput,
     DraftAutosaveInput,
     PublishInput,
+    SuggestionAcceptInput,
+    SuggestionListInput,
+    SuggestionRejectInput,
     UnpublishInput,
 )
 from ..site import SiteConfig
@@ -52,6 +69,11 @@ from ..views import (
     DocumentView,
     DraftView,
     PublicationView,
+    SuggestionDecisionView,
+    SuggestionListView,
+    SuggestionView,
+    VersionDiffView,
+    VersionTimelineView,
     VersionView,
 )
 
@@ -81,6 +103,36 @@ class WebEditorPage(BaseModel):
     publication: Publication | None
     blocks: BlockList
     title: str
+
+
+class WebSharePage(BaseModel):
+    """The sharing form: the current policy or the refused submission."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
+
+    document: DocumentView
+    audience: Audience
+    subjects_text: str
+    expires_value: str
+    errors: tuple[str, ...] = ()
+
+    @property
+    def audiences(self) -> tuple[str, ...]:
+        """Every selectable audience, in the domain's declared order."""
+        return tuple(member.value for member in Audience)
+
+
+class WebPreviewPage(BaseModel):
+    """A reader's rendering of the working copy (or the head), never public."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
+
+    document: DocumentView
+    title: str
+    blocks: BlockList
+    is_draft: bool
+    version_no: int | None
+    draft_revision: int | None
 
 
 class BlockEditor:
@@ -283,4 +335,165 @@ class WebPagesController:
         return await self._services.publications.unpublish(
             UnpublishInput(document_id=document_id, channel=channel),
             actor=principal.subject,
+        )
+
+    async def versions(self, document_id: UUID, principal: Principal) -> VersionTimelineView:
+        """The immutable history of one document, newest first."""
+        return await self._services.documents.timeline(
+            DocumentVersionListInput(document_id=document_id),
+            viewer=self.viewer(principal),
+        )
+
+    async def version_diff(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        *,
+        from_version: str,
+        to_version: str,
+    ) -> VersionDiffView:
+        """Block-level difference between any two versions."""
+        return await self._services.documents.diff(
+            DocumentDiffInput(
+                document_id=document_id,
+                from_version=from_version,
+                to_version=to_version,
+            ),
+            viewer=self.viewer(principal),
+        )
+
+    async def restore(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        form: RestoreForm,
+    ) -> DocumentDetailView:
+        """Append an old version as a new head version."""
+        return await self._services.documents.restore(
+            DocumentRestoreInput(
+                document_id=document_id,
+                version_id=form.version_id,
+                expected_revision=form.expected_revision,
+                note=form.note,
+            ),
+            viewer=self.viewer(principal),
+            actor=principal.subject,
+        )
+
+    async def suggestions(self, document_id: UUID, principal: Principal) -> SuggestionListView:
+        """The pending proposals of one document with their diffs."""
+        return await self._services.suggestions.pending(
+            SuggestionListInput(document_id=document_id),
+            viewer=self.viewer(principal),
+        )
+
+    async def accept_suggestion(
+        self,
+        document_id: UUID,
+        suggestion_id: UUID,
+        principal: Principal,
+        form: SuggestionDecisionForm,
+    ) -> SuggestionDecisionView:
+        """Accept one proposal as a new version."""
+        return await self._services.suggestions.accept(
+            SuggestionAcceptInput(
+                document_id=document_id,
+                suggestion_id=suggestion_id,
+                expected_revision=form.expected_revision,
+            ),
+            viewer=self.viewer(principal),
+            actor=principal.subject,
+        )
+
+    async def reject_suggestion(
+        self,
+        document_id: UUID,
+        suggestion_id: UUID,
+        principal: Principal,
+    ) -> SuggestionView:
+        """Reject one proposal without touching the document."""
+        return await self._services.suggestions.reject(
+            SuggestionRejectInput(
+                document_id=document_id,
+                suggestion_id=suggestion_id,
+            ),
+            viewer=self.viewer(principal),
+            actor=principal.subject,
+        )
+
+    async def share_page(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        *,
+        form: ShareForm | None = None,
+        errors: tuple[str, ...] = (),
+    ) -> WebSharePage:
+        """The sharing form, showing the stored policy or a refused submission."""
+        detail = await self._services.documents.get(
+            DocumentGetInput(document_id=document_id),
+            viewer=self.viewer(principal),
+        )
+        visibility: Visibility = detail.document.visibility
+        audience = visibility.audience
+        subjects = visibility.subjects
+        expires = visibility.expires_at
+        if form is not None:
+            audience = form.audience
+            subjects = form.subjects
+            expires = form.expires_at
+        return WebSharePage(
+            document=detail.document,
+            audience=audience,
+            subjects_text="\n".join(subjects),
+            expires_value=(expires.astimezone(UTC).strftime("%Y-%m-%dT%H:%M") if expires else ""),
+            errors=errors,
+        )
+
+    async def share(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        form: ShareForm,
+    ) -> DocumentDetailView:
+        """Replace the visibility policy of one document."""
+        return await self._services.documents.share(
+            DocumentShareInput(
+                document_id=document_id,
+                visibility=form.visibility(),
+                expected_revision=None,
+            ),
+            viewer=self.viewer(principal),
+            actor=principal.subject,
+        )
+
+    async def preview(self, document_id: UUID, principal: Principal) -> WebPreviewPage:
+        """Render the working copy as a reader would see it.
+
+        The audience check is the ordinary document read: a caller who may
+        not see the document gets the same answer as for a missing one. The
+        publication pointer is irrelevant here -- a preview shows the draft,
+        never the published version.
+        """
+        editor = await self._services.documents.editor(document_id, viewer=self.viewer(principal))
+        draft = await self._services.drafts.current(document_id)
+        head = editor.history.latest()
+        if draft is not None:
+            return WebPreviewPage(
+                document=DocumentView.from_document(editor.document),
+                title=draft.title,
+                blocks=draft.blocks,
+                is_draft=True,
+                version_no=head.version_no if head is not None else None,
+                draft_revision=draft.revision,
+            )
+        if head is None:
+            raise VersionNotFoundError(document_id, "head")
+        return WebPreviewPage(
+            document=DocumentView.from_document(editor.document),
+            title=head.title,
+            blocks=head.blocks,
+            is_draft=False,
+            version_no=head.version_no,
+            draft_revision=None,
         )

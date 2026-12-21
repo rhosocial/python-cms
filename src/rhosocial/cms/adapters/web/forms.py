@@ -11,22 +11,46 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
+
+from ...domain import Audience, Visibility
 
 __all__ = [
     "AutosaveForm",
     "BlockEditorForm",
     "BlockRow",
+    "DiffSelection",
+    "FormValueError",
+    "FormValues",
     "PublishForm",
+    "RestoreForm",
     "SaveForm",
+    "ShareForm",
+    "SuggestionDecisionForm",
     "UnpublishForm",
 ]
 
 #: A channel name follows the domain's publication rules.
 CHANNEL = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+
+class FormValueError(ValueError):
+    """A submitted field could not be interpreted; ``field`` names it."""
+
+    def __init__(self, field: str, message: str) -> None:
+        self.field = field
+        super().__init__(message)
 
 
 class FormValues:
@@ -60,6 +84,28 @@ class FormValues:
         """One field's first value."""
         found = FormValues.many(values, key)
         return found[0] if found else default
+
+    @staticmethod
+    def lines(values: Mapping[str, Any], key: str) -> list[str]:
+        """A textarea of one entry per line (commas also separate)."""
+        entries = []
+        for line in FormValues.one(values, key).replace(",", "\n").splitlines():
+            entry = line.strip()
+            if entry:
+                entries.append(entry)
+        return entries
+
+    @staticmethod
+    def moment(values: Mapping[str, Any], key: str) -> datetime | None:
+        """A ``datetime-local`` value, interpreted as UTC when it has no offset."""
+        raw = FormValues.one(values, key).strip()
+        if not raw:
+            return None
+        try:
+            parsed = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise FormValueError(key, f"{key} is not a date and time") from exc
+        return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
 class BlockRow(BaseModel):
@@ -209,3 +255,95 @@ class UnpublishForm(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     channel: str = Field(default="web", pattern=CHANNEL, max_length=50)
+
+
+class RestoreForm(BaseModel):
+    """The restore POST: which old version, from which document revision."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    version_id: UUID
+    expected_revision: int = Field(ge=0)
+    note: str | None = Field(default=None, max_length=2_000)
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, Any]) -> RestoreForm:
+        raw_revision = FormValues.one(values, "expected_revision")
+        note = FormValues.one(values, "note")
+        return cls(
+            version_id=UUID(FormValues.one(values, "version_id")),
+            expected_revision=int(raw_revision),
+            note=note or None,
+        )
+
+
+class SuggestionDecisionForm(BaseModel):
+    """The accept POST: the document revision the reviewer saw."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    expected_revision: int = Field(ge=0)
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, Any]) -> SuggestionDecisionForm:
+        return cls(expected_revision=int(FormValues.one(values, "expected_revision")))
+
+
+class DiffSelection(BaseModel):
+    """The two version references the diff page compares."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    from_version: str = Field(min_length=1, max_length=40)
+    to_version: str = Field(min_length=1, max_length=40)
+
+
+class ShareForm(BaseModel):
+    """The sharing POST: audience, subjects and optional expiry.
+
+    The three fields are the visibility policy, parsed but not yet interpreted:
+    :meth:`visibility` builds the domain value, whose own validation (subjects
+    exactly when the audience needs them, unique, bounded) decides whether the
+    share is acceptable.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    audience: Audience = Audience.PRIVATE
+    subjects: tuple[str, ...] = ()
+    expires_at: AwareDatetime | None = None
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, Any]) -> ShareForm:
+        return cls.model_validate(
+            {
+                "audience": FormValues.one(values, "audience", Audience.PRIVATE.value),
+                "subjects": tuple(FormValues.lines(values, "subjects")),
+                "expires_at": FormValues.moment(values, "expires_at"),
+            }
+        )
+
+    def visibility(self) -> Visibility:
+        """The policy value, validated by the domain model."""
+        return Visibility(
+            audience=self.audience,
+            subjects=self.subjects,
+            expires_at=self.expires_at,
+        )
+
+    @staticmethod
+    def problems(exc: Exception) -> tuple[str, ...]:
+        """The form fields a refused submission should be marked on.
+
+        A cross-field visibility error (a model-level failure) is reported on
+        the subjects field, the only list the audience rules constrain.
+        """
+        if isinstance(exc, FormValueError):
+            return (exc.field,)
+        if isinstance(exc, ValidationError):
+            fields = []
+            for error in exc.errors():
+                location = error.get("loc") or ()
+                fields.append(str(location[0]) if location else "subjects")
+            return tuple(dict.fromkeys(fields))
+        return ("subjects",)
