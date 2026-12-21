@@ -384,6 +384,15 @@ class MediaStoragePort(Protocol):
         content_type: str | None = None,
     ) -> StoredObject: ...
 
+    def object_key(self, key: StorageKey) -> str:
+        """Map a logical key to the provider's physical object key.
+
+        The mapping is pure, so delivery can resolve a URL even while the
+        provider itself is marked unavailable: an S3 provider prepends its
+        configured prefix, a local one returns the validated key unchanged.
+        """
+        ...
+
     async def get(self, key: StorageKey) -> bytes: ...
 
     async def delete(self, key: StorageKey) -> None: ...

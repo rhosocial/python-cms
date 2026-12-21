@@ -174,13 +174,17 @@ class LocalMediaStorage:
             created_at=moment,
         )
 
+    def object_key(self, key: StorageKey) -> str:
+        """Return the validated logical key unchanged (no prefix locally)."""
+        return StorageKeyRules.checked(key, provider=self.provider_name)
+
     def path_for(self, key: StorageKey) -> Path:
         """Map a logical key to a path, rejecting any escape from the root.
 
         ``resolve`` follows symlinks, so a link inside the root that points
         outside it is rejected too, not just a ``..`` segment.
         """
-        validated = StorageKeyRules.checked(key, provider=self.provider_name)
+        validated = self.object_key(key)
         candidate = (self._root / PurePosixPath(validated)).resolve()
         if not candidate.is_relative_to(self._root):
             raise MediaRejectedError(
@@ -316,6 +320,10 @@ class AsyncLocalMediaStorage:
     def storage(self) -> LocalMediaStorage:
         """The blocking provider this one delegates to."""
         return self._storage
+
+    def object_key(self, key: StorageKey) -> str:
+        """Map a logical key exactly as the blocking provider does."""
+        return self._storage.object_key(key)
 
     async def put(
         self,

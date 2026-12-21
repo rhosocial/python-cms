@@ -367,6 +367,27 @@ class MediaRegistry:
             raise last_error
         raise MediaNotFoundError(f"asset {asset.id} has no stored location")
 
+    def delivery_location(self, location: AssetLocation) -> AssetLocation:
+        """Return the location with its key mapped through storage.
+
+        Delivery addresses physical objects, so an S3 location must carry
+        ``prefix/key``. The mapping is pure: when the provider is marked
+        unavailable the logical key is kept, so a URL can still be produced
+        without requiring the storage to answer.
+        """
+        provider = self.provider(location.provider)
+        if provider.name in self._unavailable:
+            return location
+        mapped = provider.storage.object_key(location.key)
+        if mapped == location.key:
+            return location
+        return AssetLocation(
+            provider=location.provider,
+            key=mapped,
+            url_base=location.url_base,
+            is_primary=location.is_primary,
+        )
+
     async def url(
         self,
         location: AssetLocation,
@@ -375,15 +396,17 @@ class MediaRegistry:
     ) -> str:
         """Resolve one location to a URL through its delivery provider.
 
-        A provider without a delivery port can still be addressed when the
-        location records its own ``url_base``; asking for an expiring URL in
-        that case is rejected because nothing can sign it.
+        The key is first mapped by the provider's storage (an S3 prefix, for
+        example). A provider without a delivery port can still be addressed
+        when the location records its own ``url_base``; asking for an
+        expiring URL in that case is rejected because nothing can sign it.
         """
         provider = self.provider(location.provider)
+        delivery_location = self.delivery_location(location)
         if provider.delivery is not None:
-            return await provider.delivery.url(location, expires_in=expires_in)
-        if location.url_base is not None and expires_in is None:
-            return MediaUrl.join(location.url_base, location.key)
+            return await provider.delivery.url(delivery_location, expires_in=expires_in)
+        if delivery_location.url_base is not None and expires_in is None:
+            return MediaUrl.join(delivery_location.url_base, delivery_location.key)
         raise MediaUnavailableError(
             f"media provider {provider.name!r} has no delivery for {location.key!r}",
             provider=provider.name,
