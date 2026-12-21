@@ -13,9 +13,12 @@ from rhosocial.cms.domain import (
     BaseBlock,
     BlockList,
     CodeBlock,
+    Collection,
+    CollectionSchema,
     Document,
     DocumentEditor,
     DocumentVersion,
+    Draft,
     HeadingBlock,
     ImageBlock,
     LatexBlock,
@@ -24,13 +27,17 @@ from rhosocial.cms.domain import (
     MarkdownBlock,
     MermaidBlock,
     ParagraphBlock,
+    Publication,
     QuoteBlock,
     Suggestion,
     SuggestionAction,
     SuggestionOrigin,
     TableBlock,
+    Tag,
+    TagAssignment,
     VersionHistory,
     VersionSource,
+    Visibility,
 )
 
 
@@ -46,6 +53,12 @@ class Identifiers:
     VERSION_3 = UUID("018f4a1e-0000-7000-8000-000000000103")
     SUGGESTION = UUID("018f4a1e-0000-7000-8000-000000000201")
     MEDIA = UUID("018f4a1e-0000-7000-8000-000000000301")
+    COLLECTION = UUID("018f4a1e-0000-7000-8000-000000000401")
+    CHILD_COLLECTION = UUID("018f4a1e-0000-7000-8000-000000000402")
+    TAG = UUID("018f4a1e-0000-7000-8000-000000000501")
+    TAG_ASSIGNMENT = UUID("018f4a1e-0000-7000-8000-000000000502")
+    PUBLICATION = UUID("018f4a1e-0000-7000-8000-000000000601")
+    PUBLICATION_2 = UUID("018f4a1e-0000-7000-8000-000000000602")
 
 
 class Times:
@@ -55,6 +68,7 @@ class Times:
     EDIT = datetime(2026, 12, 20, 9, 5, tzinfo=UTC)
     EDIT_2 = datetime(2026, 12, 20, 9, 10, tzinfo=UTC)
     EDIT_3 = datetime(2026, 12, 20, 9, 15, tzinfo=UTC)
+    EDIT_4 = datetime(2026, 12, 20, 9, 20, tzinfo=UTC)
 
 
 class Blocks:
@@ -107,6 +121,8 @@ class Documents:
         translation_group: UUID = Identifiers.TRANSLATION_GROUP,
         title: str = "Getting started",
         tags: tuple[str, ...] = (),
+        collection_id: UUID | None = None,
+        visibility: Visibility | None = None,
         head_version_id: UUID | None = None,
         revision: int = 0,
         created_at: datetime = Times.START,
@@ -119,6 +135,8 @@ class Documents:
             translation_group=translation_group,
             title=title,
             tags=tags,
+            collection_id=collection_id,
+            visibility=visibility if visibility is not None else Visibility(),
             head_version_id=head_version_id,
             revision=revision,
             created_by="author",
@@ -218,4 +236,132 @@ class Editors:
         return DocumentEditor(
             document=resolved,
             history=VersionHistory(document_id=resolved.id),
+        )
+
+    @staticmethod
+    def with_versions(count: int = 2) -> DocumentEditor:
+        """An editor whose history has ``count`` committed versions."""
+        editor = Editors.empty()
+        for position in range(count):
+            result = editor.save(
+                expected_revision=position,
+                blocks=Blocks.single(f"Draft {position + 1}."),
+                title="Getting started",
+                actor="author",
+                at=Times.EDIT if position == 0 else Times.EDIT_2,
+            )
+            editor = DocumentEditor(document=result.document, history=result.history)
+        return editor
+
+
+class Collections:
+    """Collection builders."""
+
+    @staticmethod
+    def root(
+        *,
+        collection_id: UUID = Identifiers.COLLECTION,
+        slug: str = "handbook",
+        name: str = "Handbook",
+        schema_definition: dict | None = None,
+        schema_version: int = 1,
+        visibility: Visibility | None = None,
+    ) -> Collection:
+        return Collection(
+            id=collection_id,
+            slug=slug,
+            name=name,
+            metadata_schema=CollectionSchema(
+                definition=schema_definition if schema_definition is not None else {},
+                version=schema_version,
+            ),
+            visibility=visibility if visibility is not None else Visibility(),
+            created_by="author",
+            updated_by="author",
+            created_at=Times.START,
+            updated_at=Times.START,
+        )
+
+    @staticmethod
+    def child(
+        parent: Collection,
+        *,
+        collection_id: UUID = Identifiers.CHILD_COLLECTION,
+        slug: str = "child",
+        name: str = "Child",
+    ) -> Collection:
+        return Collection(
+            id=collection_id,
+            parent_id=parent.id,
+            slug=slug,
+            name=name,
+            created_by="author",
+            updated_by="author",
+            created_at=Times.START,
+            updated_at=Times.START,
+        )
+
+
+class Tags:
+    """Tag and membership builders."""
+
+    @staticmethod
+    def make(
+        *,
+        tag_id: UUID = Identifiers.TAG,
+        name: str = "cms",
+    ) -> Tag:
+        return Tag(
+            id=tag_id,
+            name=name,
+            created_by="author",
+            created_at=Times.START,
+        )
+
+    @staticmethod
+    def assignment(
+        *,
+        assignment_id: UUID = Identifiers.TAG_ASSIGNMENT,
+        document_id: UUID = Identifiers.DOCUMENT,
+        tag_id: UUID = Identifiers.TAG,
+    ) -> TagAssignment:
+        return TagAssignment(
+            id=assignment_id,
+            document_id=document_id,
+            tag_id=tag_id,
+            assigned_by="author",
+            assigned_at=Times.START,
+        )
+
+
+class Drafts:
+    """Autosave builders."""
+
+    @staticmethod
+    def from_version(
+        version: DocumentVersion,
+        *,
+        at: datetime = Times.EDIT_2,
+    ) -> Draft:
+        return Draft.from_version(version, actor="author", at=at)
+
+
+class Publications:
+    """Publication-pointer builders."""
+
+    @staticmethod
+    def publish(
+        editor: DocumentEditor,
+        *,
+        version_id: UUID | None = None,
+        channel: str = "web",
+        at: datetime = Times.EDIT_3,
+    ) -> Publication:
+        target = version_id if version_id is not None else editor.history.versions[0].id
+        return Publication.publish(
+            editor,
+            target,
+            channel=channel,
+            actor="publisher",
+            at=at,
         )

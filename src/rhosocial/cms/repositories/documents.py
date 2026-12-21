@@ -1,5 +1,5 @@
 # src/rhosocial/cms/repositories/documents.py
-"""The document read port and its ActiveRecord implementation.
+"""The document read port and the row mapper of every content table.
 
 The port speaks domain objects only: callers never see a row model, and the
 mapping between the two lives in :class:`DocumentRowMapper` in one place. The
@@ -18,18 +18,34 @@ from pydantic import BaseModel, ConfigDict
 
 from ..domain import (
     BlockList,
+    Collection,
+    CollectionSchema,
     Document,
     DocumentStatus,
     DocumentVersion,
+    Draft,
     Locale,
+    Publication,
     Suggestion,
     SuggestionAction,
     SuggestionOrigin,
     SuggestionStatus,
+    Tag,
+    TagAssignment,
     VersionSource,
+    Visibility,
 )
 from ..errors import VersionNotFoundError
-from ..models import DocumentModel, DocumentVersionModel, SuggestionModel
+from ..models import (
+    CollectionModel,
+    DocumentModel,
+    DocumentTagModel,
+    DocumentVersionModel,
+    DraftModel,
+    PublicationModel,
+    SuggestionModel,
+    TagModel,
+)
 
 
 class DocumentDetail(BaseModel):
@@ -61,6 +77,10 @@ class DocumentRowMapper:
             summary=row.summary,
             status=DocumentStatus(row.status),
             tags=tuple(row.tags),
+            collection_id=row.collection_id,
+            metadata=dict(row.metadata),
+            metadata_schema_version=row.metadata_schema_version,
+            visibility=Visibility.model_validate(row.visibility),
             head_version_id=row.head_version_id,
             revision=row.revision,
             created_by=row.created_by,
@@ -83,6 +103,10 @@ class DocumentRowMapper:
                 "summary": document.summary,
                 "status": document.status.value,
                 "tags": list(document.tags),
+                "collection_id": document.collection_id,
+                "metadata": document.metadata,
+                "metadata_schema_version": document.metadata_schema_version,
+                "visibility": document.visibility.model_dump(mode="json"),
                 "head_version_id": document.head_version_id,
                 "revision": document.revision,
                 "created_by": document.created_by,
@@ -174,6 +198,158 @@ class DocumentRowMapper:
                 "decided_by": suggestion.decided_by,
                 "decided_at": suggestion.decided_at,
                 "applied_version_id": suggestion.applied_version_id,
+            }
+        )
+
+    @staticmethod
+    def to_collection(row: CollectionModel) -> Collection:
+        """Project a ``cms.collections`` row into the domain collection."""
+        return Collection(
+            id=row.id,
+            parent_id=row.parent_id,
+            slug=row.slug,
+            name=row.name,
+            description=row.description,
+            metadata_schema=CollectionSchema(
+                definition=dict(row.metadata_schema),
+                version=row.schema_version,
+            ),
+            visibility=Visibility.model_validate(row.visibility),
+            created_by=row.created_by,
+            updated_by=row.updated_by,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+            deleted_at=row.deleted_at,
+        )
+
+    @staticmethod
+    def from_collection(collection: Collection) -> CollectionModel:
+        """Build the row a write of ``collection`` persists."""
+        return CollectionModel.model_validate(
+            {
+                "id": collection.id,
+                "parent_id": collection.parent_id,
+                "slug": collection.slug,
+                "name": collection.name,
+                "description": collection.description,
+                "metadata_schema": collection.metadata_schema.definition,
+                "schema_version": collection.metadata_schema.version,
+                "visibility": collection.visibility.model_dump(mode="json"),
+                "created_by": collection.created_by,
+                "updated_by": collection.updated_by,
+                "created_at": collection.created_at,
+                "updated_at": collection.updated_at,
+                "deleted_at": collection.deleted_at,
+            }
+        )
+
+    @staticmethod
+    def to_tag(row: TagModel) -> Tag:
+        """Project a ``cms.tags`` row into the domain tag."""
+        return Tag(
+            id=row.id,
+            name=row.name,
+            created_by=row.created_by,
+            created_at=row.created_at,
+        )
+
+    @staticmethod
+    def from_tag(tag: Tag) -> TagModel:
+        """Build the row a write of ``tag`` persists."""
+        return TagModel.model_validate(
+            {
+                "id": tag.id,
+                "name": tag.name,
+                "created_by": tag.created_by,
+                "created_at": tag.created_at,
+            }
+        )
+
+    @staticmethod
+    def to_tag_assignment(row: DocumentTagModel) -> TagAssignment:
+        """Project a ``cms.document_tags`` row into the domain membership."""
+        return TagAssignment(
+            id=row.id,
+            document_id=row.document_id,
+            tag_id=row.tag_id,
+            assigned_by=row.assigned_by,
+            assigned_at=row.assigned_at,
+        )
+
+    @staticmethod
+    def from_tag_assignment(assignment: TagAssignment) -> DocumentTagModel:
+        """Build the membership row a write persists."""
+        return DocumentTagModel.model_validate(
+            {
+                "id": assignment.id,
+                "document_id": assignment.document_id,
+                "tag_id": assignment.tag_id,
+                "assigned_by": assignment.assigned_by,
+                "assigned_at": assignment.assigned_at,
+            }
+        )
+
+    @staticmethod
+    def to_draft(row: DraftModel) -> Draft:
+        """Project a ``cms.drafts`` row into the domain autosave."""
+        return Draft(
+            document_id=row.document_id,
+            base_version_id=row.base_version_id,
+            title=row.title,
+            summary=row.summary,
+            blocks=BlockList.model_validate(row.blocks),
+            block_schema_version=row.block_schema_version,
+            revision=row.revision,
+            updated_by=row.updated_by,
+            updated_at=row.updated_at,
+        )
+
+    @staticmethod
+    def from_draft(draft: Draft) -> DraftModel:
+        """Build the row an autosave upserts."""
+        return DraftModel.model_validate(
+            {
+                "document_id": draft.document_id,
+                "base_version_id": draft.base_version_id,
+                "title": draft.title,
+                "summary": draft.summary,
+                "blocks": draft.blocks.model_dump(mode="json"),
+                "block_schema_version": draft.block_schema_version,
+                "revision": draft.revision,
+                "updated_by": draft.updated_by,
+                "updated_at": draft.updated_at,
+            }
+        )
+
+    @staticmethod
+    def to_publication(row: PublicationModel) -> Publication:
+        """Project a ``cms.publications`` row into the domain pointer."""
+        return Publication(
+            id=row.id,
+            document_id=row.document_id,
+            version_id=row.version_id,
+            channel=row.channel,
+            published_at=row.published_at,
+            published_by=row.published_by,
+            active=row.active,
+            deactivated_at=row.deactivated_at,
+            deactivated_by=row.deactivated_by,
+        )
+
+    @staticmethod
+    def from_publication(publication: Publication) -> PublicationModel:
+        """Build the row a publish or deactivation persists."""
+        return PublicationModel.model_validate(
+            {
+                "id": publication.id,
+                "document_id": publication.document_id,
+                "version_id": publication.version_id,
+                "channel": publication.channel,
+                "published_at": publication.published_at,
+                "published_by": publication.published_by,
+                "active": publication.active,
+                "deactivated_at": publication.deactivated_at,
+                "deactivated_by": publication.deactivated_by,
             }
         )
 

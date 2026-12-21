@@ -9,8 +9,9 @@ same content share a ``translation_group`` and are managed together through
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
-from typing import Annotated, ClassVar, Self
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Self
 from uuid import UUID
 
 from pydantic import (
@@ -28,6 +29,10 @@ from ..errors import (
     RevisionConflictError,
     TranslationGroupMismatchError,
 )
+from .visibility import Visibility
+
+if TYPE_CHECKING:
+    from .collections import CollectionSchema
 
 
 class Locale(RootModel[str]):
@@ -108,6 +113,10 @@ class Document(BaseModel):
     summary: str | None = Field(default=None, max_length=MAX_SUMMARY_LENGTH)
     status: DocumentStatus = DocumentStatus.DRAFT
     tags: tuple[str, ...] = ()
+    collection_id: UUID | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    metadata_schema_version: int | None = Field(default=None, ge=1)
+    visibility: Visibility = Field(default_factory=Visibility)
     head_version_id: UUID | None = None
     revision: int = Field(default=0, ge=0)
     created_by: str = Field(min_length=1, max_length=255)
@@ -115,6 +124,15 @@ class Document(BaseModel):
     created_at: AwareDatetime
     updated_at: AwareDatetime
     deleted_at: AwareDatetime | None = None
+
+    @field_validator("metadata")
+    @classmethod
+    def metadata_must_be_json(cls, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("metadata must be a JSON-serialisable object") from exc
+        return value
 
     @model_validator(mode="after")
     def enforce_consistency(self) -> Self:
@@ -128,7 +146,14 @@ class Document(BaseModel):
             raise ValueError("tags must be unique")
         if any(not tag or len(tag) > self.MAX_TAG_LENGTH for tag in self.tags):
             raise ValueError(f"tags must be non-empty and at most {self.MAX_TAG_LENGTH} characters")
+        if self.metadata and self.metadata_schema_version is None:
+            raise ValueError("metadata requires the schema version it was written with")
         return self
+
+    @property
+    def language(self) -> str:
+        """The BCP 47 language tag of this variant (stored as ``locale``)."""
+        return self.locale.root
 
     def check_revision(self, expected: int) -> None:
         """Raise ``RevisionConflictError`` unless ``expected`` is current."""
@@ -158,6 +183,38 @@ class Document(BaseModel):
                 **self.model_dump(),
                 "head_version_id": version_id,
                 "revision": self.revision + 1,
+                "updated_at": at,
+            }
+        )
+
+    def with_visibility(self, visibility: Visibility, at: AwareDatetime) -> Document:
+        """Return the document carrying a new visibility policy."""
+        if at < self.updated_at:
+            raise ValueError("a visibility change cannot move time backwards")
+        return Document.model_validate(
+            {**self.model_dump(), "visibility": visibility, "updated_at": at}
+        )
+
+    def with_metadata(
+        self,
+        metadata: dict[str, Any],
+        schema: CollectionSchema,
+        at: AwareDatetime,
+    ) -> Document:
+        """Validate ``metadata`` against ``schema`` and stamp its version.
+
+        The stamped ``metadata_schema_version`` is the schema version in force
+        at write time, not whatever the collection declares when the article is
+        read later: a schema change never re-interprets stored metadata.
+        """
+        if at < self.updated_at:
+            raise ValueError("a metadata change cannot move time backwards")
+        validated = schema.validate_metadata(metadata)
+        return Document.model_validate(
+            {
+                **self.model_dump(),
+                "metadata": validated,
+                "metadata_schema_version": schema.version,
                 "updated_at": at,
             }
         )

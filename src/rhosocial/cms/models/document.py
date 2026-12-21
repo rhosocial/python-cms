@@ -10,7 +10,7 @@ the edit version number.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import ClassVar
+from typing import Any, ClassVar
 from uuid import UUID
 
 from pydantic import Field
@@ -30,7 +30,7 @@ class DocumentModel(JsonbFieldsMixin, CmsRowModel):
     refuses a head that does not belong to the document.
     """
 
-    __jsonb_fields__: ClassVar[tuple[str, ...]] = ("tags",)
+    __jsonb_fields__: ClassVar[tuple[str, ...]] = ("tags", "metadata", "visibility")
     __primary_key__: ClassVar[str] = "id"
 
     c: ClassVar[FieldProxy] = FieldProxy()
@@ -43,6 +43,10 @@ class DocumentModel(JsonbFieldsMixin, CmsRowModel):
     summary: str | None = None
     status: str = "draft"
     tags: list[str] = Field(default_factory=list)
+    collection_id: UUID | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    metadata_schema_version: int | None = None
+    visibility: dict[str, Any] = Field(default_factory=dict)
     head_version_id: UUID | None = None
     revision: int = 0
     created_by: str

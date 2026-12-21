@@ -14,8 +14,10 @@ from rhosocial.activerecord.backend.expression import (
     CreateIndexStatement,
     CreateTableStatement,
 )
+from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import (
     BigIntType,
+    IntegerType,
     JsonBType,
     TextType,
     TimestampTzType,
@@ -24,12 +26,15 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 
 from ..tables import (
+    COLLECTIONS,
     DOCUMENTS,
+    IX_DOCUMENTS_COLLECTION,
     IX_DOCUMENTS_STATUS,
     IX_DOCUMENTS_TRANSLATION_GROUP,
     UX_DOCUMENTS_SLUG_LOCALE,
 )
 from ._ddl import CmsDdl, TableDdl
+from .collections import PRIVATE_VISIBILITY
 
 
 class DocumentsTable(TableDdl):
@@ -56,6 +61,29 @@ class DocumentsTable(TableDdl):
                     default="draft",
                 ),
                 ddl.column("tags", JsonBType(dialect), not_null=True, default="[]"),
+                ddl.column(
+                    "collection_id",
+                    UUIDType(dialect),
+                    references=(COLLECTIONS, "id"),
+                    on_delete=ReferentialAction.SET_NULL,
+                ),
+                ddl.column(
+                    "metadata",
+                    JsonBType(dialect),
+                    not_null=True,
+                    default="{}",
+                ),
+                ddl.column(
+                    "metadata_schema_version",
+                    IntegerType(dialect),
+                    check=ddl.at_least("metadata_schema_version", 1),
+                ),
+                ddl.column(
+                    "visibility",
+                    JsonBType(dialect),
+                    not_null=True,
+                    default=PRIVATE_VISIBILITY,
+                ),
                 ddl.column("head_version_id", UUIDType(dialect)),
                 ddl.column(
                     "revision",
@@ -89,4 +117,5 @@ class DocumentsTable(TableDdl):
                 ["translation_group"],
             ),
             ddl.index(IX_DOCUMENTS_STATUS, cls.NAME, ["status"]),
+            ddl.index(IX_DOCUMENTS_COLLECTION, cls.NAME, ["collection_id"]),
         )
