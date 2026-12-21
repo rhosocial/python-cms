@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 from collections.abc import Mapping
-from typing import Any, ClassVar, Protocol, cast, runtime_checkable
+from typing import Any, ClassVar, Literal, Protocol, cast, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
@@ -51,6 +51,9 @@ class S3MediaSettings(BaseModel):
     prefix: str = ""
     region: str | None = Field(default=None, max_length=64)
     endpoint_url: AbsoluteUrl | None = None
+    #: ``path`` is what most S3-compatible gateways (MinIO, NAS appliances,
+    #: OpenStack Swift S3) need; ``auto`` lets boto3 decide.
+    addressing_style: Literal["auto", "path", "virtual"] = "auto"
     access_key_id: SecretStr | None = None
     secret_access_key: SecretStr | None = None
     session_token: SecretStr | None = None
@@ -112,6 +115,20 @@ class S3ClientFactory:
             options["aws_secret_access_key"] = settings.secret_access_key.get_secret_value()
         if settings.session_token is not None:
             options["aws_session_token"] = settings.session_token.get_secret_value()
+        try:
+            from botocore.config import Config as BotoConfig  # type: ignore[import-untyped]
+        except ImportError:  # pragma: no cover - boto3 always ships botocore
+            pass
+        else:
+            # Gateways commonly reject botocore's default flexible checksums
+            # (InvalidDigest) and need path-style addressing; v4 signing is
+            # what every S3-compatible service implements.
+            options["config"] = BotoConfig(
+                signature_version="s3v4",
+                s3={"addressing_style": settings.addressing_style},
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            )
         factory = cast(Any, module).client
         try:
             return cast(S3Client, factory("s3", **options))
@@ -379,6 +396,10 @@ class AsyncS3MediaStorage:
     def storage(self) -> S3MediaStorage:
         """The blocking provider this one delegates to."""
         return self._storage
+
+    def object_key(self, key: StorageKey) -> str:
+        """Map a logical key exactly as the blocking provider does."""
+        return self._storage.object_key(key)
 
     async def put(
         self,

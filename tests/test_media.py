@@ -528,7 +528,7 @@ async def test_registry_mixes_providers_in_one_article_reference_set(
     assert await parts.registry.url_for_asset(local_asset) == (
         f"https://cms.test/media/{local_key}"
     )
-    assert await parts.registry.url_for_asset(s3_asset) == (f"https://cdn.test/assets/{s3_key}")
+    assert await parts.registry.url_for_asset(s3_asset) == (f"https://cdn.test/assets/cms/{s3_key}")
     assert (await parts.registry.load(local_asset)).data == b"local-bytes"
     assert (await parts.registry.load(s3_asset)).data == b"s3-bytes"
     assert external.url == "https://video.test/talk.mp4"
@@ -618,3 +618,35 @@ def test_registry_store_outcome_properties_are_typed() -> None:
     assert outcome.pending_providers == ()
     with pytest.raises(ValidationError):
         StoreOutcome(primary=MediaSamples.location("local", is_primary=False))
+
+
+def test_object_key_mapping_is_on_every_storage_contract(tmp_path: Path) -> None:
+    local = AsyncLocalMediaStorage.from_settings(
+        LocalMediaSettings(root=tmp_path / "media", base_url="/media")
+    )
+    s3 = AsyncS3MediaStorage.from_settings(
+        S3MediaSettings(bucket="media-bucket", prefix="cms/media"),
+        client=FakeS3Client(),
+    )
+    key = MediaSamples.KEY
+    assert local.object_key(key) == key
+    assert s3.object_key(key) == f"cms/media/{key}"
+
+
+async def test_registry_delivery_url_includes_the_storage_prefix(tmp_path: Path) -> None:
+    parts = RegistrySamples.build(tmp_path)
+    location = MediaSamples.location("s3")
+    assert await parts.registry.url(location) == (f"https://cdn.test/assets/cms/{MediaSamples.KEY}")
+
+
+async def test_registry_local_delivery_url_is_unchanged(tmp_path: Path) -> None:
+    parts = RegistrySamples.build(tmp_path)
+    location = MediaSamples.location("local")
+    assert await parts.registry.url(location) == f"https://cms.test/media/{MediaSamples.KEY}"
+
+
+async def test_registry_unavailable_provider_still_delivers_a_url(tmp_path: Path) -> None:
+    parts = RegistrySamples.build(tmp_path)
+    parts.registry.mark_unavailable("s3", "endpoint unreachable")
+    location = MediaSamples.location("s3")
+    assert await parts.registry.url(location) == f"https://cdn.test/assets/{MediaSamples.KEY}"
