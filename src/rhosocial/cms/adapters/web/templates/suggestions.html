@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, render_diff with context %}
+{# src/rhosocial/cms/adapters/web/templates/suggestions.html #}
+{% block content %}
+<h1>{{ gettext("Suggestions of %(title)s") % {"title": page.document.title} }}</h1>
+<p class="cms-meta">
+  {{ gettext("Head version %(number)s") % {"number": page.head_version_no if page.head_version_no is not none else "0"} }} ·
+  {{ gettext("Document revision %(revision)s") % {"revision": page.document.revision} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Back to the editor") }}</a>
+</p>
+{% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+
+{% if page.items %}
+<ol class="cms-suggestion-list">
+  {% for row in page.items %}
+  <li class="cms-suggestion">
+    <p class="cms-suggestion-head">
+      <strong>{{ row.suggestion.created_by }}</strong> · {{ format_datetime(row.suggestion.created_at) }} ·
+      <span class="cms-badge">{{ gettext("Based on version %(number)s") % {"number": row.base_version_no} }}</span>
+      {% if row.stale %}<span class="cms-badge cms-badge-warn">{{ gettext("stale") }}</span>{% endif %}
+    </p>
+    {% if row.suggestion.note %}<p>{{ row.suggestion.note }}</p>{% endif %}
+    {{ render_diff(row.diff) }}
+    <div class="cms-actions">
+      <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions/' ~ row.suggestion.id ~ '/accept') }}">
+        {{ csrf_field(csrf_token) }}
+        <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
+        <button type="submit"{% if row.stale %} disabled{% endif %}>{{ gettext("Accept suggestion") }}</button>
+      </form>
+      <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions/' ~ row.suggestion.id ~ '/reject') }}">
+        {{ csrf_field(csrf_token) }}
+        <button type="submit" class="cms-danger">{{ gettext("Reject suggestion") }}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p>{{ gettext("There are no pending suggestions.") }}</p>
+{% endif %}
+{% endblock %}

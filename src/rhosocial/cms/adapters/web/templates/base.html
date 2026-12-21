@@ -1,0 +1,37 @@
+<!doctype html>
+{# src/rhosocial/cms/adapters/web/templates/base.html #}
+<html lang="{{ language.tag }}" dir="{{ language.direction }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }} · {{ site.title }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ assets.webui }}/tokens.css">
+  <link rel="stylesheet" href="{{ assets.webui }}/base.css">
+  <link rel="stylesheet" href="{{ assets.cms }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="cms-body">
+  <header class="cms-topbar">
+    <a class="cms-brand" href="{{ links.url('/documents') }}">{{ site.title }}</a>
+    <nav class="cms-topbar-nav">
+      <a href="{{ links.url('/documents') }}">{{ gettext("Documents") }}</a>
+      <form class="cms-locale" method="get" action="{{ links.url('/locale') }}">
+        <input type="hidden" name="next" value="{{ request_path }}">
+        <label class="cms-meta" for="cms-locale-select">{{ gettext("Language") }}</label>
+        <select id="cms-locale-select" name="lang">
+          {% for tag, name in language_choices %}
+          <option value="{{ tag }}"{% if tag == language.tag %} selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">{{ gettext("Change language") }}</button>
+      </form>
+      {% if identity %}
+      <span class="cms-who" title="{{ identity.principal.subject }}">{{ identity.principal.display_name or identity.principal.subject }}</span>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="cms-main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

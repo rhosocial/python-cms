@@ -1,0 +1,86 @@
+{# src/rhosocial/cms/adapters/web/templates/_macros.html #}
+{% macro csrf_field(token) -%}
+<input type="hidden" name="csrf_token" value="{{ token }}">
+{%- endmacro %}
+
+{% macro render_blocks(blocks) -%}
+{% for block in blocks.root %}{{ render_block(block) }}{% endfor %}
+{%- endmacro %}
+
+{% macro render_diff(diff) -%}
+<ol class="cms-diff">
+  {% for change in diff.changes %}
+  <li class="cms-diff-row cms-diff-{{ change.kind }}">
+    <p class="cms-diff-head">
+      {% if change.kind == 'added' %}<span class="cms-badge cms-badge-added">{{ gettext("Added") }}</span>
+      {% elif change.kind == 'removed' %}<span class="cms-badge cms-badge-removed">{{ gettext("Removed") }}</span>
+      {% else %}<span class="cms-badge cms-badge-changed">{{ gettext("Changed") }}</span>{% endif %}
+      <code class="cms-block-id">{{ change.block_id }}</code> · {{ change.block_type }}
+    </p>
+    {% if change.before %}
+    <div class="cms-diff-before" aria-label="{{ gettext("Before") }}">
+      <p class="cms-meta">{{ gettext("Before") }}</p>
+      {{ render_block(change.before) }}
+    </div>
+    {% endif %}
+    {% if change.after %}
+    <div class="cms-diff-after" aria-label="{{ gettext("After") }}">
+      <p class="cms-meta">{{ gettext("After") }}</p>
+      {{ render_block(change.after) }}
+    </div>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="cms-meta">{{ gettext("The two versions have the same blocks.") }}</li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro audience_label(value) -%}
+{% if value == 'private' %}{{ gettext("Private") }}
+{% elif value == 'users' %}{{ gettext("Named users") }}
+{% elif value == 'groups' %}{{ gettext("Named groups") }}
+{% elif value == 'organization' %}{{ gettext("Organization") }}
+{% elif value == 'public' %}{{ gettext("Public") }}
+{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{% macro render_block(block) -%}
+{% if block.type == 'paragraph' %}
+<p>{{ block.text }}</p>
+{% elif block.type == 'heading' %}
+<h2 class="cms-heading cms-heading-{{ block.level }}">{{ block.text }}</h2>
+{% elif block.type == 'list' %}
+{% if block.ordered %}<ol>{% else %}<ul>{% endif %}
+{% for item in block.items %}<li>{{ item }}</li>{% endfor %}
+{% if block.ordered %}</ol>{% else %}</ul>{% endif %}
+{% elif block.type == 'table' %}
+<table class="cms-table">
+  {% if block.header %}<thead><tr>{% for cell in block.header %}<th>{{ cell }}</th>{% endfor %}</tr></thead>{% endif %}
+  <tbody>{% for row in block.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% elif block.type == 'quote' %}
+<blockquote>
+  <p>{{ block.text }}</p>
+  {% if block.attribution %}<footer>— {{ block.attribution }}</footer>{% endif %}
+</blockquote>
+{% elif block.type == 'code' %}
+<pre><code{% if block.language %} data-language="{{ block.language }}"{% endif %}>{{ block.text }}</code></pre>
+{% elif block.type == 'markdown' %}
+<div class="cms-markdown-source">
+  <p class="cms-meta">{{ gettext("Markdown source") }}</p>
+  <pre>{{ block.text }}</pre>
+</div>
+{% elif block.type == 'latex' %}
+<div class="cms-latex"{% if block.display %} data-display="true"{% endif %}>{{ block.text }}</div>
+{% elif block.type == 'mermaid' %}
+<pre class="cms-mermaid">{{ block.text }}</pre>
+{% elif block.type == 'image' %}
+<figure class="cms-figure">
+  <div class="cms-image-placeholder">{{ gettext("Media %(id)s") % {"id": block.media_id} }}</div>
+  <figcaption>{{ block.alt }}{% if block.caption %} — {{ block.caption }}{% endif %}</figcaption>
+</figure>
+{% else %}
+<p class="cms-meta">[{{ block.type }}]</p>
+{% endif %}
+{%- endmacro %}

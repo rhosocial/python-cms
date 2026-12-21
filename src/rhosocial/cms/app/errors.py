@@ -30,7 +30,10 @@ from ..errors import (
     PublicationNotFoundError,
     PublicationStateError,
     RevisionConflictError,
+    StaleSuggestionError,
     StaleVersionError,
+    SuggestionNotFoundError,
+    SuggestionStateError,
     VersionNotFoundError,
 )
 
@@ -71,6 +74,7 @@ class CmsErrorMapping:
         VersionNotFoundError,
         DraftNotFoundError,
         BlockNotFoundError,
+        SuggestionNotFoundError,
     )
     CONFLICT: tuple[type[BaseException], ...] = (
         RevisionConflictError,
@@ -78,6 +82,8 @@ class CmsErrorMapping:
         PublicationConflictError,
         PublicationStateError,
         StaleVersionError,
+        StaleSuggestionError,
+        SuggestionStateError,
     )
     INVALID: tuple[type[BaseException], ...] = (
         MetadataError,

@@ -13,9 +13,14 @@ from rhosocial.agentplane.actions import ActionSpec, McpBinding, RestBinding
 from rhosocial.agentplane.context import ActionContext
 from rhosocial.agentplane.views import V
 
-from ..inputs import SuggestionCreateInput
+from ..inputs import (
+    SuggestionAcceptInput,
+    SuggestionCreateInput,
+    SuggestionListInput,
+    SuggestionRejectInput,
+)
 from ..services import SuggestionService
-from ..views import SuggestionView
+from ..views import SuggestionDecisionView, SuggestionListView, SuggestionView
 from .base import CmsController
 
 #: Scope that authorises proposing changes.
@@ -32,6 +37,44 @@ class CreateSuggestion(AsyncAction):
         actor = ctx.require_identity().subject
         request = SuggestionCreateInput.coerce(ctx.input)
         return await self._service.create(request, actor=actor)
+
+
+class ListSuggestions(AsyncAction):
+    """Read the pending proposals of one document with their diffs."""
+
+    def __init__(self, service: SuggestionService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = SuggestionListInput.coerce(ctx.input)
+        return await self._service.pending(request, viewer=viewer)
+
+
+class AcceptSuggestion(AsyncAction):
+    """Decide one proposal into a new immutable version."""
+
+    def __init__(self, service: SuggestionService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        actor = ctx.require_identity().subject
+        request = SuggestionAcceptInput.coerce(ctx.input)
+        return await self._service.accept(request, viewer=viewer, actor=actor)
+
+
+class RejectSuggestion(AsyncAction):
+    """Close one proposal without touching the document."""
+
+    def __init__(self, service: SuggestionService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        actor = ctx.require_identity().subject
+        request = SuggestionRejectInput.coerce(ctx.input)
+        return await self._service.reject(request, viewer=viewer, actor=actor)
 
 
 class SuggestionsController(CmsController):
@@ -63,6 +106,54 @@ class SuggestionsController(CmsController):
                         "publishes and creates no version."
                     ),
                     destructive_hint=False,
+                ),
+            ),
+            ActionSpec(
+                id="suggestion.list",
+                action=ListSuggestions(service),
+                track="async",
+                summary="List the pending suggestions of a document",
+                input=SuggestionListInput,
+                output=SuggestionListView,
+                scopes=frozenset({SUGGESTIONS_WRITE}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(path="/documents/{document_id}/suggestions", method="GET"),
+            ),
+            ActionSpec(
+                id="suggestion.accept",
+                action=AcceptSuggestion(service),
+                track="async",
+                summary="Accept a suggestion as a new version",
+                input=SuggestionAcceptInput,
+                output=SuggestionDecisionView,
+                scopes=frozenset({SUGGESTIONS_WRITE}),
+                effect="write",
+                idempotent=False,
+                # Accepting advances the document head: a management decision,
+                # never a tool of the model-facing MCP surface.
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/suggestions/{suggestion_id}/accept",
+                    method="POST",
+                    status=201,
+                ),
+            ),
+            ActionSpec(
+                id="suggestion.reject",
+                action=RejectSuggestion(service),
+                track="async",
+                summary="Reject a suggestion without changing the document",
+                input=SuggestionRejectInput,
+                output=SuggestionView,
+                scopes=frozenset({SUGGESTIONS_WRITE}),
+                effect="write",
+                idempotent=False,
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/suggestions/{suggestion_id}/reject",
+                    method="POST",
                 ),
             ),
         )

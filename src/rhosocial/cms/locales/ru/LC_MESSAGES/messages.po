@@ -1,0 +1,560 @@
+# Translations for the RhoSocial CMS Web surface.
+# This file is distributed under the same license as the project.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 20:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ru\n"
+"Language-Team: ru <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n "
+"% 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:5
+#, python-format
+msgid "%(count)s document"
+msgid_plural "%(count)s documents"
+msgstr[0] "%(count)s документ"
+msgstr[1] "%(count)s документа"
+msgstr[2] "%(count)s документов"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:101
+#, python-format
+msgid "%(count)s version"
+msgid_plural "%(count)s versions"
+msgstr[0] "%(count)s версия"
+msgstr[1] "%(count)s версии"
+msgstr[2] "%(count)s версий"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:65
+#, python-format
+msgid "A %(type)s block is preserved as-is; this editor only changes text blocks."
+msgstr "Блок %(type)s сохраняется как есть; этот редактор изменяет только текстовые блоки."
+
+#: src/rhosocial/cms/adapters/web/pages.py:282
+msgid "A newer autosave exists; reload before editing."
+msgstr "Есть более новая автосохранённая копия; перезагрузите страницу."
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:29
+msgid "Accept suggestion"
+msgstr "Принять предложение"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:72
+msgid "Add a block"
+msgstr "Добавить блок"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:79
+msgid "Add block"
+msgstr "Добавить блок"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:15
+msgid "Added"
+msgstr "Добавлено"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:7
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "Добавлено %(added)s, удалено %(removed)s, изменено %(changed)s"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:27
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:28
+msgid "After"
+msgstr "После"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:44
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "После истечения документ считается личным; оставьте пустым, если срок не нужен."
+
+#: src/rhosocial/cms/adapters/web/pages.py:583
+msgid "An old version was restored as a new version."
+msgstr "Старая версия восстановлена как новая версия."
+
+#: src/rhosocial/cms/adapters/web/pages.py:286
+msgid "Another active publication already exists."
+msgstr "Уже есть другая активная публикация."
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:28
+msgid "Audience"
+msgstr "Аудитория"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:39
+msgid "Autosave"
+msgstr "Автосохранение"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:35
+msgid "Autosave failed; your edits stay in this page."
+msgstr "Автосохранение не удалось; правки остаются на странице."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:94
+msgid "Autosave first: there is no working copy to commit."
+msgstr "Сначала автосохранение: рабочей копии для фиксации нет."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:34
+#, python-format
+msgid "Autosave refused (%(status)s)."
+msgstr "Автосохранение отклонено (%(status)s)."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:33
+msgid "Autosaved (working copy only)."
+msgstr "Автосохранено (только рабочая копия)."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:32
+msgid "Autosaving…"
+msgstr "Автосохранение…"
+
+#: src/rhosocial/cms/adapters/web/templates/error.html:8
+msgid "Back to documents"
+msgstr "К документам"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:8
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:9
+#: src/rhosocial/cms/adapters/web/templates/versions.html:9
+msgid "Back to the editor"
+msgstr "Назад к редактору"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:8
+msgid "Back to the timeline"
+msgstr "Назад к хронологии"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:20
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "На основе версии %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:21
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:22
+msgid "Before"
+msgstr "До"
+
+#: src/rhosocial/cms/adapters/web/templates/base.html:26
+msgid "Change language"
+msgstr "Сменить язык"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:17
+msgid "Changed"
+msgstr "Изменено"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:17
+msgid "Choose a valid audience."
+msgstr "Выберите допустимую аудиторию."
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:40
+msgid "Compare two versions"
+msgstr "Сравнить две версии"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:5
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "Разница между версией %(from)s и версией %(to)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:10
+#: src/rhosocial/cms/adapters/web/templates/share.html:7
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:8
+#: src/rhosocial/cms/adapters/web/templates/versions.html:8
+#, python-format
+msgid "Document revision %(revision)s"
+msgstr "Ревизия документа %(revision)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:487
+#: src/rhosocial/cms/adapters/web/templates/base.html:17
+#: src/rhosocial/cms/adapters/web/templates/documents.html:4
+msgid "Documents"
+msgstr "Документы"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:12
+msgid "Edit"
+msgstr "Изменить"
+
+#: src/rhosocial/cms/adapters/web/pages.py:561
+#: src/rhosocial/cms/adapters/web/templates/editor.html:6
+#, python-format
+msgid "Edit %(title)s"
+msgstr "Изменить %(title)s"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:36
+msgid "Edit this document"
+msgstr "Изменить этот документ"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:41
+msgid "Expires at (UTC)"
+msgstr "Истекает (UTC)"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:18
+msgid "Expiry must be a valid date and time."
+msgstr "Срок действия должен быть допустимой датой и временем."
+
+#: src/rhosocial/cms/adapters/web/pages.py:309
+msgid "Forbidden"
+msgstr "Запрещено"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:43
+msgid "From version"
+msgstr "От версии"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:9
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:7
+#: src/rhosocial/cms/adapters/web/templates/versions.html:7
+#, python-format
+msgid "Head version %(number)s"
+msgstr "Текущая версия %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/base.html:20
+msgid "Language"
+msgstr "Язык"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:71
+msgid "Markdown source"
+msgstr "Исходный Markdown"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:80
+#, python-format
+msgid "Media %(id)s"
+msgstr "Медиа %(id)s"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:20
+msgid "More documents exist than this page shows."
+msgstr "Есть ещё документы сверх этой страницы."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:57
+msgid "Move down"
+msgstr "Вниз"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:56
+msgid "Move up"
+msgstr "Вверх"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:42
+msgid "Named groups"
+msgstr "Указанные группы"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:41
+msgid "Named users"
+msgstr "Указанные пользователи"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:78
+msgid "New block text"
+msgstr "Текст нового блока"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:28
+msgid "No CSRF token is available; writes will be refused."
+msgstr "Нет CSRF-токена; записи будут отклонены."
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:17
+msgid "No documents are visible to you."
+msgstr "Вам не видны документы."
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:30
+#: src/rhosocial/cms/adapters/web/templates/editor.html:15
+msgid "Not published"
+msgstr "Не опубликовано"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:89
+msgid "Note"
+msgstr "Заметка"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:39
+msgid ""
+"One user or group id per line; only the named users and named groups audiences read "
+"them."
+msgstr ""
+"По одному идентификатору пользователя или группы в строке; их читают только аудитории"
+" указанных пользователей и групп."
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:43
+msgid "Organization"
+msgstr "Организация"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:38
+#: src/rhosocial/cms/adapters/web/templates/editor.html:25
+#: src/rhosocial/cms/adapters/web/templates/preview.html:7
+msgid "Preview"
+msgstr "Предпросмотр"
+
+#: src/rhosocial/cms/adapters/web/pages.py:1020
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "Предпросмотр %(title)s"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:40
+msgid "Private"
+msgstr "Личный"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:44
+msgid "Public"
+msgstr "Публичный"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:100
+msgid "Publication"
+msgstr "Публикация"
+
+#: src/rhosocial/cms/adapters/web/pages.py:581
+msgid "Publication pointer deactivated."
+msgstr "Указатель публикации деактивирован."
+
+#: src/rhosocial/cms/adapters/web/pages.py:579
+msgid "Publication pointer moved."
+msgstr "Указатель публикации перемещён."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:110
+msgid "Publish version"
+msgstr "Опубликовать версию"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:26
+#: src/rhosocial/cms/adapters/web/templates/document.html:28
+msgid "Published"
+msgstr "Опубликовано"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:13
+#, python-format
+msgid "Published on %(channel)s"
+msgstr "Опубликовано в %(channel)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:17
+msgid "Read page"
+msgstr "Страница чтения"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:33
+msgid "Reject suggestion"
+msgstr "Отклонить предложение"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:58
+msgid "Remove"
+msgstr "Удалить"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:16
+msgid "Removed"
+msgstr "Удалено"
+
+#: src/rhosocial/cms/adapters/web/pages.py:255 src/rhosocial/cms/adapters/web/pages.py:607
+#: src/rhosocial/cms/adapters/web/pages.py:647 src/rhosocial/cms/adapters/web/pages.py:690
+#: src/rhosocial/cms/adapters/web/pages.py:729 src/rhosocial/cms/adapters/web/pages.py:761
+#: src/rhosocial/cms/adapters/web/templates/error.html:4
+msgid "Request refused"
+msgstr "Запрос отклонён"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:33
+msgid "Restore as new version"
+msgstr "Восстановить как новую версию"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:30
+msgid "Restore note"
+msgstr "Примечание к восстановлению"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:84
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:45
+msgid "Save sharing"
+msgstr "Сохранить доступ"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:90
+msgid "Save version"
+msgstr "Сохранить версию"
+
+#: src/rhosocial/cms/adapters/web/pages.py:577
+msgid "Saved as a new immutable version."
+msgstr "Сохранено как новая неизменяемая версия."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:85
+msgid "Saving commits the autosaved working copy as a new immutable version."
+msgstr "Сохранение фиксирует рабочую копию как новую неизменяемую версию."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:24
+msgid "Sharing"
+msgstr "Доступ"
+
+#: src/rhosocial/cms/adapters/web/pages.py:949 src/rhosocial/cms/adapters/web/pages.py:982
+#: src/rhosocial/cms/adapters/web/pages.py:996
+#: src/rhosocial/cms/adapters/web/templates/share.html:5
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "Доступ к %(title)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:589
+msgid "Sharing updated."
+msgstr "Доступ обновлён."
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:58
+msgid "Show difference"
+msgstr "Показать разницу"
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:17
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "Показана версия %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:36
+msgid "Subjects"
+msgstr "Субъекты"
+
+#: src/rhosocial/cms/adapters/web/pages.py:585
+msgid "Suggestion accepted and committed as a new version."
+msgstr "Предложение принято и зафиксировано как новая версия."
+
+#: src/rhosocial/cms/adapters/web/pages.py:587
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "Предложение отклонено; документ не изменён."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:23
+msgid "Suggestions"
+msgstr "Предложения"
+
+#: src/rhosocial/cms/adapters/web/pages.py:860 src/rhosocial/cms/adapters/web/pages.py:883
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:5
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "Предложения %(title)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:268 src/rhosocial/cms/adapters/web/pages.py:314
+msgid "The CSRF token is missing or does not match the session."
+msgstr "CSRF-токен отсутствует или не совпадает с сессией."
+
+#: src/rhosocial/cms/adapters/web/pages.py:280
+msgid "The document changed since you last saw it."
+msgstr "Документ изменился с момента последнего просмотра."
+
+#: src/rhosocial/cms/adapters/web/pages.py:270
+msgid "The document was not found."
+msgstr "Документ не найден."
+
+#: src/rhosocial/cms/adapters/web/pages.py:288
+msgid "The metadata does not satisfy its schema."
+msgstr "Метаданные не соответствуют схеме."
+
+#: src/rhosocial/cms/adapters/web/pages.py:284
+msgid "The publication pointer cannot make that change."
+msgstr "Указатель публикации не может выполнить это изменение."
+
+#: src/rhosocial/cms/adapters/web/pages.py:297
+msgid "The request could not be completed."
+msgstr "Запрос не удалось выполнить."
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:19
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or "
+"groups, and none for the other audiences."
+msgstr ""
+"Субъекты не соответствуют выбранной аудитории: укажите уникальные идентификаторы для "
+"пользователей или групп и ничего для остальных аудиторий."
+
+#: src/rhosocial/cms/adapters/web/pages.py:612 src/rhosocial/cms/adapters/web/pages.py:652
+#: src/rhosocial/cms/adapters/web/pages.py:695 src/rhosocial/cms/adapters/web/pages.py:734
+#: src/rhosocial/cms/adapters/web/pages.py:766
+msgid "The submitted form is invalid."
+msgstr "Отправленная форма недействительна."
+
+#: src/rhosocial/cms/adapters/web/pages.py:293
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "Предложение основано на более старой версии; отклоните его или явно перебазируйте."
+
+#: src/rhosocial/cms/adapters/web/pages.py:296
+msgid "The suggestion was already decided."
+msgstr "По предложению уже принято решение."
+
+#: src/rhosocial/cms/adapters/web/pages.py:290
+msgid "The suggestion was not found."
+msgstr "Предложение не найдено."
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:34
+msgid "The two versions have the same blocks."
+msgstr "В обеих версиях одинаковые блоки."
+
+#: src/rhosocial/cms/adapters/web/pages.py:272
+msgid "The version was not found."
+msgstr "Версия не найдена."
+
+#: src/rhosocial/cms/adapters/web/pages.py:278
+msgid "The working copy is based on an older version."
+msgstr "Рабочая копия основана на более старой версии."
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:40
+msgid "There are no pending suggestions."
+msgstr "Нет ожидающих предложений."
+
+#: src/rhosocial/cms/adapters/web/pages.py:276
+msgid "There is no active publication pointer."
+msgstr "Нет активного указателя публикации."
+
+#: src/rhosocial/cms/adapters/web/pages.py:274
+msgid "There is no autosaved working copy to commit."
+msgstr "Нет автосохранённой рабочей копии для фиксации."
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:8
+msgid ""
+"This rendering is not published; only signed-in readers who may see the document can "
+"open it."
+msgstr ""
+"Этот вариант не опубликован; открыть его могут только вошедшие читатели, которым "
+"доступен документ."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:42
+msgid "Title"
+msgstr "Заголовок"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:51
+msgid "To version"
+msgstr "К версии"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:117
+#, python-format
+msgid "Unpublish %(channel)s"
+msgstr "Снять с публикации %(channel)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:31
+msgid "Unsaved changes…"
+msgstr "Несохранённые изменения…"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:24
+#: src/rhosocial/cms/adapters/web/templates/editor.html:107
+#: src/rhosocial/cms/adapters/web/templates/versions.html:18
+#: src/rhosocial/cms/adapters/web/templates/versions.html:46
+#: src/rhosocial/cms/adapters/web/templates/versions.html:54
+#, python-format
+msgid "Version %(number)s"
+msgstr "Версия %(number)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:812
+msgid "Version difference"
+msgstr "Разница версий"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:37
+#: src/rhosocial/cms/adapters/web/templates/editor.html:22
+msgid "Versions"
+msgstr "Версии"
+
+#: src/rhosocial/cms/adapters/web/pages.py:782 src/rhosocial/cms/adapters/web/pages.py:839
+#: src/rhosocial/cms/adapters/web/templates/versions.html:5
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "Версии %(title)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:575
+msgid "Working copy autosaved (no version was created)."
+msgstr "Рабочая копия сохранена (версия не создана)."
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:92
+#, python-format
+msgid "Working copy revision %(revision)s, based on %(base)s"
+msgstr "Ревизия рабочей копии %(revision)s на основе %(base)s"
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:15
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "Ревизия рабочей копии %(revision)s на основе версии %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:107
+#: src/rhosocial/cms/adapters/web/templates/versions.html:19
+msgid "head"
+msgstr "текущая"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:21
+msgid "stale"
+msgstr "устарело"
+

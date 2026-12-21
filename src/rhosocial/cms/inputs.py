@@ -277,6 +277,68 @@ class DocumentVersionGetInput(CmsInput):
     )
 
 
+class DocumentVersionListInput(CmsInput):
+    """Input of ``document.versions``: the immutable history of one document."""
+
+    document_id: UUID
+
+
+class DocumentDiffInput(CmsInput):
+    """Input of ``document.diff``: which two versions to compare.
+
+    ``from_version`` and ``to_version`` are permalink references -- a version
+    number or a version id -- the same vocabulary the version read accepts.
+    """
+
+    document_id: UUID
+    from_version: str = Field(
+        min_length=1,
+        max_length=40,
+        description="Older side of the comparison (version number or id).",
+    )
+    to_version: str = Field(
+        min_length=1,
+        max_length=40,
+        description="Newer side of the comparison (version number or id).",
+    )
+
+
+class DocumentRestoreInput(CmsInput):
+    """Input of ``document.restore``: append an old version as a new one.
+
+    The target is copied, never moved: history is append-only and the restore
+    is a new version whose base is the restored snapshot.
+    """
+
+    document_id: UUID
+    version_id: UUID = Field(description="The old version whose content is restored.")
+    expected_revision: int = Field(
+        ge=0,
+        description="Document revision the caller last saw, for optimistic locking.",
+    )
+    note: str | None = Field(
+        default=None,
+        max_length=DocumentVersion.MAX_NOTE_LENGTH,
+        description="Optional note recorded on the new version.",
+    )
+
+
+class DocumentShareInput(CmsInput):
+    """Input of ``document.share``: replace the visibility policy.
+
+    Audience decides who may see the document; it is not an authorization
+    decision, and the RBAC scope of the credential is checked separately.
+    """
+
+    document_id: UUID
+    visibility: Visibility
+    expected_revision: int | None = Field(
+        default=None,
+        ge=0,
+        description="Document revision the caller last saw; a mismatch is refused.",
+    )
+
+
 class DocumentSectionInput(CmsInput):
     """Input of ``document.section``: one bounded section of a version."""
 
@@ -316,6 +378,34 @@ class SuggestionCreateInput(CmsInput):
     origin: SuggestionOrigin = SuggestionOrigin.HUMAN
     origin_model: str | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=2_000)
+
+
+class SuggestionListInput(CmsInput):
+    """Input of ``suggestion.list``: the pending proposals of one document."""
+
+    document_id: UUID
+
+
+class SuggestionAcceptInput(CmsInput):
+    """Input of ``suggestion.accept``: decide one proposal into a version.
+
+    The document revision is part of the request: accepting advances the head,
+    so a caller working from a stale read is refused instead of overwriting it.
+    """
+
+    document_id: UUID
+    suggestion_id: UUID
+    expected_revision: int = Field(
+        ge=0,
+        description="Document revision the caller last saw, for optimistic locking.",
+    )
+
+
+class SuggestionRejectInput(CmsInput):
+    """Input of ``suggestion.reject``: close one proposal without a version."""
+
+    document_id: UUID
+    suggestion_id: UUID
 
 
 class PublishInput(CmsInput):

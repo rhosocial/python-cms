@@ -17,10 +17,14 @@ from rhosocial.agentplane.views import V
 
 from ..inputs import (
     DocumentCreateInput,
+    DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentRestoreInput,
     DocumentSectionInput,
+    DocumentShareInput,
     DocumentVersionGetInput,
+    DocumentVersionListInput,
 )
 from ..services import DocumentService
 from ..site import SiteConfig
@@ -29,6 +33,8 @@ from ..views import (
     DocumentListView,
     DraftCreatedView,
     SectionView,
+    VersionDiffView,
+    VersionTimelineView,
     VersionView,
 )
 from .base import CmsController
@@ -101,6 +107,56 @@ class ReadDocumentSection(AsyncAction):
         viewer = CmsController.viewer(ctx)
         request = DocumentSectionInput.coerce(ctx.input)
         return await self._service.read_section(request, viewer=viewer)
+
+
+class ListDocumentVersions(AsyncAction):
+    """Read the immutable history of one document, newest first."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = DocumentVersionListInput.coerce(ctx.input)
+        return await self._service.timeline(request, viewer=viewer)
+
+
+class DiffDocumentVersions(AsyncAction):
+    """Compare two versions of one document at block level."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = DocumentDiffInput.coerce(ctx.input)
+        return await self._service.diff(request, viewer=viewer)
+
+
+class RestoreDocumentVersion(AsyncAction):
+    """Append an old version's content as a new head version."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        actor = ctx.require_identity().subject
+        request = DocumentRestoreInput.coerce(ctx.input)
+        return await self._service.restore(request, viewer=viewer, actor=actor)
+
+
+class ShareDocument(AsyncAction):
+    """Replace the visibility policy of one document."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        actor = ctx.require_identity().subject
+        request = DocumentShareInput.coerce(ctx.input)
+        return await self._service.share(request, viewer=viewer, actor=actor)
 
 
 class CreateDraft(AsyncAction):
@@ -200,6 +256,65 @@ class DocumentsController(CmsController):
                 rest=RestBinding(
                     path="/documents/{document_id}/versions/{version}",
                     method="GET",
+                ),
+            ),
+            ActionSpec(
+                id="document.versions",
+                action=ListDocumentVersions(service),
+                track="async",
+                summary="List the immutable version history of a document",
+                input=DocumentVersionListInput,
+                output=VersionTimelineView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(path="/documents/{document_id}/versions", method="GET"),
+            ),
+            ActionSpec(
+                id="document.diff",
+                action=DiffDocumentVersions(service),
+                track="async",
+                summary="Compare two versions at block level",
+                input=DocumentDiffInput,
+                output=VersionDiffView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(path="/documents/{document_id}/diff", method="GET"),
+            ),
+            ActionSpec(
+                id="document.restore",
+                action=RestoreDocumentVersion(service),
+                track="async",
+                summary="Restore an old version as a new immutable version",
+                input=DocumentRestoreInput,
+                output=DocumentDetailView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=False,
+                # A head change is a management operation, like save and publish.
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/restore",
+                    method="POST",
+                    status=201,
+                ),
+            ),
+            ActionSpec(
+                id="document.share",
+                action=ShareDocument(service),
+                track="async",
+                summary="Replace the visibility policy of a document",
+                input=DocumentShareInput,
+                output=DocumentDetailView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/visibility",
+                    method="PUT",
                 ),
             ),
             ActionSpec(

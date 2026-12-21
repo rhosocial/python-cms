@@ -196,13 +196,25 @@ class Document(BaseModel):
             }
         )
 
-    def with_visibility(self, visibility: Visibility, at: AwareDatetime) -> Document:
-        """Return the document carrying a new visibility policy."""
+    def with_visibility(
+        self,
+        visibility: Visibility,
+        at: AwareDatetime,
+        *,
+        actor: str | None = None,
+    ) -> Document:
+        """Return the document carrying a new visibility policy.
+
+        Visibility is metadata, not content: the revision and the head do not
+        move, so this is not a versioned change. ``actor``, when given, becomes
+        the new ``updated_by``.
+        """
         if at < self.updated_at:
             raise ValueError("a visibility change cannot move time backwards")
-        return Document.model_validate(
-            {**self.model_dump(), "visibility": visibility, "updated_at": at}
-        )
+        changes: dict[str, Any] = {"visibility": visibility, "updated_at": at}
+        if actor is not None:
+            changes["updated_by"] = actor
+        return Document.model_validate({**self.model_dump(), **changes})
 
     def with_metadata(
         self,

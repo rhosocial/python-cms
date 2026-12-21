@@ -1,0 +1,549 @@
+# Translations for the RhoSocial CMS Web surface.
+# This file is distributed under the same license as the project.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 20:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:5
+#, python-format
+msgid "%(count)s document"
+msgid_plural "%(count)s documents"
+msgstr[0] "%(count)s 个文档"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:101
+#, python-format
+msgid "%(count)s version"
+msgid_plural "%(count)s versions"
+msgstr[0] "%(count)s 个版本"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:65
+#, python-format
+msgid "A %(type)s block is preserved as-is; this editor only changes text blocks."
+msgstr "%(type)s 区块将原样保留；此编辑器只修改文本区块。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:282
+msgid "A newer autosave exists; reload before editing."
+msgstr "存在更新的自动保存；编辑前请重新加载。"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:29
+msgid "Accept suggestion"
+msgstr "接受建议"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:72
+msgid "Add a block"
+msgstr "添加区块"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:79
+msgid "Add block"
+msgstr "添加区块"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:15
+msgid "Added"
+msgstr "新增"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:7
+#, python-format
+msgid "Added %(added)s, removed %(removed)s, changed %(changed)s"
+msgstr "新增 %(added)s，删除 %(removed)s，修改 %(changed)s"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:27
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:28
+msgid "After"
+msgstr "之后"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:44
+msgid "After the expiry the document behaves as private; leave it empty for no expiry."
+msgstr "到期后文档将视为私有；留空表示不过期。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:583
+msgid "An old version was restored as a new version."
+msgstr "旧版本已恢复为新的版本。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:286
+msgid "Another active publication already exists."
+msgstr "已存在另一个活动发布。"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:28
+msgid "Audience"
+msgstr "受众"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:39
+msgid "Autosave"
+msgstr "自动保存"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:35
+msgid "Autosave failed; your edits stay in this page."
+msgstr "自动保存失败；你的修改仍保留在本页。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:94
+msgid "Autosave first: there is no working copy to commit."
+msgstr "请先自动保存：没有可提交的工作副本。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:34
+#, python-format
+msgid "Autosave refused (%(status)s)."
+msgstr "自动保存被拒绝（%(status)s）。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:33
+msgid "Autosaved (working copy only)."
+msgstr "已自动保存（仅工作副本）。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:32
+msgid "Autosaving…"
+msgstr "正在自动保存…"
+
+#: src/rhosocial/cms/adapters/web/templates/error.html:8
+msgid "Back to documents"
+msgstr "返回文档列表"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:8
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:9
+#: src/rhosocial/cms/adapters/web/templates/versions.html:9
+msgid "Back to the editor"
+msgstr "返回编辑器"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:8
+msgid "Back to the timeline"
+msgstr "返回时间线"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:20
+#, python-format
+msgid "Based on version %(number)s"
+msgstr "基于版本 %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:21
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:22
+msgid "Before"
+msgstr "之前"
+
+#: src/rhosocial/cms/adapters/web/templates/base.html:26
+msgid "Change language"
+msgstr "切换语言"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:17
+msgid "Changed"
+msgstr "修改"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:17
+msgid "Choose a valid audience."
+msgstr "请选择有效的受众。"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:40
+msgid "Compare two versions"
+msgstr "比较两个版本"
+
+#: src/rhosocial/cms/adapters/web/templates/version_diff.html:5
+#, python-format
+msgid "Difference from version %(from)s to %(to)s"
+msgstr "从版本 %(from)s 到版本 %(to)s 的差异"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:10
+#: src/rhosocial/cms/adapters/web/templates/share.html:7
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:8
+#: src/rhosocial/cms/adapters/web/templates/versions.html:8
+#, python-format
+msgid "Document revision %(revision)s"
+msgstr "文档修订号 %(revision)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:487
+#: src/rhosocial/cms/adapters/web/templates/base.html:17
+#: src/rhosocial/cms/adapters/web/templates/documents.html:4
+msgid "Documents"
+msgstr "文档"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:12
+msgid "Edit"
+msgstr "编辑"
+
+#: src/rhosocial/cms/adapters/web/pages.py:561
+#: src/rhosocial/cms/adapters/web/templates/editor.html:6
+#, python-format
+msgid "Edit %(title)s"
+msgstr "编辑 %(title)s"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:36
+msgid "Edit this document"
+msgstr "编辑此文档"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:41
+msgid "Expires at (UTC)"
+msgstr "到期时间（UTC）"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:18
+msgid "Expiry must be a valid date and time."
+msgstr "到期时间必须是有效的日期和时间。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:309
+msgid "Forbidden"
+msgstr "禁止"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:43
+msgid "From version"
+msgstr "起始版本"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:9
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:7
+#: src/rhosocial/cms/adapters/web/templates/versions.html:7
+#, python-format
+msgid "Head version %(number)s"
+msgstr "当前版本 %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/base.html:20
+msgid "Language"
+msgstr "语言"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:71
+msgid "Markdown source"
+msgstr "Markdown 源文"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:80
+#, python-format
+msgid "Media %(id)s"
+msgstr "媒体 %(id)s"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:20
+msgid "More documents exist than this page shows."
+msgstr "还有更多文档未在此页显示。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:57
+msgid "Move down"
+msgstr "下移"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:56
+msgid "Move up"
+msgstr "上移"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:42
+msgid "Named groups"
+msgstr "指定组"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:41
+msgid "Named users"
+msgstr "指定用户"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:78
+msgid "New block text"
+msgstr "新区块文本"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:28
+msgid "No CSRF token is available; writes will be refused."
+msgstr "没有可用的 CSRF 令牌；写入将被拒绝。"
+
+#: src/rhosocial/cms/adapters/web/templates/documents.html:17
+msgid "No documents are visible to you."
+msgstr "没有对你可见的文档。"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:30
+#: src/rhosocial/cms/adapters/web/templates/editor.html:15
+msgid "Not published"
+msgstr "未发布"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:89
+msgid "Note"
+msgstr "备注"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:39
+msgid ""
+"One user or group id per line; only the named users and named groups audiences read "
+"them."
+msgstr "每行一个用户或组 id；只有指定用户和指定组受众会读取它们。"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:43
+msgid "Organization"
+msgstr "组织内"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:38
+#: src/rhosocial/cms/adapters/web/templates/editor.html:25
+#: src/rhosocial/cms/adapters/web/templates/preview.html:7
+msgid "Preview"
+msgstr "预览"
+
+#: src/rhosocial/cms/adapters/web/pages.py:1020
+#, python-format
+msgid "Preview of %(title)s"
+msgstr "%(title)s 的预览"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:40
+msgid "Private"
+msgstr "私有"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:44
+msgid "Public"
+msgstr "公开"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:100
+msgid "Publication"
+msgstr "发布"
+
+#: src/rhosocial/cms/adapters/web/pages.py:581
+msgid "Publication pointer deactivated."
+msgstr "发布指针已停用。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:579
+msgid "Publication pointer moved."
+msgstr "发布指针已移动。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:110
+msgid "Publish version"
+msgstr "发布版本"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:26
+#: src/rhosocial/cms/adapters/web/templates/document.html:28
+msgid "Published"
+msgstr "已发布"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:13
+#, python-format
+msgid "Published on %(channel)s"
+msgstr "已在 %(channel)s 发布"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:17
+msgid "Read page"
+msgstr "阅读页面"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:33
+msgid "Reject suggestion"
+msgstr "拒绝建议"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:58
+msgid "Remove"
+msgstr "删除"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:16
+msgid "Removed"
+msgstr "删除"
+
+#: src/rhosocial/cms/adapters/web/pages.py:255 src/rhosocial/cms/adapters/web/pages.py:607
+#: src/rhosocial/cms/adapters/web/pages.py:647 src/rhosocial/cms/adapters/web/pages.py:690
+#: src/rhosocial/cms/adapters/web/pages.py:729 src/rhosocial/cms/adapters/web/pages.py:761
+#: src/rhosocial/cms/adapters/web/templates/error.html:4
+msgid "Request refused"
+msgstr "请求被拒绝"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:33
+msgid "Restore as new version"
+msgstr "恢复为新版本"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:30
+msgid "Restore note"
+msgstr "恢复备注"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:84
+msgid "Save"
+msgstr "保存"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:45
+msgid "Save sharing"
+msgstr "保存分享"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:90
+msgid "Save version"
+msgstr "保存版本"
+
+#: src/rhosocial/cms/adapters/web/pages.py:577
+msgid "Saved as a new immutable version."
+msgstr "已保存为新的不可变版本。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:85
+msgid "Saving commits the autosaved working copy as a new immutable version."
+msgstr "保存会把自动保存的工作副本提交为新的不可变版本。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:24
+msgid "Sharing"
+msgstr "分享"
+
+#: src/rhosocial/cms/adapters/web/pages.py:949 src/rhosocial/cms/adapters/web/pages.py:982
+#: src/rhosocial/cms/adapters/web/pages.py:996
+#: src/rhosocial/cms/adapters/web/templates/share.html:5
+#, python-format
+msgid "Sharing of %(title)s"
+msgstr "%(title)s 的分享"
+
+#: src/rhosocial/cms/adapters/web/pages.py:589
+msgid "Sharing updated."
+msgstr "分享设置已更新。"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:58
+msgid "Show difference"
+msgstr "显示差异"
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:17
+#, python-format
+msgid "Showing version %(number)s"
+msgstr "显示版本 %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:36
+msgid "Subjects"
+msgstr "主体"
+
+#: src/rhosocial/cms/adapters/web/pages.py:585
+msgid "Suggestion accepted and committed as a new version."
+msgstr "建议已接受并提交为新版本。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:587
+msgid "Suggestion rejected; the document is unchanged."
+msgstr "建议已拒绝；文档未变更。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:23
+msgid "Suggestions"
+msgstr "建议"
+
+#: src/rhosocial/cms/adapters/web/pages.py:860 src/rhosocial/cms/adapters/web/pages.py:883
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:5
+#, python-format
+msgid "Suggestions of %(title)s"
+msgstr "%(title)s 的建议"
+
+#: src/rhosocial/cms/adapters/web/pages.py:268 src/rhosocial/cms/adapters/web/pages.py:314
+msgid "The CSRF token is missing or does not match the session."
+msgstr "CSRF 令牌缺失或与会话不匹配。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:280
+msgid "The document changed since you last saw it."
+msgstr "文档自你上次查看后已变更。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:270
+msgid "The document was not found."
+msgstr "未找到文档。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:288
+msgid "The metadata does not satisfy its schema."
+msgstr "元数据不符合其模式。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:284
+msgid "The publication pointer cannot make that change."
+msgstr "发布指针无法执行该变更。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:297
+msgid "The request could not be completed."
+msgstr "请求无法完成。"
+
+#: src/rhosocial/cms/adapters/web/templates/share.html:19
+msgid ""
+"The subjects do not match the chosen audience: give unique ids for named users or "
+"groups, and none for the other audiences."
+msgstr "主体与所选受众不匹配：指定用户或指定组需要唯一的 id，其他受众不需要。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:612 src/rhosocial/cms/adapters/web/pages.py:652
+#: src/rhosocial/cms/adapters/web/pages.py:695 src/rhosocial/cms/adapters/web/pages.py:734
+#: src/rhosocial/cms/adapters/web/pages.py:766
+msgid "The submitted form is invalid."
+msgstr "提交的表单无效。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:293
+msgid "The suggestion is based on an older version; reject it or rebase it explicitly."
+msgstr "建议基于较旧的版本；请拒绝它或显式变基。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:296
+msgid "The suggestion was already decided."
+msgstr "该建议已作出决定。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:290
+msgid "The suggestion was not found."
+msgstr "未找到该建议。"
+
+#: src/rhosocial/cms/adapters/web/templates/_macros.html:34
+msgid "The two versions have the same blocks."
+msgstr "两个版本的区块相同。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:272
+msgid "The version was not found."
+msgstr "未找到该版本。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:278
+msgid "The working copy is based on an older version."
+msgstr "工作副本基于较旧的版本。"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:40
+msgid "There are no pending suggestions."
+msgstr "没有待处理的建议。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:276
+msgid "There is no active publication pointer."
+msgstr "没有活动的发布指针。"
+
+#: src/rhosocial/cms/adapters/web/pages.py:274
+msgid "There is no autosaved working copy to commit."
+msgstr "没有可提交的自动保存工作副本。"
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:8
+msgid ""
+"This rendering is not published; only signed-in readers who may see the document can "
+"open it."
+msgstr "此渲染未发布；只有可查看该文档的已登录读者才能打开。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:42
+msgid "Title"
+msgstr "标题"
+
+#: src/rhosocial/cms/adapters/web/templates/versions.html:51
+msgid "To version"
+msgstr "目标版本"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:117
+#, python-format
+msgid "Unpublish %(channel)s"
+msgstr "取消发布 %(channel)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:31
+msgid "Unsaved changes…"
+msgstr "未保存的修改…"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:24
+#: src/rhosocial/cms/adapters/web/templates/editor.html:107
+#: src/rhosocial/cms/adapters/web/templates/versions.html:18
+#: src/rhosocial/cms/adapters/web/templates/versions.html:46
+#: src/rhosocial/cms/adapters/web/templates/versions.html:54
+#, python-format
+msgid "Version %(number)s"
+msgstr "版本 %(number)s"
+
+#: src/rhosocial/cms/adapters/web/pages.py:812
+msgid "Version difference"
+msgstr "版本差异"
+
+#: src/rhosocial/cms/adapters/web/templates/document.html:37
+#: src/rhosocial/cms/adapters/web/templates/editor.html:22
+msgid "Versions"
+msgstr "版本"
+
+#: src/rhosocial/cms/adapters/web/pages.py:782 src/rhosocial/cms/adapters/web/pages.py:839
+#: src/rhosocial/cms/adapters/web/templates/versions.html:5
+#, python-format
+msgid "Versions of %(title)s"
+msgstr "%(title)s 的版本"
+
+#: src/rhosocial/cms/adapters/web/pages.py:575
+msgid "Working copy autosaved (no version was created)."
+msgstr "工作副本已自动保存（未创建版本）。"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:92
+#, python-format
+msgid "Working copy revision %(revision)s, based on %(base)s"
+msgstr "工作副本修订号 %(revision)s，基于 %(base)s"
+
+#: src/rhosocial/cms/adapters/web/templates/preview.html:15
+#, python-format
+msgid "Working copy revision %(revision)s, based on version %(number)s"
+msgstr "工作副本修订号 %(revision)s，基于版本 %(number)s"
+
+#: src/rhosocial/cms/adapters/web/templates/editor.html:107
+#: src/rhosocial/cms/adapters/web/templates/versions.html:19
+msgid "head"
+msgstr "当前"
+
+#: src/rhosocial/cms/adapters/web/templates/suggestions.html:21
+msgid "stale"
+msgstr "已过期"
+

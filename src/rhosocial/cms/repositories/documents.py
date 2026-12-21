@@ -31,6 +31,7 @@ from ..domain import (
     Publication,
     SaveResult,
     Suggestion,
+    SuggestionAcceptance,
     SuggestionAction,
     SuggestionOrigin,
     SuggestionStatus,
@@ -40,7 +41,13 @@ from ..domain import (
     VersionSource,
     Visibility,
 )
-from ..errors import DocumentNotFoundError, RevisionConflictError, VersionNotFoundError
+from ..errors import (
+    DocumentNotFoundError,
+    RevisionConflictError,
+    SuggestionNotFoundError,
+    SuggestionStateError,
+    VersionNotFoundError,
+)
 from ..models import (
     CollectionModel,
     DocumentModel,
@@ -384,6 +391,14 @@ class DocumentRepository(ABC):
         """Persist one head change: update the document, append the version."""
 
     @abstractmethod
+    async def update_document(self, document: Document) -> Document:
+        """Persist metadata-only changes that move neither head nor revision."""
+
+    @abstractmethod
+    async def accept_suggestion(self, acceptance: SuggestionAcceptance) -> DocumentDetail:
+        """Persist one acceptance atomically: head, version and suggestion."""
+
+    @abstractmethod
     async def list_documents(
         self,
         *,
@@ -473,6 +488,22 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             await DocumentRowMapper.from_version(version).save()
         return DocumentDetail(document=document, head=version)
 
+    @staticmethod
+    def _apply_head_change(row: DocumentModel, document: Document) -> None:
+        """Copy the mutable side of a head change onto its row."""
+        updated = DocumentRowMapper.from_document(document)
+        row.head_version_id = updated.head_version_id
+        row.revision = updated.revision
+        row.title = updated.title
+        row.summary = updated.summary
+        row.status = updated.status
+        row.tags = updated.tags
+        row.metadata = updated.metadata
+        row.metadata_schema_version = updated.metadata_schema_version
+        row.visibility = updated.visibility
+        row.updated_by = updated.updated_by
+        row.updated_at = updated.updated_at
+
     async def commit(self, result: SaveResult) -> DocumentDetail:
         """Update the head row and insert the version in one transaction.
 
@@ -493,21 +524,69 @@ class ActiveRecordDocumentRepository(DocumentRepository):
                     expected=result.document.revision - 1,
                     actual=row.revision,
                 )
-            updated = DocumentRowMapper.from_document(result.document)
-            row.head_version_id = updated.head_version_id
-            row.revision = updated.revision
-            row.title = updated.title
-            row.summary = updated.summary
-            row.status = updated.status
-            row.tags = updated.tags
-            row.metadata = updated.metadata
-            row.metadata_schema_version = updated.metadata_schema_version
+            self._apply_head_change(row, result.document)
+            await row.save()
+            await DocumentRowMapper.from_version(result.version).save()
+        return DocumentDetail(document=result.document, head=result.version)
+
+    async def update_document(self, document: Document) -> Document:
+        """Persist metadata-only changes: no version, no head, no revision.
+
+        Visibility is metadata, not content: changing who may see a document
+        must not create a version (the audience is not a permission and not a
+        snapshot). The row's own updated fields are the only ones written.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document.id))
+            if row is None:
+                raise DocumentNotFoundError(document.id)
+            updated = DocumentRowMapper.from_document(document)
             row.visibility = updated.visibility
             row.updated_by = updated.updated_by
             row.updated_at = updated.updated_at
             await row.save()
-            await DocumentRowMapper.from_version(result.version).save()
-        return DocumentDetail(document=result.document, head=result.version)
+        return document
+
+    async def accept_suggestion(self, acceptance: SuggestionAcceptance) -> DocumentDetail:
+        """Write the whole acceptance in one transaction.
+
+        Three rows change together: the document head and revision, the new
+        immutable version, and the suggestion's decision fields. The document
+        revision is re-checked against the row, so a concurrent head change is
+        a conflict rather than a lost update, and no half-accepted suggestion
+        can be observed.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(acceptance.document.id))
+            if row is None:
+                raise DocumentNotFoundError(acceptance.document.id)
+            if row.revision != acceptance.document.revision - 1:
+                raise RevisionConflictError(
+                    document_id=acceptance.document.id,
+                    expected=acceptance.document.revision - 1,
+                    actual=row.revision,
+                )
+            suggestion_row = cast(
+                SuggestionModel | None,
+                await SuggestionModel.find_one(acceptance.suggestion.id),
+            )
+            if suggestion_row is None:
+                raise SuggestionNotFoundError(acceptance.suggestion.id)
+            if suggestion_row.status != SuggestionStatus.OPEN.value:
+                raise SuggestionStateError(
+                    acceptance.suggestion.id,
+                    suggestion_row.status,
+                    "accept",
+                )
+            self._apply_head_change(row, acceptance.document)
+            await row.save()
+            await DocumentRowMapper.from_version(acceptance.version).save()
+            suggestion_row.status = acceptance.suggestion.status.value
+            suggestion_row.decided_by = acceptance.suggestion.decided_by
+            suggestion_row.decided_at = acceptance.suggestion.decided_at
+            suggestion_row.applied_version_id = acceptance.suggestion.applied_version_id
+            await suggestion_row.save()
+        return DocumentDetail(document=acceptance.document, head=acceptance.version)
 
     async def list_documents(
         self,

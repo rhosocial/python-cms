@@ -17,6 +17,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from .domain import (
+    BlockDiff,
     BlockList,
     Collection,
     Document,
@@ -26,6 +27,8 @@ from .domain import (
     PublicArticle,
     Publication,
     Suggestion,
+    SuggestionAcceptance,
+    SuggestionStatus,
     Visibility,
 )
 
@@ -376,6 +379,102 @@ class SectionView(BaseModel):
             rest = f" {json.dumps(payload, ensure_ascii=False)}" if payload else ""
             return f"[{kind}] {text}{rest}"
         return f"[{kind}] {json.dumps(payload, ensure_ascii=False)}"
+
+
+class VersionTimelineView(BaseModel):
+    """The immutable history of one document, newest first."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document: DocumentView
+    head_version_id: UUID | None
+    versions: tuple[VersionView, ...]
+
+    @classmethod
+    def from_history(
+        cls,
+        document: Document,
+        versions: tuple[DocumentVersion, ...],
+    ) -> VersionTimelineView:
+        """Project a full history, ordered by descending version number."""
+        ordered = sorted(versions, key=lambda item: item.version_no, reverse=True)
+        return cls(
+            document=DocumentView.from_document(document),
+            head_version_id=document.head_version_id,
+            versions=tuple(VersionView.from_version(item) for item in ordered),
+        )
+
+
+class VersionDiffView(BaseModel):
+    """A block-level comparison of two immutable versions."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document_id: UUID
+    from_version: VersionView
+    to_version: VersionView
+    diff: BlockDiff
+
+    @classmethod
+    def from_versions(
+        cls,
+        before: DocumentVersion,
+        after: DocumentVersion,
+    ) -> VersionDiffView:
+        """Compare two snapshots of the same document."""
+        return cls(
+            document_id=before.document_id,
+            from_version=VersionView.from_version(before),
+            to_version=VersionView.from_version(after),
+            diff=BlockDiff.between(before.blocks, after.blocks),
+        )
+
+
+class SuggestionReviewView(BaseModel):
+    """One pending suggestion with its diff against the version it targets."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    suggestion: SuggestionView
+    base_version_no: int
+    effective_status: SuggestionStatus
+    stale: bool
+    diff: BlockDiff
+
+
+class SuggestionListView(BaseModel):
+    """The pending suggestions of one document, oldest first."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document: DocumentView
+    head_version_id: UUID | None
+    head_version_no: int | None = None
+    items: tuple[SuggestionReviewView, ...]
+
+    @property
+    def total(self) -> int:
+        """How many pending suggestions the page carries."""
+        return len(self.items)
+
+
+class SuggestionDecisionView(BaseModel):
+    """The outcome of accepting one suggestion: decided proposal and new head."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    suggestion: SuggestionView
+    document: DocumentView
+    head: VersionView
+
+    @classmethod
+    def from_acceptance(cls, acceptance: SuggestionAcceptance) -> SuggestionDecisionView:
+        """Project the atomic acceptance the editor produced."""
+        return cls(
+            suggestion=SuggestionView.from_suggestion(acceptance.suggestion),
+            document=DocumentView.from_document(acceptance.document),
+            head=VersionView.from_version(acceptance.version),
+        )
 
 
 class DraftCreatedView(BaseModel):

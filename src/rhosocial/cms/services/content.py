@@ -11,16 +11,20 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from ..domain import (
+    BlockDiff,
     Collection,
     CollectionSchema,
     Document,
+    DocumentEditor,
     DocumentVersion,
     Draft,
+    PublicArticle,
     Publication,
     Suggestion,
+    SuggestionStatus,
     VersionSource,
     Viewer,
 )
@@ -30,20 +34,28 @@ from ..errors import (
     DraftNotFoundError,
     MetadataError,
     StaleVersionError,
+    SuggestionNotFoundError,
     VersionNotFoundError,
 )
 from ..inputs import (
     CollectionCreateInput,
     CollectionListInput,
     DocumentCreateInput,
+    DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentRestoreInput,
     DocumentSaveInput,
     DocumentSectionInput,
+    DocumentShareInput,
     DocumentVersionGetInput,
+    DocumentVersionListInput,
     DraftAutosaveInput,
     PublishInput,
+    SuggestionAcceptInput,
     SuggestionCreateInput,
+    SuggestionListInput,
+    SuggestionRejectInput,
     UnpublishInput,
 )
 from ..repositories import (
@@ -63,7 +75,12 @@ from ..views import (
     DraftView,
     PublicationView,
     SectionView,
+    SuggestionDecisionView,
+    SuggestionListView,
+    SuggestionReviewView,
     SuggestionView,
+    VersionDiffView,
+    VersionTimelineView,
     VersionView,
 )
 
@@ -241,6 +258,24 @@ class DocumentService:
             truncated=len(documents) == request.limit,
         )
 
+    @staticmethod
+    async def readable_editor(
+        documents: DocumentRepository,
+        document_id: UUID,
+        viewer: Viewer,
+    ) -> DocumentEditor:
+        """The document with its history, if the caller may see it.
+
+        One rule, one place: every service that reads a document for a caller
+        answers an invisible document as absent instead of revealing that it
+        exists. Audience is not authorization -- the credential's scope is
+        checked by the surface before the action runs.
+        """
+        editor = await documents.editor(document_id)
+        if editor is None or not editor.document.is_visible_to(viewer):
+            raise DocumentNotFoundError(document_id)
+        return editor
+
     async def get_version(
         self,
         request: DocumentVersionGetInput,
@@ -248,10 +283,82 @@ class DocumentService:
         viewer: Viewer,
     ) -> VersionView:
         """Read one immutable version by number or id, if the caller may see it."""
-        editor = await self._documents.editor(request.document_id)
-        if editor is None or not editor.document.is_visible_to(viewer):
-            raise DocumentNotFoundError(request.document_id)
+        editor = await self.readable_editor(self._documents, request.document_id, viewer)
         return VersionView.from_version(editor.history.find(request.version))
+
+    async def editor(self, document_id: UUID, *, viewer: Viewer) -> DocumentEditor:
+        """The document with its history, if the caller may see it."""
+        return await self.readable_editor(self._documents, document_id, viewer)
+
+    async def timeline(
+        self,
+        request: DocumentVersionListInput,
+        *,
+        viewer: Viewer,
+    ) -> VersionTimelineView:
+        """The immutable history of one document, newest first."""
+        editor = await self.editor(request.document_id, viewer=viewer)
+        return VersionTimelineView.from_history(editor.document, editor.history.versions)
+
+    async def diff(
+        self,
+        request: DocumentDiffInput,
+        *,
+        viewer: Viewer,
+    ) -> VersionDiffView:
+        """Compare any two versions of one document at block level."""
+        editor = await self.editor(request.document_id, viewer=viewer)
+        before = editor.history.find(request.from_version)
+        after = editor.history.find(request.to_version)
+        return VersionDiffView.from_versions(before, after)
+
+    async def restore(
+        self,
+        request: DocumentRestoreInput,
+        *,
+        viewer: Viewer,
+        actor: str,
+    ) -> DocumentDetailView:
+        """Append an old version's content as a new head version.
+
+        Nothing is rewritten: the old snapshot stays exactly as it was and the
+        restore is a new row whose base is the restored version. The document
+        revision is the optimistic lock, so a stale caller is a 409.
+        """
+        editor = await self.editor(request.document_id, viewer=viewer)
+        result = editor.rollback(
+            target_version_id=request.version_id,
+            expected_revision=request.expected_revision,
+            actor=actor,
+            at=self._clock.now(),
+            note=request.note,
+        )
+        detail = await self._documents.commit(result)
+        return DocumentDetailView.from_parts(detail.document, detail.head)
+
+    async def share(
+        self,
+        request: DocumentShareInput,
+        *,
+        viewer: Viewer,
+        actor: str,
+    ) -> DocumentDetailView:
+        """Replace the visibility policy of a document the caller may see.
+
+        A share is not a version: the head and revision stay put and only the
+        metadata row changes. An optional expected revision is checked first
+        so a caller that acted on an old read is refused.
+        """
+        editor = await self.readable_editor(self._documents, request.document_id, viewer)
+        if request.expected_revision is not None:
+            editor.document.check_revision(request.expected_revision)
+        updated = editor.document.with_visibility(
+            request.visibility,
+            self._clock.now(),
+            actor=actor,
+        )
+        stored = await self._documents.update_document(updated)
+        return DocumentDetailView.from_parts(stored, editor.history.latest())
 
     async def read_section(
         self,
@@ -320,6 +427,10 @@ class DraftService:
             )
         stored = await self._drafts.upsert(draft)
         return DraftView.from_draft(stored)
+
+    async def current(self, document_id: UUID) -> Draft | None:
+        """The stored working copy of a document, without changing it."""
+        return await self._drafts.get(document_id)
 
     async def commit(self, request: DocumentSaveInput, *, actor: str) -> DocumentDetailView:
         """Promote the current autosave into a new immutable version.
@@ -396,6 +507,19 @@ class PublicationService:
         )
         return PublicationView.from_publication(stored)
 
+    async def active(self, document_id: UUID, channel: str = "web") -> Publication | None:
+        """The active pointer of one channel, or ``None``."""
+        return await self._publications.get_active(document_id, channel)
+
+    async def public_article(
+        self,
+        document_id: UUID,
+        channel: str = "web",
+        at: datetime | None = None,
+    ) -> PublicArticle | None:
+        """The published version, only when it is public and the pointer active."""
+        return await self._publications.public_article(document_id, channel, at)
+
 
 class SuggestionService:
     """Record proposed changes; deciding them is the editor's job."""
@@ -435,4 +559,101 @@ class SuggestionService:
             created_at=self._clock.now(),
         )
         stored = await self._suggestions.add(suggestion)
+        return SuggestionView.from_suggestion(stored)
+
+    async def pending(
+        self,
+        request: SuggestionListInput,
+        *,
+        viewer: Viewer,
+    ) -> SuggestionListView:
+        """The undecided proposals of one document with their diffs.
+
+        A proposal whose base is no longer the head is still listed, marked
+        stale: it may be rejected, but it is never applied silently.
+        """
+        editor = await DocumentService.readable_editor(
+            self._documents,
+            request.document_id,
+            viewer,
+        )
+        head_id = editor.document.head_version_id
+        stored = await self._suggestions.list_for_document(
+            request.document_id,
+            statuses=frozenset({SuggestionStatus.OPEN, SuggestionStatus.STALE}),
+        )
+        items = []
+        for suggestion in stored:
+            base = editor.history.get(suggestion.base_version_id)
+            effective = suggestion.effective_status(head_id)
+            items.append(
+                SuggestionReviewView(
+                    suggestion=SuggestionView.from_suggestion(suggestion),
+                    base_version_no=base.version_no,
+                    effective_status=effective,
+                    stale=effective is SuggestionStatus.STALE,
+                    diff=BlockDiff.between(base.blocks, suggestion.proposed_blocks),
+                )
+            )
+        head = editor.history.latest()
+        return SuggestionListView(
+            document=DocumentView.from_document(editor.document),
+            head_version_id=head_id,
+            head_version_no=head.version_no if head is not None else None,
+            items=tuple(items),
+        )
+
+    async def accept(
+        self,
+        request: SuggestionAcceptInput,
+        *,
+        viewer: Viewer,
+        actor: str,
+    ) -> SuggestionDecisionView:
+        """Accept one proposal as a new version in one atomic decision.
+
+        The proposal must be based on the current head; otherwise it is stale
+        and refused (409) -- the only other path is an explicit rebase. The
+        document revision is validated as well, so a caller that read an older
+        head cannot overwrite a newer one.
+        """
+        editor = await DocumentService.readable_editor(
+            self._documents,
+            request.document_id,
+            viewer,
+        )
+        suggestion = await self._suggestions.get(request.suggestion_id)
+        if suggestion is None:
+            raise SuggestionNotFoundError(request.suggestion_id)
+        acceptance = editor.accept_suggestion(
+            suggestion,
+            expected_revision=request.expected_revision,
+            actor=actor,
+            at=self._clock.now(),
+        )
+        await self._documents.accept_suggestion(acceptance)
+        return SuggestionDecisionView.from_acceptance(acceptance)
+
+    async def reject(
+        self,
+        request: SuggestionRejectInput,
+        *,
+        viewer: Viewer,
+        actor: str,
+    ) -> SuggestionView:
+        """Reject one proposal: only its state changes, never the document."""
+        editor = await DocumentService.readable_editor(
+            self._documents,
+            request.document_id,
+            viewer,
+        )
+        suggestion = await self._suggestions.get(request.suggestion_id)
+        if suggestion is None:
+            raise SuggestionNotFoundError(request.suggestion_id)
+        rejected = editor.reject_suggestion(
+            suggestion,
+            actor=actor,
+            at=self._clock.now(),
+        )
+        stored = await self._suggestions.save(rejected)
         return SuggestionView.from_suggestion(stored)

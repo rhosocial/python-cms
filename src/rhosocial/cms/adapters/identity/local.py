@@ -76,15 +76,25 @@ class LocalIdentityResolver:
         request that presents a revoked cookie must fail, not be re-answered as
         the token's owner.
         """
-        session = Credentials.session(cookies)
-        if session is not None:
-            authenticated = await self._authenticate_session(session)
-            if authenticated is None:
-                return None
+        authenticated = await self.resolve_session(cookies)
+        if authenticated is not None:
             # The session cookie carries no scope vocabulary; RBAC expansion is
             # the authorization layer's job, not this adapter's.
             return Principal(subject=str(authenticated.user.id))
+        if Credentials.session(cookies) is not None:
+            return None
         bearer = Credentials.bearer(headers)
         if bearer is None:
             return None
         return await self.resolve_bearer(bearer)
+
+    async def resolve_session(self, cookies: Mapping[str, str]) -> AuthenticatedSession | None:
+        """Validate the browser session cookie through the user app's helper.
+
+        The returned row is the identity app's own value: the Web adapter reads
+        the stored CSRF digest from it and never issues SQL itself.
+        """
+        session = Credentials.session(cookies)
+        if session is None:
+            return None
+        return await self._authenticate_session(session)
