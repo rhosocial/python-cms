@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import block_label, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
+{% from "_collection_macros.html" import role_label with context %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
 {% block head %}<script src="{{ assets.editor }}" defer></script>
 <link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
@@ -12,6 +13,10 @@
   <div class="editor-topbar__start">
     <a class="editor-topbar__brand" href="{{ links.url('/documents') }}">{{ site.title }}</a>
     <span class="editor-topbar__divider" aria-hidden="true">/</span>
+    {% if collections %}
+    <a class="editor-topbar__collection" href="{{ links.url('/collections/' ~ collections[0].id) }}" dir="auto">{{ collections[0].title }}</a>
+    <span class="editor-topbar__divider" aria-hidden="true">/</span>
+    {% endif %}
     <span class="editor-topbar__doc">{{ page.title }}</span>
     <span class="badge badge--muted mono">{{ page.document.slug }}</span>
   </div>
@@ -122,12 +127,23 @@
 
       <header class="doc-head">
         <p class="doc-eyebrow small muted">{{ gettext("web.editor.eyebrow") }}</p>
+        {% if collections %}
+        <nav class="doc-context cms-collection-strip{% if collections | length == 1 %} doc-context--single{% endif %}" aria-label="{{ gettext("web.document.collections") }}">
+          <span class="cms-collection-strip__label">{{ gettext("web.document.collections") }}:</span>
+          {%- for collection in collections %}
+          <span class="doc-context__entry">
+            <a class="cms-chip" href="{{ links.url('/collections/' ~ collection.id) }}" title="{{ collection.slug }}" dir="auto">{{ collection.title }}</a>
+            <span class="badge badge--muted">{{ role_label(collection.role) }} · {{ format_number(collection.position + 1) }}</span>
+          </span>
+          {%- endfor %}
+        </nav>
+        {% endif %}
         <h1 class="sr-only" id="doc-title-heading">{{ page.title }}</h1>
         <label class="sr-only" for="doc-title">{{ gettext("web.editor.title_label") }}</label>
-        <input class="doc-title" id="doc-title" type="text" name="title" value="{{ page.title }}" required maxlength="500">
+        <input class="doc-title" id="doc-title" type="text" name="title" value="{{ page.title }}" required maxlength="500" dir="auto" lang="{{ page.document.language }}">
         <div class="doc-meta">
           <span class="badge badge--info">{{ page.document.status.value }}</span>
-          <span class="badge badge--muted numeric">{{ language.tag }}</span>
+          <span class="badge badge--muted numeric" dir="ltr">{{ page.document.language }}</span>
           <span class="badge badge--muted numeric" title="{{ gettext("web.editor.head_version") % {"number": page.head.version_no if page.head else "0"} }}">{{ gettext("web.document.version") % {"number": page.head.version_no if page.head else "0"} }}</span>
           <span class="small muted">{{ gettext("web.editor.updated") % {"when": format_datetime(page.document.updated_at)} }}</span>
           <span class="small muted numeric">{{ ngettext("web.editor.word_count", "web.editor.word_count.plural", stats.words) % {"count": format_number(stats.words)} }}</span>
@@ -135,14 +151,6 @@
           <span class="badge badge--ok">{{ gettext("web.editor.published_on") % {"channel": page.publication.channel} }}</span>
           {% else %}
           <span class="badge">{{ gettext("web.document.not_published") }}</span>
-          {% endif %}
-          {% if collections %}
-          <span class="cms-collection-strip cms-meta">
-            <span class="cms-collection-strip__label">{{ gettext("web.document.collections") }}:</span>
-            {%- for collection in collections %}
-            <a class="cms-chip" href="{{ links.url('/collections/' ~ collection.id) }}" title="{{ collection.slug }}">{{ collection.title }}</a>{% if not loop.last %}<span class="cms-collection-strip__separator">,</span>{% endif %}
-            {%- endfor %}
-          </span>
           {% endif %}
         </div>
         <div class="doc-head__actions">
