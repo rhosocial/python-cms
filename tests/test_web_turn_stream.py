@@ -362,9 +362,7 @@ class TestExecutor:
     async def test_a_typed_completion_failure_records_its_category(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        async with sqlite_shell(
-            tmp_path, monkeypatch, completion=RateLimitedCompletion()
-        ) as shell:
+        async with sqlite_shell(tmp_path, monkeypatch, completion=RateLimitedCompletion()) as shell:
             turns = shell.container.turns
             assert turns is not None
             session = await shell.container.services.copilot_sessions.create(owner="alice")
