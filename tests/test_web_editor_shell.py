@@ -23,6 +23,7 @@ from test_web_surface import CSRF_ALICE, Calls, WebShell, sqlite_shell
 
 from rhosocial.cms.adapters.identity.base import Principal
 from rhosocial.cms.adapters.web.base import BrowserIdentity
+from rhosocial.cms.errors import CompletionFailure, CopilotCompletionError
 
 CSRF_FIELD = re.compile(r'name="csrf_token" value="([^"]+)"')
 NO_CSRF = "No CSRF token is available; writes will be refused."
@@ -58,6 +59,22 @@ class FailingCompletion:
 
     async def complete(self, prompt: str) -> str:
         raise TimeoutError("the model did not answer")
+
+
+class RateLimitedCompletion:
+    """A completion backend whose endpoint answered 429.
+
+    A typed failure, unlike :class:`FailingCompletion`: the turn records the
+    category, so the panel can say a retry may help.
+    """
+
+    async def complete(self, prompt: str) -> str:
+        raise CopilotCompletionError(
+            "https://llm-center.example/v1/chat",
+            CompletionFailure.RATE_LIMITED,
+            status=429,
+            provider_code="rate_limited",
+        )
 
 
 class Documents:

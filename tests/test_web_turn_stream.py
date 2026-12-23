@@ -27,7 +27,7 @@ from rhosocial.agentplane.assist import (
     TurnOpen,
     TurnState,
 )
-from test_web_editor_shell import FailingCompletion, FakeCompletion
+from test_web_editor_shell import FailingCompletion, FakeCompletion, RateLimitedCompletion
 from test_web_surface import CSRF_ALICE, WebShell, sqlite_shell
 
 from rhosocial.cms.clock import Clock
@@ -358,6 +358,25 @@ class TestExecutor:
         assert isinstance(decoded, ErrorRaised)
         assert decoded.kind.value == "error"
         assert decoded.code == "copilot_failed"
+
+    async def test_a_typed_completion_failure_records_its_category(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(
+            tmp_path, monkeypatch, completion=RateLimitedCompletion()
+        ) as shell:
+            turns = shell.container.turns
+            assert turns is not None
+            session = await shell.container.services.copilot_sessions.create(owner="alice")
+            turn = await turns.open(session.id, "alice")
+            turns.start(turn.turn_id, CopilotPrompt(question="Anything due?"))
+            result = await turns.wait(turn.turn_id)
+            events = await turns.events(turn.turn_id)
+
+        assert result.state is TurnState.FAILED
+        decoded = CopilotEventCodec.decode(events[0].event)
+        assert isinstance(decoded, ErrorRaised)
+        assert decoded.code == "copilot_rate_limited"
 
     async def test_cancel_keeps_the_events_already_stored(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

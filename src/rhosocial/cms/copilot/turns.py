@@ -45,6 +45,7 @@ from rhosocial.agentplane.assist import (
 
 from ..clock import Clock
 from ..domain.copilot_events import CopilotError, MessageDelta
+from ..errors import CopilotCompletionError
 from .contracts import CopilotPrompt
 from .service import AsyncCopilotService, CopilotAnswer
 from .tools import ToolAuthorizationError
@@ -335,6 +336,10 @@ class CopilotTurnRunner:
             raise
         except ToolAuthorizationError:
             await self._fail(turn_id, "refused")
+        except CopilotCompletionError as exc:
+            # The category is closed and local, and it is the one thing an
+            # operator can act on: a rate limit retries, a refusal does not.
+            await self._fail(turn_id, exc.event_code)
         except Exception:  # noqa: BLE001 - a failed turn is a recorded state
             await self._fail(turn_id, "copilot_failed")
         finally:
