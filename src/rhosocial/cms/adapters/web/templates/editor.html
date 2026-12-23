@@ -595,7 +595,7 @@
           </p>
           <p class="assist-context__hint small muted">{{ gettext("web.context.estimate_hint") }}</p>
         </section>
-        {% else %}
+        {% elif not copilot_context %}
         <p class="assist-context__empty small muted">{{ gettext("web.context.empty") }}</p>
         {% endif %}
       </details>

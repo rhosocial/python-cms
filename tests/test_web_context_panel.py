@@ -246,6 +246,9 @@ class TestContextPanel:
         assert "data-copilot-document-truncated" not in page.text
         assert 'data-source="schedule"' not in page.text
         assert 'data-source="contact"' not in page.text
+        # The document is the context, so the "nothing gathered yet" line must
+        # not contradict it before the first turn produces a meter.
+        assert "assist-context__empty" not in page.text
 
     async def test_a_long_document_is_flagged_as_truncated_in_the_panel(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
