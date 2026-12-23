@@ -278,11 +278,19 @@ class CollectionChip:
     id: UUID
     title: str
     slug: str
+    role: CollectionRole
+    position: int
 
     @classmethod
     def of(cls, membership: CollectionMembership) -> CollectionChip:
         """Project one service membership into the strip's row."""
-        return cls(id=membership.collection_id, title=membership.title, slug=membership.slug)
+        return cls(
+            id=membership.collection_id,
+            title=membership.title,
+            slug=membership.slug,
+            role=membership.role,
+            position=membership.position,
+        )
 
 
 @dataclass(frozen=True)
@@ -1271,7 +1279,7 @@ class CmsWebSurface:
     @staticmethod
     async def form_values(request: Request) -> dict[str, Any]:
         """The submitted form with repeated fields kept as lists."""
-        form = await request.form()
+        form = await request.form(max_fields=20_000)
         return FormValues.group([(key, str(value)) for key, value in form.multi_items()])
 
     def csrf_ok(
@@ -2175,7 +2183,7 @@ class CmsWebSurface:
         identity = await self.identity(request)
         if identity is None:
             return self.login_redirect(request)
-        submitted = await request.form()
+        submitted = await request.form(max_fields=20_000)
         values = FormValues.group(
             [(key, value) for key, value in submitted.multi_items() if isinstance(value, str)]
         )
