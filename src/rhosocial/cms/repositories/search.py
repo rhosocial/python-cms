@@ -118,7 +118,6 @@ __all__ = [
     "LexicalSearchQuery",
     "ProjectionQuery",
     "SearchRepository",
-    "SearchStatement",
     "BindParameters",
     "SuggestionQuery",
     "VisibilityPredicate",
@@ -145,15 +144,6 @@ class BindParameters:
     def values(self) -> tuple[Any, ...]:
         """The bound values, in placeholder order."""
         return tuple(self._values)
-
-
-class SearchStatement(BaseModel):
-    """One parameterised statement: SQL text plus its binds."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    sql: str
-    params: tuple[Any, ...] = ()
 
 
 class VisibilityPredicate:
@@ -294,19 +284,7 @@ class LexicalSearchQuery:
     CJK_PRIMARIES = ("zh", "ja", "ko")
 
     @classmethod
-    def to_sql(
-        cls,
-        request: SearchRequest,
-        viewer: Viewer,
-        dialect: Any,
-        schema: str | None = None,
-    ) -> SearchStatement:
-        """Render one request for one caller."""
-        sql, params = cls.query(request, viewer, dialect, schema).to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
-
-    @classmethod
-    def query(
+    def of(
         cls,
         request: SearchRequest,
         viewer: Viewer,
@@ -856,7 +834,7 @@ class ProjectionQuery:
     )
 
     @classmethod
-    def to_sql(
+    def of(
         cls,
         document: Document,
         version: DocumentVersion,
@@ -864,9 +842,9 @@ class ProjectionQuery:
         extractor_version: int,
         dialect: Any,
         schema: str | None = None,
-    ) -> SearchStatement:
-        """Render the insert for one (document, version) pair."""
-        statement = InsertStatement(
+    ) -> Any:
+        """The insert expression for one (document, version) pair."""
+        return InsertStatement(
             dialect,
             into=Table(dialect, "document_search", schema_name=schema),
             columns=list(cls.COLUMNS),
@@ -878,8 +856,6 @@ class ProjectionQuery:
             ),
             or_ignore=True,
         )
-        sql, params = statement.to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
 
     @classmethod
     def values(
@@ -948,7 +924,7 @@ class SuggestionQuery:
     FUZZY_TAG_THRESHOLD = 0.3
 
     @classmethod
-    def to_sql(
+    def of(
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
@@ -956,8 +932,8 @@ class SuggestionQuery:
         *,
         trigram: bool,
         schema: str | None = None,
-    ) -> SearchStatement:
-        """Render one completion request for one caller."""
+    ) -> Any:
+        """The completion query expression for one caller."""
         branches: list[Any] = []
         if request.wants(SearchSuggestionKind.TITLE):
             branches.append(cls.title_prefix(request, viewer, dialect, schema))
@@ -967,9 +943,7 @@ class SuggestionQuery:
             branches.append(cls.tag_prefix(request, dialect, schema))
             if trigram:
                 branches.append(cls.tag_fuzzy(request, dialect, schema))
-        statement = cls.outer(request, dialect, cls.union(dialect, branches))
-        sql, params = statement.to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
+        return cls.outer(request, dialect, cls.union(dialect, branches))
 
     @classmethod
     def union(cls, dialect: Any, branches: list[Any]) -> Any:
@@ -1239,10 +1213,11 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
-            statement = LexicalSearchQuery.to_sql(
+            statement = LexicalSearchQuery.of(
                 request, viewer, backend.dialect, backend.get_default_schema()
             )
-            result = await backend.execute(statement.sql, statement.params)
+            sql, params = statement.to_sql()
+            result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         page = rows[: request.limit]
         return SearchPage(
@@ -1257,27 +1232,29 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.to_sql(
+            statement = SuggestionQuery.of(
                 request,
                 viewer,
                 backend.dialect,
                 trigram=available,
                 schema=backend.get_default_schema(),
             )
-            result = await backend.execute(statement.sql, statement.params)
+            sql, params = statement.to_sql()
+            result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(self.suggestion(row) for row in rows)
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery.to_sql(
+            statement = ProjectionQuery.of(
                 document,
                 version,
                 extractor_version=1,
                 dialect=backend.dialect,
                 schema=backend.get_default_schema(),
             )
-            await backend.execute(statement.sql, statement.params)
+            sql, params = statement.to_sql()
+            await backend.execute(sql, params)
 
     @staticmethod
     async def trigram_available(backend: Any) -> bool:

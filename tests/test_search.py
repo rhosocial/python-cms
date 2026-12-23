@@ -12,7 +12,7 @@ and the caller's identity is a bind, never interpolated text.
 from __future__ import annotations
 
 from datetime import datetime
-from functools import partial
+from typing import Any, NamedTuple
 from uuid import UUID
 
 import pytest
@@ -77,8 +77,28 @@ from rhosocial.cms.tables import DROP_ORDER
 
 VIEWER = Viewer(subject="bob")
 DIALECT = PostgresDialect((17, 0, 0))
-_lexical = partial(LexicalSearchQuery.to_sql, dialect=DIALECT)
-_suggest = partial(SuggestionQuery.to_sql, dialect=DIALECT)
+
+
+class Rendered(NamedTuple):
+    """One rendered expression, in the shape the assertions read."""
+
+    sql: str
+    params: tuple
+
+    @classmethod
+    def of(cls, expression: Any) -> "Rendered":
+        sql, params = expression.to_sql()
+        return cls(sql, tuple(params))
+
+
+def _lexical(*args: Any, **kwargs: Any) -> Rendered:
+    return Rendered.of(LexicalSearchQuery.of(*args, dialect=DIALECT, **kwargs))
+
+
+def _suggest(*args: Any, **kwargs: Any) -> Rendered:
+    return Rendered.of(SuggestionQuery.of(*args, dialect=DIALECT, **kwargs))
+
+
 OWNER = Viewer(subject="author")
 
 
@@ -1093,7 +1113,7 @@ class TestSqlPredicate:
             SearchRequest(text="gallery", filters=SearchFilters(locales=(Locale("en"),))),
             VIEWER,
         )
-        assert "UNNEST(%s)::REGCONFIG" in statement.sql
+        assert "UNNEST(%s::TEXT[])::REGCONFIG" in statement.sql
         assert ["english"] in statement.params
 
     def test_every_placeholder_has_its_bind(self) -> None:
