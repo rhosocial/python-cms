@@ -287,6 +287,21 @@ class TestCollectionStrip:
         ]
         assert canvas and canvas[0].get("aria-labelledby") == "doc-title-heading"
 
+    def test_the_context_wraps_and_the_title_can_break(self) -> None:
+        css = (Paths.STATIC / "cms.css").read_text(encoding="utf-8")
+
+        context = css[css.index(".doc-context {") :]
+        context = context[: context.index("}")]
+        assert "display: flex" in context
+        assert "flex-wrap: wrap" in context
+        assert "min-inline-size: 0" in context
+
+        title = css[css.index(".doc-title {") :]
+        title = title[: title.index("}")]
+        assert "min-inline-size: 0" in title
+        assert "overflow-wrap: anywhere" in title
+        assert "white-space: nowrap" not in title
+
 
 class TestArticleMeta:
     """The metadata row and the reader's one control over it."""
