@@ -20,7 +20,13 @@ from .base import CmsRowModel, JsonbFieldsMixin
 
 
 class DraftModel(JsonbFieldsMixin, CmsRowModel):
-    """One row of ``cms.drafts``."""
+    """One row of ``cms.drafts``.
+
+    ``version_id`` is the working copy's mapping namespace: the draft's blocks
+    live in ``cms.version_blocks`` under this id (a draft is not a version row,
+    so the id is not a foreign key). ``blocks`` stays as the JSONB snapshot
+    until the normalized read is switched on, then as archive.
+    """
 
     __jsonb_fields__: ClassVar[tuple[str, ...]] = ("blocks",)
     __primary_key__: ClassVar[str] = "document_id"
@@ -28,6 +34,7 @@ class DraftModel(JsonbFieldsMixin, CmsRowModel):
     c: ClassVar[FieldProxy] = FieldProxy()
 
     document_id: UUID
+    version_id: UUID | None = None
     base_version_id: UUID | None = None
     title: str
     summary: str | None = None

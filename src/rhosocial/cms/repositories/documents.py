@@ -63,6 +63,7 @@ from ..models import (
     TagModel,
 )
 from ..storage import ConnectionSource
+from .blocks import BlockStore
 
 
 class DocumentDetail(BaseModel):
@@ -368,11 +369,16 @@ class DocumentRowMapper:
         )
 
     @staticmethod
-    def from_draft(draft: Draft) -> DraftModel:
-        """Build the row an autosave upserts."""
+    def from_draft(draft: Draft, *, version_id: UUID | None = None) -> DraftModel:
+        """Build the row an autosave upserts.
+
+        ``version_id`` is the working copy's block-mapping namespace; it is a
+        persistence detail of the draft, not a field of the domain value.
+        """
         return DraftModel.model_validate(
             {
                 "document_id": draft.document_id,
+                "version_id": version_id,
                 "base_version_id": draft.base_version_id,
                 "title": draft.title,
                 "summary": draft.summary,
@@ -471,10 +477,21 @@ class ActiveRecordDocumentRepository(DocumentRepository):
     runs inside one borrowed connection, so the pool -- not the model class --
     owns the connection lifetime; without it (unit tests, DDL scripts) the
     class-level backend is used directly.
+
+    ``blocks`` is the normalized block store: every version append also writes
+    its block and mapping rows in the same transaction. The JSONB snapshot on
+    the version row is written alongside (dual write) until the archive-only
+    switch.
     """
 
-    def __init__(self, connections: ConnectionSource | None = None) -> None:
+    def __init__(
+        self,
+        connections: ConnectionSource | None = None,
+        *,
+        blocks: BlockStore | None = None,
+    ) -> None:
         self._connections = connections
+        self._blocks = blocks
 
     @asynccontextmanager
     async def _scope(self) -> AsyncIterator[None]:
@@ -556,6 +573,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         async with self._write_scope():
             await DocumentRowMapper.from_document(document).save()
             await DocumentRowMapper.from_version(version).save()
+            await self._save_blocks(version)
             for tag in tags:
                 await DocumentRowMapper.from_tag_assignment(
                     TagAssignment(
@@ -572,6 +590,21 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         from .tags import TagHydration
 
         return await TagHydration.names(document_id)
+
+    async def _save_blocks(self, version: DocumentVersion) -> None:
+        """Dual-write the normalized rows of one appended version.
+
+        The JSONB snapshot is written by the version row itself; this is the
+        second half, in the same transaction. Without a block store (unit
+        tests, JSONB-only deployment) it is a no-op.
+        """
+        if self._blocks is None:
+            return
+        await self._blocks.save_version(
+            version.id,
+            version.blocks,
+            at=version.created_at,
+        )
 
     @staticmethod
     def _apply_head_change(row: DocumentModel, document: Document) -> None:
@@ -612,6 +645,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             self._apply_head_change(row, result.document)
             await row.save()
             await DocumentRowMapper.from_version(result.version).save()
+            await self._save_blocks(result.version)
         return DocumentDetail(document=result.document, head=result.version)
 
     async def update_document(self, document: Document) -> Document:
@@ -666,6 +700,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             self._apply_head_change(row, acceptance.document)
             await row.save()
             await DocumentRowMapper.from_version(acceptance.version).save()
+            await self._save_blocks(acceptance.version)
             suggestion_row.status = acceptance.suggestion.status.value
             suggestion_row.decided_by = acceptance.suggestion.decided_by
             suggestion_row.decided_at = acceptance.suggestion.decided_at

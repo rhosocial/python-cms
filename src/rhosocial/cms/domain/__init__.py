@@ -26,6 +26,7 @@ from .block_style import (
     StyleInk,
     StyleSurface,
 )
+from .block_rows import BlockEncoding, BlockSlot, BlockTreeCodec, PositionedBlock
 from .blocks import (
     AudioBlock,
     BaseBlock,
@@ -216,6 +217,7 @@ __all__ = [
     "BlockChange",
     "BlockContent",
     "BlockDiff",
+    "BlockEncoding",
     "BlockId",
     "BlockKind",
     "BlockList",
@@ -224,7 +226,9 @@ __all__ = [
     "BlockName",
     "BlockNameRules",
     "BlockSchema",
+    "BlockSlot",
     "BlockStyle",
+    "BlockTreeCodec",
     "BorderWeight",
     "BlockText",
     "CaptionTrack",
@@ -316,6 +320,7 @@ __all__ = [
     "ParagraphBlock",
     "PublicArticle",
     "Publication",
+    "PositionedBlock",
     "OutlineOutput",
     "RadiusRole",
     "ReferenceResolution",
