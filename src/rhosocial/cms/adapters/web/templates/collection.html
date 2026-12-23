@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "_macros.html" import audience_label, csrf_field with context %}
+{% from "_collection_macros.html" import role_label, scope_label with context %}
+{# src/rhosocial/cms/adapters/web/templates/collection.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/collections.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ page.collection.title }}</h1>
+{% if page.collection.description %}<p class="cms-meta">{{ page.collection.description }}</p>{% endif %}
+<p class="cms-meta">
+  {{ page.collection.slug }} ·
+  {{ gettext("web.collections.numbering_scope") % {"scope": scope_label(page.collection.numbering_scope)} }} ·
+  {% if not public %}
+  {{ ngettext("web.collections.member_count", "web.collections.member_count.plural", page.members|length) % {"count": format_number(page.members|length)} }} ·
+  <a href="{{ links.url('/collections') }}">{{ gettext("web.nav.collections") }}</a> ·
+  {% endif %}
+  <a href="{{ links.url('/collections/' ~ page.collection.id ~ '/feed') }}">{{ gettext("web.feed.rss") }}</a> ·
+  <a href="{{ links.url('/collections/' ~ page.collection.id ~ '/feed', query={'format': 'atom'}) }}">{{ gettext("web.feed.atom") }}</a> ·
+  <span class="cms-badge">{{ audience_label(page.collection.visibility.audience.value) }}</span>
+</p>
+{% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+
+{% if not public %}
+<section class="cms-panel" id="collection-visibility">
+  <h2>{{ gettext("web.collections.visibility") }}</h2>
+  <form class="cms-share" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/visibility') }}">
+    {{ csrf_field(csrf_token) }}
+    <label class="cms-field">
+      <span>{{ gettext("web.sharing.audience") }}</span>
+      <select name="audience">
+        {% for value in audiences %}
+        <option value="{{ value }}"{% if value == page.collection.visibility.audience.value %} selected{% endif %}>{{ audience_label(value) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field">
+      <span>{{ gettext("web.sharing.subjects") }}</span>
+      <textarea name="subjects" rows="3">{{ page.collection.visibility.subjects|join('\n') }}</textarea>
+    </label>
+    <p class="cms-meta">{{ gettext("web.sharing.subjects_hint") }}</p>
+    <label class="cms-field">
+      <span>{{ gettext("web.sharing.expires_at") }}</span>
+      <input type="datetime-local" name="expires_at" value="{% if page.collection.visibility.expires_at %}{{ page.collection.visibility.expires_at.strftime('%Y-%m-%dT%H:%M') }}{% endif %}">
+    </label>
+    <p class="cms-meta">{{ gettext("web.sharing.expiry_hint") }}</p>
+    <button type="submit">{{ gettext("web.common.save") }}</button>
+  </form>
+  <p class="cms-meta">{{ gettext("web.collections.visibility_hint") }}</p>
+</section>
+
+<section class="cms-panel">
+  <h2>{{ gettext("web.collections.members") }}</h2>
+  {% if page.members %}
+  <ol class="cms-member-list">
+    {% for member in page.members %}
+    <li class="cms-member{% if member.excluded %} cms-member--excluded{% endif %}">
+      <p class="cms-member-head">
+        <span class="cms-member-position">{{ member.position + 1 }}</span>
+        {% if member.readable %}
+        <a class="cms-doc-title" href="{{ links.url('/documents/' ~ member.document_id) }}">{{ member.title }}</a>
+        {% else %}
+        <span class="cms-doc-title">{{ member.title }}</span>
+        <span class="cms-badge cms-badge-warn">{{ gettext("web.collections.unreadable") }}</span>
+        {% endif %}
+        <span class="cms-badge">{{ role_label(member.role) }}</span>
+        {% if member.excluded %}<span class="cms-badge cms-badge-warn">{{ gettext("web.collections.excluded") }}</span>{% endif %}
+        {% if member.pinned_version_no is not none %}
+        <span class="cms-meta">{{ gettext("web.collections.pinned_version") % {"number": format_number(member.pinned_version_no)} }}</span>
+        {% else %}
+        <span class="cms-meta">{{ gettext("web.collections.unpinned") }}</span>
+        {% endif %}
+      </p>
+      <div class="cms-member-actions">
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/move') }}" aria-label="{{ gettext("web.collections.member_move_up") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <input type="hidden" name="direction" value="up">
+          <button class="button button--ghost button--sm" type="submit" aria-label="{{ gettext("web.collections.member_move_up") % {"title": member.title} }}"{% if loop.first %} disabled{% endif %}>{{ gettext("web.common.move_up") }}</button>
+        </form>
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/move') }}" aria-label="{{ gettext("web.collections.member_move_down") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <input type="hidden" name="direction" value="down">
+          <button class="button button--ghost button--sm" type="submit" aria-label="{{ gettext("web.collections.member_move_down") % {"title": member.title} }}"{% if loop.last %} disabled{% endif %}>{{ gettext("web.common.move_down") }}</button>
+        </form>
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/role') }}" aria-label="{{ gettext("web.collections.member_save_role") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <label class="cms-field">
+            <span>{{ gettext("web.collections.role") }}</span>
+            <select class="select select--sm" name="role">
+              {% for role in page.roles %}
+              <option value="{{ role.value }}"{% if role == member.role %} selected{% endif %}>{{ role_label(role) }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="button button--ghost button--sm" type="submit" aria-label="{{ gettext("web.collections.member_save_role") % {"title": member.title} }}">{{ gettext("web.collections.set_role") }}</button>
+        </form>
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/pin') }}" aria-label="{{ gettext("web.collections.member_save_pin") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <label class="cms-field">
+            <span>{{ gettext("web.collections.pinned_version_label") }}</span>
+            <select class="select select--sm" name="version_id">
+              <option value="">{{ gettext("web.collections.unpinned") }}</option>
+              {% for version in member.versions %}
+              <option value="{{ version.id }}"{% if version.id == member.pinned_version_id %} selected{% endif %}>{{ gettext("web.document.version") % {"number": version.version_no} }} · {{ version.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="button button--ghost button--sm" type="submit" aria-label="{{ gettext("web.collections.member_save_pin") % {"title": member.title} }}">{{ gettext("web.common.save") }}</button>
+        </form>
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/exclude') }}" aria-label="{{ gettext("web.collections.member_save_exclusion") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <label class="cms-field">
+            <span>{{ gettext("web.collections.exclusion") }}</span>
+            <select class="select select--sm" name="excluded">
+              <option value="">{{ gettext("web.collections.included") }}</option>
+              <option value="1"{% if member.excluded %} selected{% endif %}>{{ gettext("web.collections.excluded") }}</option>
+            </select>
+          </label>
+          <button class="button button--ghost button--sm" type="submit" aria-label="{{ gettext("web.collections.member_save_exclusion") % {"title": member.title} }}">{{ gettext("web.common.save") }}</button>
+        </form>
+        <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members/' ~ member.document_id ~ '/remove') }}" aria-label="{{ gettext("web.collections.member_remove") % {"title": member.title} }}">
+          {{ csrf_field(csrf_token) }}
+          <button type="submit" class="button button--danger button--sm" aria-label="{{ gettext("web.collections.member_remove") % {"title": member.title} }}">{{ gettext("web.common.remove") }}</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="cms-empty">{{ gettext("web.collections.members_empty") }}</p>
+  {% endif %}
+</section>
+
+<section class="cms-panel" id="collections-add">
+  <h2>{{ gettext("web.collections.add_member") }}</h2>
+  <form class="cms-inline-form" method="post" action="{{ links.url('/collections/' ~ page.collection.id ~ '/members') }}">
+    {{ csrf_field(csrf_token) }}
+    <label class="cms-field">
+      <span>{{ gettext("web.collections.document") }}</span>
+      <input class="input input--sm" type="text" name="document" required maxlength="200" placeholder="{{ gettext("web.collections.document_hint") }}">
+    </label>
+    <label class="cms-field">
+      <span>{{ gettext("web.collections.role") }}</span>
+      <select class="select select--sm" name="role">
+        {% for role in page.roles %}
+        <option value="{{ role.value }}">{{ role_label(role) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button button--primary button--sm" type="submit">{{ gettext("web.collections.add_member") }}</button>
+  </form>
+</section>
+
+<section class="cms-panel" id="compilation">
+  <h2>{{ gettext("web.collections.manifest") }}</h2>
+  {% if page.manifest %}
+  <p class="cms-meta">{{ gettext("web.collections.manifest_digest") % {"digest": page.manifest.manifest.digest} }}</p>
+  <p class="cms-meta">{{ gettext("web.collections.manifest_compilation") % {"id": page.manifest.manifest.compilation_id} }}</p>
+  <ol class="cms-manifest-list">
+    {% for entry in page.manifest.entries %}
+    <li class="cms-manifest-entry">
+      <span class="cms-manifest-position">{{ entry.position + 1 }}</span>
+      <span>{{ entry.document_title }}</span>
+      <span class="cms-badge">{{ role_label(entry.role) }}</span>
+      {% if entry.version_no is not none %}
+      <span class="cms-meta">{{ gettext("web.document.version") % {"number": format_number(entry.version_no)} }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p><a class="cms-action" href="{{ links.url('/collections/' ~ page.collection.id ~ '/compilation') }}">{{ gettext("web.collections.open_manifest") }}</a></p>
+  {% else %}
+  <p class="cms-error" role="alert">{{ gettext("web.collections.manifest_refused") }}</p>
+  <ul class="cms-error-list">
+    {% for title in page.refusal %}
+    <li>{{ gettext("web.collections.manifest_unpinned") % {"document": title} }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

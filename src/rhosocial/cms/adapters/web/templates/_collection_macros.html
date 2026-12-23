@@ -1,0 +1,25 @@
+{# src/rhosocial/cms/adapters/web/templates/_collection_macros.html #}
+{% macro scope_label(scope) -%}
+{%- if scope.value == 'local' -%}{{ gettext("web.collections.scope_local") }}
+{%- elif scope.value == 'document' -%}{{ gettext("web.collections.scope_document") }}
+{%- else -%}{{ gettext("web.collections.scope_collection") }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro role_label(role) -%}
+{%- if role.value == 'cover' -%}{{ gettext("web.collections.role_cover") }}
+{%- elif role.value == 'front_matter' -%}{{ gettext("web.collections.role_front_matter") }}
+{%- elif role.value == 'chapter' -%}{{ gettext("web.collections.role_chapter") }}
+{%- elif role.value == 'appendix' -%}{{ gettext("web.collections.role_appendix") }}
+{%- elif role.value == 'references' -%}{{ gettext("web.collections.role_references") }}
+{%- elif role.value == 'back_matter' -%}{{ gettext("web.collections.role_back_matter") }}
+{%- else -%}{{ gettext("web.collections.role_custom") }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro media_label(mode) -%}
+{%- if mode.value == 'inline' -%}{{ gettext("web.collections.media_inline") }}
+{%- elif mode.value == 'linked' -%}{{ gettext("web.collections.media_linked") }}
+{%- else -%}{{ gettext("web.collections.media_omit") }}
+{%- endif -%}
+{%- endmacro %}

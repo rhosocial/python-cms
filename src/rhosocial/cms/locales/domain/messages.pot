@@ -1,0 +1,148 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr ""
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr ""
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr ""
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr ""
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr ""
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr ""
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr ""
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr ""
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr ""
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr ""
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr ""
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr ""
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr ""
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr ""
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr ""
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr ""
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr ""
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr ""
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr ""
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr ""
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr ""
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr ""
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr ""
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr ""
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr ""
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr ""
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr ""
+
+#. English: The tag was not found.
+msgid "domain.tag.not_found"
+msgstr ""
+
+#. English: Another tag already uses that name.
+msgid "domain.tag.name_conflict"
+msgstr ""
+
+#. English: The tag cannot make that change.
+msgid "domain.tag.state"
+msgstr ""
+
+#. English: A document holds more tags than the limit.
+msgid "domain.tag.limit"
+msgstr ""
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr ""
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr ""

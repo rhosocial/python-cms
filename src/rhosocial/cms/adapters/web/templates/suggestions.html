@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{# src/rhosocial/cms/adapters/web/templates/suggestions.html #}
+{% block content %}
+<h1>{{ gettext("web.suggestions.title") % {"title": page.document.title} }}</h1>
+<p class="cms-meta">
+  {{ gettext("web.editor.head_version") % {"number": page.head_version_no if page.head_version_no is not none else "0"} }} ·
+  {{ gettext("web.editor.document_revision") % {"revision": page.document.revision} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("web.editor.back") }}</a>
+</p>
+{% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+
+{% if suggestion_items %}
+<ol class="cms-suggestion-list">
+  {% for view in suggestion_items %}
+  {% set row = view.item %}
+  <li class="cms-suggestion">
+    <p class="cms-suggestion-head">
+      <strong>{{ row.suggestion.created_by }}</strong> · {{ format_datetime(row.suggestion.created_at) }} ·
+      <span class="cms-badge">{{ gettext("web.suggestions.based_on") % {"number": row.base_version_no} }}</span>
+      {% if row.stale %}<span class="cms-badge cms-badge-warn">{{ gettext("web.suggestions.stale") }}</span>{% endif %}
+    </p>
+    {% if row.suggestion.note %}<p>{{ row.suggestion.note }}</p>{% endif %}
+    <ol class="cms-diff">
+      {% for item in view.changes %}
+      {% set change = item.change %}
+      <li class="cms-diff-row cms-diff-{{ change.kind }}">
+        <p class="cms-diff-head">
+          {% if change.kind == 'added' %}<span class="cms-badge cms-badge-added">{{ gettext("web.diff.added") }}</span>
+          {% elif change.kind == 'removed' %}<span class="cms-badge cms-badge-removed">{{ gettext("web.diff.removed") }}</span>
+          {% else %}<span class="cms-badge cms-badge-changed">{{ gettext("web.diff.changed") }}</span>{% endif %}
+          <code class="cms-block-id">{{ change.block_id }}</code> · {{ change.block_type }}
+        </p>
+        {% if item.before_html %}
+        <div class="cms-diff-before" aria-label="{{ gettext("web.diff.before") }}">
+          <p class="cms-meta">{{ gettext("web.diff.before") }}</p>
+          {{ item.before_html }}
+        </div>
+        {% endif %}
+        {% if item.after_html %}
+        <div class="cms-diff-after" aria-label="{{ gettext("web.diff.after") }}">
+          <p class="cms-meta">{{ gettext("web.diff.after") }}</p>
+          {{ item.after_html }}
+        </div>
+        {% endif %}
+      </li>
+      {% else %}
+      <li class="cms-meta">{{ gettext("web.diff.same") }}</li>
+      {% endfor %}
+    </ol>
+    <div class="cms-actions">
+      <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions/' ~ row.suggestion.id ~ '/accept') }}">
+        {{ csrf_field(csrf_token) }}
+        <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
+        <button type="submit"{% if row.stale %} disabled{% endif %}>{{ gettext("web.suggestions.accept") }}</button>
+      </form>
+      <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions/' ~ row.suggestion.id ~ '/reject') }}">
+        {{ csrf_field(csrf_token) }}
+        <button type="submit" class="cms-danger">{{ gettext("web.suggestions.reject") }}</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p>{{ gettext("web.suggestions.empty") }}</p>
+{% endif %}
+{% endblock %}

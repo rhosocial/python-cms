@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/documents.html #}
+{% block content %}
+<h1>{{ gettext("web.nav.documents") }}</h1>
+{% if tag_filter %}
+<p class="cms-meta cms-tag-filter">
+  <span>{{ gettext("web.documents.filtered_by_tag") % {"name": tag_filter.name} }}</span>
+  <a class="cms-chip" href="{{ links.url('/documents') }}">{{ gettext("web.tags.filter_clear") }}</a>
+</p>
+{% elif filter_name %}
+<p class="cms-meta cms-tag-filter">
+  <span>{{ gettext("web.documents.filtered_by_tag") % {"name": filter_name} }}</span>
+  <a class="cms-chip" href="{{ links.url('/documents') }}">{{ gettext("web.tags.filter_clear") }}</a>
+</p>
+{% endif %}
+<p class="cms-meta">{{ ngettext("web.documents.count", "web.documents.count.plural", page.items|length) % {"count": format_number(page.items|length)} }}</p>
+{% if page.items %}
+<ul class="cms-doc-list">
+  {% for item in page.items %}
+  <li class="cms-doc-list-item">
+    <a class="cms-doc-title" href="{{ links.url('/documents/' ~ item.id) }}">{{ item.title }}</a>
+    <span class="cms-meta">{{ item.language }} · {{ item.status }} · {{ item.visibility.audience.value }}</span>
+    {% if item.tags %}<span class="cms-tag-strip">{% for tag in item.tags %}<a class="cms-chip" href="{{ links.url('/documents', query={'tag': tag}) }}">{{ tag }}</a>{% endfor %}</span>{% endif %}
+    <a class="cms-action" href="{{ links.url('/edit/' ~ item.id) }}" aria-label="{{ gettext("web.editor.title") % {"title": item.title} }}">{{ gettext("web.common.edit") }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="cms-empty">{{ gettext("web.documents.empty") }}</p>
+{% endif %}
+{% if page.truncated %}
+<p class="cms-meta">{{ gettext("web.documents.more") }}</p>
+{% endif %}
+{% endblock %}

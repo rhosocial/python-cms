@@ -164,6 +164,24 @@ class VersionHistory(BaseModel):
                 return version
         raise VersionNotFoundError(document_id=self.document_id, version_id=version_id)
 
+    def by_number(self, version_no: int) -> DocumentVersion:
+        """Return the version carrying ``version_no`` or raise."""
+        for version in self.versions:
+            if version.version_no == version_no:
+                return version
+        raise VersionNotFoundError(document_id=self.document_id, version_id=version_no)
+
+    def find(self, reference: str) -> DocumentVersion:
+        """Resolve a permalink reference: a version number or a version id."""
+        text = (reference or "").strip()
+        if text.isdigit():
+            return self.by_number(int(text))
+        try:
+            version_id = UUID(text)
+        except ValueError:
+            raise VersionNotFoundError(document_id=self.document_id, version_id=text) from None
+        return self.get(version_id)
+
     def append(self, version: DocumentVersion) -> VersionHistory:
         """Return a new history with ``version`` appended at the end."""
         if version.document_id != self.document_id:

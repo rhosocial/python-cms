@@ -1,5 +1,5 @@
 # src/rhosocial/cms/repositories/documents.py
-"""The document read port and its ActiveRecord implementation.
+"""The document read port and the row mapper of every content table.
 
 The port speaks domain objects only: callers never see a row model, and the
 mapping between the two lives in :class:`DocumentRowMapper` in one place. The
@@ -11,6 +11,8 @@ with the CLI fourth surface.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from typing import cast
 from uuid import UUID
 
@@ -18,18 +20,49 @@ from pydantic import BaseModel, ConfigDict
 
 from ..domain import (
     BlockList,
+    Collection,
+    CollectionMember,
+    CollectionRole,
+    CollectionSchema,
     Document,
+    DocumentEditor,
     DocumentStatus,
     DocumentVersion,
+    Draft,
     Locale,
+    Publication,
+    SaveResult,
     Suggestion,
+    SuggestionAcceptance,
     SuggestionAction,
     SuggestionOrigin,
     SuggestionStatus,
+    Tag,
+    TagAssignment,
+    VersionHistory,
     VersionSource,
+    Visibility,
 )
-from ..errors import VersionNotFoundError
-from ..models import DocumentModel, DocumentVersionModel, SuggestionModel
+from ..domain.rendering import MediaMode, NumberingScope
+from ..errors import (
+    DocumentNotFoundError,
+    RevisionConflictError,
+    SuggestionNotFoundError,
+    SuggestionStateError,
+    VersionNotFoundError,
+)
+from ..models import (
+    CollectionMemberModel,
+    CollectionModel,
+    DocumentModel,
+    DocumentTagModel,
+    DocumentVersionModel,
+    DraftModel,
+    PublicationModel,
+    SuggestionModel,
+    TagModel,
+)
+from ..storage import ConnectionSource
 
 
 class DocumentDetail(BaseModel):
@@ -50,8 +83,16 @@ class DocumentRowMapper:
     """
 
     @staticmethod
-    def to_document(row: DocumentModel) -> Document:
-        """Project a ``cms.documents`` row into the domain document."""
+    def to_document(row: DocumentModel, tags: tuple[str, ...] | None = None) -> Document:
+        """Project a ``cms.documents`` row into the domain document.
+
+        ``tags`` is the hydrated vocabulary read of the mapping. ``None`` means
+        no mapping row exists for this document at all -- a row written before
+        the mapping shipped -- and the legacy ``documents.tags`` JSONB column is
+        read instead. A document whose mapping is present but empty has an
+        empty tag list; the mirror is never consulted in that case, so drift
+        between the two cannot leak into a read.
+        """
         return Document(
             id=row.id,
             slug=row.slug,
@@ -60,7 +101,11 @@ class DocumentRowMapper:
             title=row.title,
             summary=row.summary,
             status=DocumentStatus(row.status),
-            tags=tuple(row.tags),
+            tags=tuple(row.tags) if tags is None else tags,
+            collection_id=row.collection_id,
+            metadata=dict(row.metadata),
+            metadata_schema_version=row.metadata_schema_version,
+            visibility=Visibility.model_validate(row.visibility),
             head_version_id=row.head_version_id,
             revision=row.revision,
             created_by=row.created_by,
@@ -83,6 +128,10 @@ class DocumentRowMapper:
                 "summary": document.summary,
                 "status": document.status.value,
                 "tags": list(document.tags),
+                "collection_id": document.collection_id,
+                "metadata": document.metadata,
+                "metadata_schema_version": document.metadata_schema_version,
+                "visibility": document.visibility.model_dump(mode="json"),
                 "head_version_id": document.head_version_id,
                 "revision": document.revision,
                 "created_by": document.created_by,
@@ -177,6 +226,196 @@ class DocumentRowMapper:
             }
         )
 
+    @staticmethod
+    def to_collection(row: CollectionModel) -> Collection:
+        """Project a ``cms.collections`` row into the domain collection."""
+        return Collection(
+            id=row.id,
+            parent_id=row.parent_id,
+            slug=row.slug,
+            name=row.name,
+            description=row.description,
+            metadata_schema=CollectionSchema(
+                definition=dict(row.metadata_schema),
+                version=row.schema_version,
+            ),
+            visibility=Visibility.model_validate(row.visibility),
+            numbering_scope=NumberingScope(row.numbering_scope),
+            toc_depth=row.toc_depth,
+            default_media_mode=MediaMode(row.default_media_mode),
+            created_by=row.created_by,
+            updated_by=row.updated_by,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+            deleted_at=row.deleted_at,
+        )
+
+    @staticmethod
+    def from_collection(collection: Collection) -> CollectionModel:
+        """Build the row a write of ``collection`` persists."""
+        return CollectionModel.model_validate(
+            {
+                "id": collection.id,
+                "parent_id": collection.parent_id,
+                "slug": collection.slug,
+                "name": collection.name,
+                "description": collection.description,
+                "metadata_schema": collection.metadata_schema.definition,
+                "schema_version": collection.metadata_schema.version,
+                "visibility": collection.visibility.model_dump(mode="json"),
+                "numbering_scope": collection.numbering_scope.value,
+                "toc_depth": collection.toc_depth,
+                "default_media_mode": collection.default_media_mode.value,
+                "created_by": collection.created_by,
+                "updated_by": collection.updated_by,
+                "created_at": collection.created_at,
+                "updated_at": collection.updated_at,
+                "deleted_at": collection.deleted_at,
+            }
+        )
+
+    @staticmethod
+    def to_collection_member(row: CollectionMemberModel) -> CollectionMember:
+        """Project a ``cms.collection_members`` row into the domain member."""
+        return CollectionMember(
+            collection_id=row.collection_id,
+            document_id=row.document_id,
+            position=row.position,
+            role=CollectionRole(row.role),
+            pinned_version_id=row.pinned_version_id,
+            excluded=row.excluded,
+        )
+
+    @staticmethod
+    def from_collection_member(member: CollectionMember) -> CollectionMemberModel:
+        """Build the row a write of ``member`` persists."""
+        return CollectionMemberModel.model_validate(
+            {
+                "collection_id": member.collection_id,
+                "document_id": member.document_id,
+                "position": member.position,
+                "role": member.role.value,
+                "pinned_version_id": member.pinned_version_id,
+                "excluded": member.excluded,
+            }
+        )
+
+    @staticmethod
+    def to_tag(row: TagModel) -> Tag:
+        """Project a ``cms.tags`` row into the domain tag."""
+        return Tag(
+            id=row.id,
+            name=row.name,
+            normalized_name=row.normalized_name,
+            merged_into_id=row.merged_into_id,
+            created_by=row.created_by,
+            created_at=row.created_at,
+            updated_by=row.updated_by,
+            updated_at=row.updated_at,
+        )
+
+    @staticmethod
+    def from_tag(tag: Tag) -> TagModel:
+        """Build the row a write of ``tag`` persists."""
+        return TagModel.model_validate(
+            {
+                "id": tag.id,
+                "name": tag.name,
+                "normalized_name": tag.normalized_name,
+                "merged_into_id": tag.merged_into_id,
+                "created_by": tag.created_by,
+                "created_at": tag.created_at,
+                "updated_by": tag.updated_by,
+                "updated_at": tag.updated_at,
+            }
+        )
+
+    @staticmethod
+    def to_tag_assignment(row: DocumentTagModel) -> TagAssignment:
+        """Project a ``cms.document_tags`` row into the domain membership."""
+        return TagAssignment(
+            document_id=row.document_id,
+            tag_id=row.tag_id,
+            assigned_by=row.assigned_by,
+            assigned_at=row.assigned_at,
+        )
+
+    @staticmethod
+    def from_tag_assignment(assignment: TagAssignment) -> DocumentTagModel:
+        """Build the membership row a write persists."""
+        return DocumentTagModel.model_validate(
+            {
+                "document_id": assignment.document_id,
+                "tag_id": assignment.tag_id,
+                "assigned_by": assignment.assigned_by,
+                "assigned_at": assignment.assigned_at,
+            }
+        )
+
+    @staticmethod
+    def to_draft(row: DraftModel) -> Draft:
+        """Project a ``cms.drafts`` row into the domain autosave."""
+        return Draft(
+            document_id=row.document_id,
+            base_version_id=row.base_version_id,
+            title=row.title,
+            summary=row.summary,
+            blocks=BlockList.model_validate(row.blocks),
+            block_schema_version=row.block_schema_version,
+            revision=row.revision,
+            updated_by=row.updated_by,
+            updated_at=row.updated_at,
+        )
+
+    @staticmethod
+    def from_draft(draft: Draft) -> DraftModel:
+        """Build the row an autosave upserts."""
+        return DraftModel.model_validate(
+            {
+                "document_id": draft.document_id,
+                "base_version_id": draft.base_version_id,
+                "title": draft.title,
+                "summary": draft.summary,
+                "blocks": draft.blocks.model_dump(mode="json"),
+                "block_schema_version": draft.block_schema_version,
+                "revision": draft.revision,
+                "updated_by": draft.updated_by,
+                "updated_at": draft.updated_at,
+            }
+        )
+
+    @staticmethod
+    def to_publication(row: PublicationModel) -> Publication:
+        """Project a ``cms.publications`` row into the domain pointer."""
+        return Publication(
+            id=row.id,
+            document_id=row.document_id,
+            version_id=row.version_id,
+            channel=row.channel,
+            published_at=row.published_at,
+            published_by=row.published_by,
+            active=row.active,
+            deactivated_at=row.deactivated_at,
+            deactivated_by=row.deactivated_by,
+        )
+
+    @staticmethod
+    def from_publication(publication: Publication) -> PublicationModel:
+        """Build the row a publish or deactivation persists."""
+        return PublicationModel.model_validate(
+            {
+                "id": publication.id,
+                "document_id": publication.document_id,
+                "version_id": publication.version_id,
+                "channel": publication.channel,
+                "published_at": publication.published_at,
+                "published_by": publication.published_by,
+                "active": publication.active,
+                "deactivated_at": publication.deactivated_at,
+                "deactivated_by": publication.deactivated_by,
+            }
+        )
+
 
 class DocumentRepository(ABC):
     """The document aggregate's persistence port.
@@ -189,26 +428,274 @@ class DocumentRepository(ABC):
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         """Return the document and its head version, or ``None``."""
 
+    @abstractmethod
+    async def editor(self, document_id: UUID) -> DocumentEditor | None:
+        """Return the document with its whole version history, or ``None``."""
+
+    @abstractmethod
+    async def create(
+        self,
+        document: Document,
+        version: DocumentVersion,
+        *,
+        tags: Sequence[Tag] = (),
+    ) -> DocumentDetail:
+        """Persist a new document, its first version and its tag memberships."""
+
+    @abstractmethod
+    async def commit(self, result: SaveResult) -> DocumentDetail:
+        """Persist one head change: update the document, append the version."""
+
+    @abstractmethod
+    async def update_document(self, document: Document) -> Document:
+        """Persist metadata-only changes that move neither head nor revision."""
+
+    @abstractmethod
+    async def accept_suggestion(self, acceptance: SuggestionAcceptance) -> DocumentDetail:
+        """Persist one acceptance atomically: head, version and suggestion."""
+
+    @abstractmethod
+    async def list_documents(
+        self,
+        *,
+        collection_id: UUID | None = None,
+        limit: int = 50,
+    ) -> tuple[Document, ...]:
+        """Return live documents, newest first, at most ``limit`` of them."""
+
 
 class ActiveRecordDocumentRepository(DocumentRepository):
-    """Reads document aggregates through the ``cms.*`` ActiveRecord models."""
+    """Reads and writes document aggregates through the ``cms.*`` models.
+
+    ``connections`` is the container's pool. When it is given every statement
+    runs inside one borrowed connection, so the pool -- not the model class --
+    owns the connection lifetime; without it (unit tests, DDL scripts) the
+    class-level backend is used directly.
+    """
+
+    def __init__(self, connections: ConnectionSource | None = None) -> None:
+        self._connections = connections
+
+    @asynccontextmanager
+    async def _scope(self) -> AsyncIterator[None]:
+        """Borrow a connection for one SQL section, if a pool is configured."""
+        if self._connections is None:
+            yield
+            return
+        async with self._connections.connection():
+            yield
+
+    @asynccontextmanager
+    async def _write_scope(self) -> AsyncIterator[None]:
+        """A transactional connection for a multi-row write."""
+        if self._connections is None:
+            async with DocumentModel.backend().transaction():
+                yield
+            return
+        async with self._connections.connection() as backend:
+            async with backend.transaction():
+                yield
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
-        # ``find_one`` is declared to return the framework base record; the
-        # cast restores what the class actually is.
-        row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
-        if row is None or row.deleted_at is not None:
-            return None
-        head: DocumentVersion | None = None
-        if row.head_version_id is not None:
-            version_row = cast(
-                DocumentVersionModel | None,
-                await DocumentVersionModel.find_one(row.head_version_id),
+        async with self._scope():
+            # ``find_one`` is declared to return the framework base record; the
+            # cast restores what the class actually is.
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
+            if row is None or row.deleted_at is not None:
+                return None
+            hydrated = await self._tag_names_for(document_id)
+            head: DocumentVersion | None = None
+            if row.head_version_id is not None:
+                version_row = cast(
+                    DocumentVersionModel | None,
+                    await DocumentVersionModel.find_one(row.head_version_id),
+                )
+                if version_row is None:
+                    raise VersionNotFoundError(document_id, row.head_version_id)
+                head = DocumentRowMapper.to_version(version_row)
+            return DocumentDetail(
+                document=DocumentRowMapper.to_document(row, hydrated),
+                head=head,
             )
-            if version_row is None:
-                raise VersionNotFoundError(document_id, row.head_version_id)
-            head = DocumentRowMapper.to_version(version_row)
-        return DocumentDetail(
-            document=DocumentRowMapper.to_document(row),
-            head=head,
+
+    async def editor(self, document_id: UUID) -> DocumentEditor | None:
+        async with self._scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document_id))
+            if row is None or row.deleted_at is not None:
+                return None
+            hydrated = await self._tag_names_for(document_id)
+            version_rows = cast(
+                list[DocumentVersionModel],
+                await DocumentVersionModel.find_all({"document_id": document_id}),
+            )
+        document = DocumentRowMapper.to_document(row, hydrated)
+        history = VersionHistory(
+            document_id=document_id,
+            versions=tuple(
+                sorted(
+                    (DocumentRowMapper.to_version(item) for item in version_rows),
+                    key=lambda version: version.version_no,
+                )
+            ),
         )
+        return DocumentEditor(document=document, history=history)
+
+    async def create(
+        self,
+        document: Document,
+        version: DocumentVersion,
+        *,
+        tags: Sequence[Tag] = (),
+    ) -> DocumentDetail:
+        """Persist the document, its first version and the memberships together.
+
+        The JSONB ``documents.tags`` mirror is written by the document row and
+        the memberships are inserted in the same transaction, so the two cannot
+        disagree at the moment the create commits.
+        """
+        async with self._write_scope():
+            await DocumentRowMapper.from_document(document).save()
+            await DocumentRowMapper.from_version(version).save()
+            for tag in tags:
+                await DocumentRowMapper.from_tag_assignment(
+                    TagAssignment(
+                        document_id=document.id,
+                        tag_id=tag.id,
+                        assigned_by=document.created_by,
+                        assigned_at=document.created_at,
+                    )
+                ).save()
+        return DocumentDetail(document=document, head=version)
+
+    async def _tag_names_for(self, document_id: UUID) -> tuple[str, ...] | None:
+        """Hydrate one document's display names; see :class:`TagHydration`."""
+        from .tags import TagHydration
+
+        return await TagHydration.names(document_id)
+
+    @staticmethod
+    def _apply_head_change(row: DocumentModel, document: Document) -> None:
+        """Copy the mutable side of a head change onto its row."""
+        updated = DocumentRowMapper.from_document(document)
+        row.head_version_id = updated.head_version_id
+        row.revision = updated.revision
+        row.title = updated.title
+        row.summary = updated.summary
+        row.status = updated.status
+        row.tags = updated.tags
+        row.metadata = updated.metadata
+        row.metadata_schema_version = updated.metadata_schema_version
+        row.visibility = updated.visibility
+        row.updated_by = updated.updated_by
+        row.updated_at = updated.updated_at
+
+    async def commit(self, result: SaveResult) -> DocumentDetail:
+        """Update the head row and insert the version in one transaction.
+
+        The version row is only ever inserted: a committed head change never
+        rewrites an existing snapshot (project rule 2). The document row is the
+        one mutable side of the pair, and it is updated from the domain value
+        the editor already validated.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(result.document.id))
+            if row is None:
+                raise DocumentNotFoundError(result.document.id)
+            if row.revision != result.document.revision - 1:
+                # Another commit advanced the head between the editor's read
+                # and this write; the caller's lock token is stale.
+                raise RevisionConflictError(
+                    document_id=result.document.id,
+                    expected=result.document.revision - 1,
+                    actual=row.revision,
+                )
+            self._apply_head_change(row, result.document)
+            await row.save()
+            await DocumentRowMapper.from_version(result.version).save()
+        return DocumentDetail(document=result.document, head=result.version)
+
+    async def update_document(self, document: Document) -> Document:
+        """Persist metadata-only changes: no version, no head, no revision.
+
+        Visibility is metadata, not content: changing who may see a document
+        must not create a version (the audience is not a permission and not a
+        snapshot). The row's own updated fields are the only ones written.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(document.id))
+            if row is None:
+                raise DocumentNotFoundError(document.id)
+            updated = DocumentRowMapper.from_document(document)
+            row.visibility = updated.visibility
+            row.updated_by = updated.updated_by
+            row.updated_at = updated.updated_at
+            await row.save()
+        return document
+
+    async def accept_suggestion(self, acceptance: SuggestionAcceptance) -> DocumentDetail:
+        """Write the whole acceptance in one transaction.
+
+        Three rows change together: the document head and revision, the new
+        immutable version, and the suggestion's decision fields. The document
+        revision is re-checked against the row, so a concurrent head change is
+        a conflict rather than a lost update, and no half-accepted suggestion
+        can be observed.
+        """
+        async with self._write_scope():
+            row = cast(DocumentModel | None, await DocumentModel.find_one(acceptance.document.id))
+            if row is None:
+                raise DocumentNotFoundError(acceptance.document.id)
+            if row.revision != acceptance.document.revision - 1:
+                raise RevisionConflictError(
+                    document_id=acceptance.document.id,
+                    expected=acceptance.document.revision - 1,
+                    actual=row.revision,
+                )
+            suggestion_row = cast(
+                SuggestionModel | None,
+                await SuggestionModel.find_one(acceptance.suggestion.id),
+            )
+            if suggestion_row is None:
+                raise SuggestionNotFoundError(acceptance.suggestion.id)
+            if suggestion_row.status != SuggestionStatus.OPEN.value:
+                raise SuggestionStateError(
+                    acceptance.suggestion.id,
+                    suggestion_row.status,
+                    "accept",
+                )
+            self._apply_head_change(row, acceptance.document)
+            await row.save()
+            await DocumentRowMapper.from_version(acceptance.version).save()
+            suggestion_row.status = acceptance.suggestion.status.value
+            suggestion_row.decided_by = acceptance.suggestion.decided_by
+            suggestion_row.decided_at = acceptance.suggestion.decided_at
+            suggestion_row.applied_version_id = acceptance.suggestion.applied_version_id
+            await suggestion_row.save()
+        return DocumentDetail(document=acceptance.document, head=acceptance.version)
+
+    async def list_documents(
+        self,
+        *,
+        collection_id: UUID | None = None,
+        limit: int = 50,
+    ) -> tuple[Document, ...]:
+        filters = {"collection_id": collection_id} if collection_id is not None else None
+        async with self._scope():
+            rows = cast(list[DocumentModel], await DocumentModel.find_all(filters))
+            hydrated = await self._tag_names_for_many([row.id for row in rows])
+        documents = [
+            DocumentRowMapper.to_document(row, hydrated.get(row.id))
+            for row in rows
+            if row.deleted_at is None
+        ]
+        documents.sort(key=lambda item: item.updated_at, reverse=True)
+        return tuple(documents[:limit])
+
+    async def _tag_names_for_many(
+        self,
+        document_ids: Sequence[UUID],
+    ) -> dict[UUID, tuple[str, ...] | None]:
+        """Batch hydration of tag names; see :class:`TagHydration`."""
+        from .tags import TagHydration
+
+        return await TagHydration.names_many(document_ids)

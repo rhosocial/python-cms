@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/tags.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ gettext("web.tags.index_title") }}</h1>
+{% if tags.items %}
+<ul class="cms-tag-list" data-tag-index>
+  {% for tag in tags.items %}
+  <li class="cms-tag-list-item">
+    <a class="cms-chip cms-tag-chip" href="{{ links.url('/tags/' ~ tag.id) }}" data-tag-id="{{ tag.id }}">{{ tag.name }}</a>
+    <span class="cms-meta">{{ ngettext("web.tags.count", "web.tags.count.plural", tag.count) % {"count": format_number(tag.count)} }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="cms-empty">{{ gettext("web.tags.empty") }}</p>
+{% endif %}
+{% if tags.truncated %}
+<p class="cms-meta">{{ gettext("web.documents.more") }}</p>
+{% endif %}
+{% endblock %}

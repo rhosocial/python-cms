@@ -18,15 +18,39 @@ from rhosocial.agentplane.views import render_view
 from support import Blocks, Documents, Identifiers, Suggestions, Times, Versions
 
 from rhosocial.cms.controllers import DocumentsController
-from rhosocial.cms.domain import Suggestion
+from rhosocial.cms.domain import BlockList, Suggestion
 from rhosocial.cms.errors import DocumentNotFoundError
 from rhosocial.cms.inputs import DocumentGetInput
 from rhosocial.cms.repositories import (
     DocumentDetail,
     DocumentRowMapper,
+    InMemoryCollectionRepository,
     InMemoryDocumentRepository,
+    InMemorySearchRepository,
+    InMemoryTagRepository,
 )
+from rhosocial.cms.services import Clock, DocumentService, SearchService, TagService
+from rhosocial.cms.site import SiteConfig
 from rhosocial.cms.views import DocumentDetailView
+
+
+def build_controller(repository: InMemoryDocumentRepository | None = None) -> DocumentsController:
+    """The document controller over an in-memory port."""
+    documents = repository or InMemoryDocumentRepository()
+    clock = Clock()
+    tags = InMemoryTagRepository()
+    tag_service = TagService(tags, documents, clock)
+    return DocumentsController(
+        DocumentService(
+            documents,
+            InMemoryCollectionRepository(),
+            clock,
+            tag_service,
+        ),
+        SiteConfig(base_url="http://testserver", title="Test CMS"),
+        tag_service,
+        SearchService(InMemorySearchRepository(), clock),
+    )
 
 
 class Fixtures:
@@ -66,14 +90,28 @@ class Fixtures:
 class TestDocumentGetSpec:
     """What the ActionSpec declares is the contract every surface generates."""
 
-    def test_one_action_is_declared(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
-        assert len(controller.actions) == 1
+    def test_the_document_group_declares_its_slice(self) -> None:
+        controller = build_controller()
+        assert {spec.id for spec in controller.actions} == {
+            "document.get",
+            "document.narration",
+            "document.create",
+            "document.list",
+            "document.version",
+            "document.versions",
+            "document.diff",
+            "document.restore",
+            "document.share",
+            "document.tags",
+            "document.section",
+            "document.create_draft",
+            "search.query",
+            "search.suggest",
+        }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
-        spec = controller.actions[0]
-        assert spec.id == "document.get"
+        controller = build_controller()
+        spec = next(spec for spec in controller.actions if spec.id == "document.get")
         assert spec.track == "async"
         assert spec.effect == "read"
         assert spec.scopes == frozenset({"cms.documents:read"})
@@ -99,7 +137,7 @@ class TestDocumentGetAction:
 
     async def test_returns_the_document_and_its_head_version(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context(DocumentGetInput(document_id=Identifiers.DOCUMENT)),
@@ -116,7 +154,7 @@ class TestDocumentGetAction:
 
     async def test_the_envelope_renders_as_plain_data(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context(DocumentGetInput(document_id=Identifiers.DOCUMENT)),
@@ -129,7 +167,7 @@ class TestDocumentGetAction:
 
     async def test_accepts_a_raw_mapping_as_input(self) -> None:
         repository = InMemoryDocumentRepository([Fixtures.detail()])
-        controller = DocumentsController(repository)
+        controller = build_controller(repository)
         view = await controller.run(
             "document.get",
             Fixtures.context({"document_id": str(Identifiers.DOCUMENT)}),
@@ -139,7 +177,7 @@ class TestDocumentGetAction:
         assert view.document.id == Identifiers.DOCUMENT
 
     async def test_unknown_document_is_a_domain_error(self) -> None:
-        controller = DocumentsController(InMemoryDocumentRepository())
+        controller = build_controller()
         missing = UUID("018f4a1e-0000-7000-8000-00000000ffff")
         with pytest.raises(DocumentNotFoundError) as caught:
             await controller.run(
@@ -178,20 +216,33 @@ class TestRowMapping:
             updated_at=Times.EDIT,
         )
         row = DocumentRowMapper.from_document(document)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "documents"
         assert DocumentRowMapper.to_document(row) == document
 
     def test_version_round_trip(self) -> None:
         version = Versions.first(document=Documents.draft())
         row = DocumentRowMapper.from_version(version)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "document_versions"
+        assert row.block_schema_version == 2
         assert DocumentRowMapper.to_version(row) == version
+        assert DocumentRowMapper.to_version(row).block_schema_version == 2
+
+    def test_a_legacy_version_row_still_reads_as_schema_one(self) -> None:
+        version = Versions.first(document=Documents.draft())
+        row = DocumentRowMapper.from_version(version)
+        row.block_schema_version = 1
+        row.blocks = [{"id": "b1", "type": "paragraph", "text": "Old."}]
+        restored = DocumentRowMapper.to_version(row)
+        assert restored.block_schema_version == 1
+        assert restored.blocks == BlockList.model_validate(
+            [{"id": "b1", "type": "paragraph", "text": "Old."}]
+        )
 
     def test_suggestion_round_trip(self) -> None:
         suggestion = Fixtures.suggestion()
         row = DocumentRowMapper.from_suggestion(suggestion)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "suggestions"
         assert DocumentRowMapper.to_suggestion(row) == suggestion

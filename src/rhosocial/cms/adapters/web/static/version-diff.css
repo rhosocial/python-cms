@@ -1,0 +1,1013 @@
+/* src/rhosocial/cms/adapters/web/static/version-diff.css
+   Version selection on the timeline and the diff reading surface.
+   Density rules: one hairline between entries, no filled cards, no nested
+   borders and no stacked padding; the diff index is a compact sticky strip.
+   Logical properties only: the same rules serve the Arabic RTL page. */
+
+/* --- timeline selection -------------------------------------------------- */
+
+.cms-timeline {
+  gap: 0;
+}
+
+.cms-version-card {
+  display: grid;
+  gap: var(--space-1);
+  scroll-margin-block-start: var(--space-4);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  background: none;
+  border: 0;
+  border-block-end: var(--border-width) solid var(--border);
+  border-inline-start: 2px solid transparent;
+  border-radius: 0;
+}
+
+.cms-version-card.is-from {
+  border-inline-start-color: var(--ok);
+}
+
+.cms-version-card.is-to {
+  border-inline-start-color: var(--accent, var(--border));
+}
+
+.cms-version-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.cms-version-card-id,
+.cms-version-card-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cms-version-card-text {
+  margin: 0;
+}
+
+.cms-version-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: 0.8rem;
+}
+
+.cms-version-pick__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+}
+
+.cms-version-pick__option:has(input:checked) {
+  color: var(--accent, var(--text));
+  font-weight: 600;
+}
+
+.cms-version-restore {
+  font-size: 0.8rem;
+}
+
+.cms-version-restore .cms-field > span {
+  font-size: 0.75rem;
+}
+
+/* The compare form closes the timeline as one hairline, not a card. */
+.cms-version-compare {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--border);
+}
+
+/* --- diff toolbar -------------------------------------------------------- */
+
+.cms-diff-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: 0;
+  border: 0;
+  border-block-end: var(--border-width) solid var(--border);
+  background: none;
+}
+
+/* An author display rule would otherwise beat the UA [hidden] rule. */
+.cms-diff-toolbar[hidden] {
+  display: none;
+}
+
+.cms-diff-views,
+.cms-diff-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cms-diff-view[aria-pressed="true"] {
+  border-color: var(--accent, var(--border));
+  font-weight: 600;
+}
+
+.cms-diff-counter {
+  min-inline-size: 5ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cms-diff-swap {
+  margin-inline-start: auto;
+}
+
+/* --- change index: secondary, compact, sticky ---------------------------- */
+
+.cms-diff-index {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin-block-end: var(--space-1);
+  padding-block: var(--space-1);
+  background: var(--bg);
+  border-block-end: var(--border-width) solid var(--border);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.cms-diff-index-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.cms-diff-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding-block: 0;
+  padding-inline: var(--space-1);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  border-inline-end: var(--border-width) solid var(--border);
+}
+
+.cms-diff-index-list > li:last-child .cms-diff-chip {
+  border-inline-end: 0;
+}
+
+.cms-diff-chip:hover,
+.cms-diff-chip:focus-visible {
+  text-decoration: underline;
+}
+
+.cms-diff-chip.is-current {
+  font-weight: 600;
+}
+
+.cms-diff-chip-number {
+  min-inline-size: 2ch;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cms-diff-chip-type {
+  color: var(--muted);
+}
+
+/* The strip is navigation, not a status surface: numbers and block types stay
+   neutral. Colouring a number by kind would repeat the row hierarchy as a
+   second, competing label and make the strip read as a legend. The rows alone
+   carry the change semantics through their rules and content. */
+
+/* --- change rows --------------------------------------------------------- */
+
+.cms-diff {
+  gap: 0;
+}
+
+.cms-diff-row {
+  display: block;
+  scroll-margin-block-start: var(--cms-anchor-offset, var(--space-4));
+  padding-block: var(--space-2);
+  padding-inline: 0;
+  background: none;
+  border: 0;
+  border-block-end: var(--border-width) solid var(--border);
+  border-radius: 0;
+}
+
+.cms-diff-row.cms-diff-added {
+  border-inline-start: 1px solid var(--ok);
+  padding-block: var(--space-3);
+  padding-inline-start: var(--space-2);
+}
+
+.cms-diff-row.cms-diff-removed {
+  border-inline-start: 2px solid var(--danger);
+  padding-block: var(--space-2);
+  padding-inline-start: var(--space-2);
+}
+
+.cms-diff-row.cms-diff-changed {
+  border-inline-start: 2px solid var(--accent, var(--border));
+  padding-block: var(--space-3);
+  padding-inline-start: var(--space-2);
+}
+
+/* A removed block recedes without hiding its content: text is struck and the
+   pane is muted, while an image, table or file keeps its readable shape. */
+.cms-diff-row.cms-diff-removed .cms-diff-side {
+  opacity: 0.7;
+}
+
+.cms-diff-row.cms-diff-removed .cms-diff-side :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, pre) {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+/* The current change is marked by a wider accent rule on its inline-start
+   edge, not by a frame: a full box reads as a card and fights the density. */
+.cms-diff-row.is-current {
+  border-inline-start-width: 4px;
+  border-inline-start-color: var(--accent, var(--border));
+}
+
+.cms-diff-details > summary {
+  cursor: pointer;
+}
+
+.cms-diff-details[open] > summary {
+  margin-block-end: var(--space-1);
+}
+
+/* The narrow block-type/id meta line: no box, small muted text. */
+.cms-diff-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cms-diff-type,
+.cms-diff-row .cms-block-id {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cms-diff-marker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cms-diff-marker-added {
+  color: var(--ok);
+}
+
+.cms-diff-marker-removed {
+  color: var(--danger);
+}
+
+.cms-diff-marker-changed {
+  color: var(--accent, var(--text));
+}
+
+.cms-diff-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cms-diff-panes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Both views are spelled out: the inline view is the no-JS default, yet it
+   is also a state the toggle can return to, so it never rests on "the other
+   rule does not apply". The value is the one attribute the script writes. */
+[data-diff-view="inline"] .cms-diff-panes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-diff-view="inline"] .cms-diff-word-diff {
+  display: block;
+}
+
+[data-diff-view="side-by-side"] .cms-diff-panes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* A one-sided change (added or removed) has no counterpart to align with. */
+[data-diff-view="side-by-side"] .cms-diff-panes > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* A narrow screen has no room for two rendered columns: the side-by-side
+   choice falls back to stacked panes, source before target, instead of
+   squeezing both into half the width each. The minimap is already hidden
+   below 1100px, so only the panes need the fallback. */
+@media (max-width: 48rem) {
+  [data-diff-view="side-by-side"] .cms-diff-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The pane itself is no card: no border, no background, no extra padding. */
+.cms-diff-side,
+.cms-diff-before,
+.cms-diff-after {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.cms-diff-side > .cms-diff-label {
+  display: block;
+}
+
+/* --- word diff ----------------------------------------------------------- */
+
+.cms-diff-word-diff {
+  margin-block-end: var(--space-1);
+}
+
+.cms-diff-words {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+
+/* The two sides keep their rendered markup; only text runs are wrapped, so
+   these rules style inline elements and never change the layout direction. */
+.cms-inline-diff {
+  overflow-wrap: anywhere;
+}
+
+.cms-diff-ins {
+  text-decoration: underline;
+  text-decoration-color: var(--ok);
+  background-color: color-mix(in srgb, var(--ok) 15%, transparent);
+}
+
+.cms-diff-del {
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+  background-color: color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+.cms-diff-keep {
+  text-decoration: none;
+}
+
+/* Both views show content: the inline view stacks the two rendered sides
+   under the merged word line, the side-by-side view puts them in columns. */
+[data-diff-view="side-by-side"] .cms-diff-word-diff {
+  display: none;
+}
+
+/* --- context gaps: collapsed hunks between changes ------------------------ */
+/* A gap is subordinate context, not a row: no rule, no fill, small type and
+   tight spacing. Its only visible affordance is the small disclosure mark; the
+   count itself is an sr-only label. */
+.cms-diff-gap {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.cms-diff-gap-details > summary,
+.cms-diff-gap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* The no-JS disclosure: a plain details, closed, that lists every block. */
+.cms-diff-gap-details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.cms-diff-gap-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A collapsed run reads as a quiet mark, not as a labelled bar. */
+.cms-diff-gap-mark {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-inline-end: var(--border-width) solid var(--muted);
+  border-block-end: var(--border-width) solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.cms-diff-gap-details[open] .cms-diff-gap-mark {
+  transform: rotate(135deg);
+}
+
+/* The script reveals this and hides the details; an author display rule would
+   otherwise beat the UA [hidden] rule. */
+.cms-diff-gap-controls[hidden] {
+  display: none;
+}
+
+.cms-diff-gap-expand {
+  font-size: 0.72rem;
+}
+
+.cms-diff-gap-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.cms-diff-gap-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cms-diff-gap-block {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  opacity: 0.75;
+}
+
+/* Revealed one at a time, so the hidden state must win over the display. */
+.cms-diff-gap-block[hidden] {
+  display: none;
+}
+
+/* --- overview minimap ---------------------------------------------------- */
+/* A narrow strip at the inline-end edge of the list. Inline view keeps one
+   union column (one tick per block of both versions). Side-by-side shows two
+   columns aligned with the panes: the source series at inline-start and the
+   target series at inline-end, each scaled by that version's own block count,
+   so unequal lengths read as different densities. One shared band spans both
+   columns because the band is a property of the page scroller, not a column.
+   The geometry arrives as --cms-tick-start / --cms-tick-end percentages from
+   the template. Changed ticks are emphasised and clickable; the band is moved
+   by the script. */
+
+.cms-diff-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* The list keeps the inline-start side; in RTL the row direction mirrors, so
+   the strip lands at the inline-end edge without a physical side rule. */
+.cms-diff-shell > .cms-diff-list {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.cms-diff-minimap {
+  display: none;
+  position: sticky;
+  flex: 0 0 auto;
+  inset-block-start: var(--space-4);
+  align-self: flex-start;
+  inline-size: 2.75rem;
+  block-size: 70vh;
+  margin-block-start: var(--space-3);
+}
+
+/* An overview is a wide-screen, precise-pointer aid, and only for a diff that
+   cannot be read on one screen. The three rules below share their specificity,
+   so the later ones win: a coarse pointer and a short viewport always hide it.
+   `pointer: fine` covers a mouse, a trackpad and a pen; a touch-first laptop
+   may report coarse even with a mouse attached and then keeps the strip
+   hidden, which is the safe direction. */
+@media (min-width: 1100px) and (pointer: fine) {
+  .cms-diff-minimap[data-diff-overview="rich"] {
+    display: block;
+  }
+}
+
+/* The coarsest guard: a coarse primary pointer never gets the strip. */
+@media (pointer: coarse) {
+  .cms-diff-minimap[data-diff-overview="rich"] {
+    display: none;
+  }
+}
+
+/* A short viewport has no room beside the content, and it is exactly where the
+   native scrollbar and the keyboard matter most. */
+@media (max-height: 600px) {
+  .cms-diff-minimap[data-diff-overview="rich"] {
+    display: none;
+  }
+}
+
+.cms-diff-minimap-track {
+  position: relative;
+  block-size: 100%;
+  border-inline: var(--border-width) solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.cms-diff-minimap-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  block-size: 100%;
+}
+
+.cms-diff-minimap-column {
+  position: relative;
+  min-inline-size: 0;
+  block-size: 100%;
+}
+
+/* Inline: one union column. Side-by-side: source then target, the same
+   inline-start then inline-end order as the panes above. */
+.cms-diff-minimap-column-union {
+  display: block;
+}
+
+.cms-diff-minimap-column-old,
+.cms-diff-minimap-column-new {
+  display: none;
+}
+
+[data-diff-view="inline"] .cms-diff-minimap-column-union {
+  display: block;
+}
+
+[data-diff-view="inline"] .cms-diff-minimap-column-old,
+[data-diff-view="inline"] .cms-diff-minimap-column-new {
+  display: none;
+}
+
+[data-diff-view="side-by-side"] .cms-diff-minimap-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-diff-view="side-by-side"] .cms-diff-minimap-column-union {
+  display: none;
+}
+
+[data-diff-view="side-by-side"] .cms-diff-minimap-column-old,
+[data-diff-view="side-by-side"] .cms-diff-minimap-column-new {
+  display: block;
+}
+
+/* A tick is a hairline block, not a card: it carries no padding or radius. */
+.cms-diff-tick {
+  position: absolute;
+  display: block;
+  inset-inline: 0;
+  inset-block-start: var(--cms-tick-start, 0%);
+  block-size: calc(var(--cms-tick-end, 0%) - var(--cms-tick-start, 0%));
+  min-block-size: 1px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+/* Unchanged ticks are a length reference only: they take no pointer input, so
+   a click on the strip always reaches the change tick it points at. */
+.cms-diff-tick-same {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  pointer-events: none;
+}
+
+/* A change tick stays clickable even in a very long document, where one
+   block would otherwise be a sub-pixel hairline. */
+.cms-diff-tick-added,
+.cms-diff-tick-removed,
+.cms-diff-tick-changed {
+  min-block-size: 3px;
+}
+
+.cms-diff-tick-added {
+  background: var(--ok);
+}
+
+.cms-diff-tick-removed {
+  background: var(--danger);
+}
+
+.cms-diff-tick-changed {
+  background: var(--accent, var(--text));
+}
+
+.cms-diff-tick:hover,
+.cms-diff-tick:focus-visible {
+  outline: 1px solid var(--accent, var(--text));
+  outline-offset: -1px;
+}
+
+.cms-diff-tick.is-current {
+  outline: 1px solid var(--text);
+  outline-offset: -1px;
+}
+
+/* The glance band mirrors the native scrollbar thumb: its height is the visible
+   share of the scrolling content and its position is the scroll offset, both
+   as percentages set by the script from the scroller's clientHeight and
+   scrollHeight. It must not swallow the ticks under it, so the band takes no
+   pointer input: only the grip on its inline-end edge is grabbed, and the
+   ticks stay clickable through it. */
+.cms-diff-minimap-viewport {
+  display: none;
+  position: absolute;
+  inset-inline: -2px;
+  inset-block-start: var(--cms-viewport-start, 0%);
+  block-size: var(--cms-viewport-size, 100%);
+  border: 1px solid var(--accent, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent, var(--text)) 8%, transparent);
+  pointer-events: none;
+}
+
+.cms-diff-minimap[data-diff-ready] .cms-diff-minimap-viewport {
+  display: block;
+}
+
+.cms-diff-minimap-grip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 0.5rem;
+  border-inline-start: 1px solid var(--accent, var(--border));
+  background: color-mix(in srgb, var(--accent, var(--text)) 26%, transparent);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cms-diff-minimap-grip.is-dragging {
+  cursor: grabbing;
+}
+
+/* Everything fits on one screen: the band fills the strip and there is nothing
+   to drag, so the grip goes away instead of promising a scroll that is not
+   there. */
+.cms-diff-minimap[data-diff-static] .cms-diff-minimap-grip {
+  display: none;
+}
+
+
+
+/* --- diff search: hits, counting and the shortcut sheet ------------------ */
+/* The search row sits on its own line under the toolbar, one hairline lighter
+   than the rows: an input, the two match directions and the counters. */
+
+.cms-diff-search {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 0;
+  font-size: 0.8rem;
+}
+
+.cms-diff-query {
+  flex: 1 1 12rem;
+  min-inline-size: 7rem;
+}
+
+.cms-diff-match-position,
+.cms-diff-match-counter,
+.cms-diff-match-notice {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+/* A jump to a hit flashes the row for a moment and then settles back into the
+   hairline density; the accent is the same one the rows already carry. */
+.cms-diff-row.cms-diff-flash {
+  animation: cms-diff-flash 900ms ease-out;
+}
+
+@keyframes cms-diff-flash {
+  from {
+    background-color: color-mix(in srgb, var(--accent, var(--text)) 16%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* Reduced motion gets a still outline instead of a fade. */
+@media (prefers-reduced-motion: reduce) {
+  .cms-diff-row.cms-diff-flash {
+    animation: none;
+    outline: 1px solid var(--accent, var(--border));
+    outline-offset: -1px;
+  }
+}
+
+/* The shortcut sheet is a native dialog: the browser owns its positioning,
+   focus trap and backdrop, and Esc keeps working without a custom key loop. */
+.cms-diff-sheet {
+  max-inline-size: min(32rem, 90vw);
+  max-block-size: 80vh;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+}
+
+.cms-diff-sheet::backdrop {
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+.cms-diff-sheet-title {
+  margin-block: 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.cms-diff-keys {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+}
+
+.cms-diff-keys > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.cms-diff-keys dt {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.cms-diff-keys dd {
+  margin: 0;
+}
+
+.cms-diff-keys kbd {
+  padding-inline: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cms-diff-sheet-open {
+  margin-inline-start: auto;
+}
+
+/* --- typed summaries of non-prose changes -------------------------------- */
+
+/* A summary is a list, not a card: one hairline above it separates the
+   structure from the rendered sides without another filled panel. */
+.cms-diff-summary {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: var(--border-width) solid var(--border);
+}
+
+.cms-diff-summary-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cms-diff-summary-line {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cms-diff-table-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.cms-diff-table-header-label {
+  font-weight: 600;
+}
+
+.cms-diff-table-header-note,
+.cms-diff-media-replaced {
+  color: var(--accent, var(--text));
+  font-weight: 600;
+}
+
+.cms-diff-table-rows,
+.cms-diff-nodes,
+.cms-diff-fields,
+.cms-diff-children {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cms-diff-table-row,
+.cms-diff-node,
+.cms-diff-field,
+.cms-diff-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-block-end: var(--border-width) solid var(--border);
+  background: none;
+}
+
+/* The same visual hierarchy inside a table, a node list or a child list: the
+   kind is never a word, only a rule and a muted state. */
+.cms-diff-table-row-added,
+.cms-diff-node-added,
+.cms-diff-child-added {
+  border-inline-start: 1px solid var(--ok);
+  padding-inline-start: var(--space-1);
+}
+
+.cms-diff-table-row-removed,
+.cms-diff-node-removed,
+.cms-diff-child-removed {
+  border-inline-start: 1px solid var(--danger);
+  padding-inline-start: var(--space-1);
+  opacity: 0.7;
+}
+
+.cms-diff-table-row-changed,
+.cms-diff-node-changed {
+  border-inline-start: 2px solid var(--accent, var(--border));
+  padding-inline-start: var(--space-1);
+}
+
+.cms-diff-table-row-index {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cms-diff-node-path {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.cms-diff-node-target {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.cms-diff-node-value,
+.cms-diff-cell-value,
+.cms-diff-field-before {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+del.cms-diff-node-value,
+del.cms-diff-cell-value {
+  color: var(--danger);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background-color: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+ins.cms-diff-node-value,
+ins.cms-diff-cell-value {
+  color: var(--ok);
+  background-color: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.cms-diff-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+}
+
+.cms-diff-cell-column {
+  color: var(--muted);
+}
+
+.cms-diff-field-name {
+  flex: 0 0 auto;
+  min-inline-size: 8rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cms-diff-field-before {
+  color: var(--danger);
+}
+
+.cms-diff-field-after {
+  color: var(--ok);
+}
+
+.cms-diff-field-arrow {
+  color: var(--muted);
+}
+
+.cms-diff-field-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.cms-diff-warning {
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-inline-start: 2px solid var(--danger);
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+/* --- the folded source difference ---------------------------------------- */
+
+.cms-diff-source {
+  margin-block-start: var(--space-1);
+}
+
+.cms-diff-source > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.cms-diff-source-kind {
+  color: var(--text);
+}
+
+.cms-diff-source-text {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* --- sliced tables -------------------------------------------------------- */
+
+.cms-table--slice .cms-table-gap-cell {
+  padding-block: var(--space-1);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.cms-table-gap-expand {
+  color: var(--accent, var(--text));
+  font-size: 0.8rem;
+}
+
