@@ -264,7 +264,7 @@ class TestNearestStatement:
             dialect=PostgresDialect((17, 0, 0)),
             parts=(EmbeddingPart.BODY,),
         )
-        assert '"e"."part" = ANY%s::SMALLINT[]' in statement.sql
+        assert '"e"."part" = ANY (%s::SMALLINT[])' in statement.sql
         assert [int(EmbeddingPart.BODY)] in statement.params
 
     def test_the_audience_predicate_is_inside_the_statement(self) -> None:
