@@ -1327,9 +1327,20 @@ class ActiveRecordSearchRepository(SearchRepository):
     @staticmethod
     async def trigram_available(backend: Any) -> bool:
         """Whether ``pg_trgm`` is installed, probed (never assumed) per call."""
-        result = await backend.execute(
-            "SELECT to_regprocedure('word_similarity(text,text)') IS NOT NULL AS available"
+        probe = QueryStatement(
+            backend.dialect,
+            select=[
+                FunctionCall(
+                    backend.dialect,
+                    "to_regprocedure",
+                    Parameter(backend.dialect, "word_similarity(text,text)"),
+                )
+                .is_not_null()
+                .as_("available")
+            ],
         )
+        sql, params = probe.to_sql()
+        result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return bool(rows and rows[0].get("available"))
 
