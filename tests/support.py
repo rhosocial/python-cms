@@ -10,15 +10,21 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from rhosocial.cms.domain import (
+    AudioBlock,
     BaseBlock,
     BlockList,
+    CardBlock,
+    ChemistryBlock,
+    ChemistryKind,
     CodeBlock,
     Collection,
     CollectionSchema,
     Document,
+    DocumentBlock,
     DocumentEditor,
     DocumentVersion,
     Draft,
+    FileBlock,
     HeadingBlock,
     ImageBlock,
     LatexBlock,
@@ -29,14 +35,17 @@ from rhosocial.cms.domain import (
     ParagraphBlock,
     Publication,
     QuoteBlock,
+    StructureNotation,
     Suggestion,
     SuggestionAction,
     SuggestionOrigin,
     TableBlock,
     Tag,
     TagAssignment,
+    TextNode,
     VersionHistory,
     VersionSource,
+    VideoBlock,
     Visibility,
 )
 
@@ -75,11 +84,16 @@ class Blocks:
     """Block and block-list builders."""
 
     @staticmethod
+    def text(value: str) -> tuple[TextNode, ...]:
+        """One plain run as inline content."""
+        return (TextNode(text=value),)
+
+    @staticmethod
     def paragraph(
         text: str = "Hello, reader.",
         block_id: str = "b1",
     ) -> ParagraphBlock:
-        return ParagraphBlock(id=block_id, text=text)
+        return ParagraphBlock(id=block_id, content=Blocks.text(text))
 
     @staticmethod
     def single(
@@ -92,20 +106,54 @@ class Blocks:
     def all_types() -> tuple[BaseBlock, ...]:
         """One valid block of every supported type, in vocabulary order."""
         return (
-            ParagraphBlock(id="b1", text="Prose."),
-            HeadingBlock(id="b2", level=2, text="Heading"),
+            ParagraphBlock(id="b1", content=Blocks.text("Prose.")),
+            HeadingBlock(id="b2", level=2, content=Blocks.text("Heading")),
             ListBlock(id="b3", items=("one", "two")),
             TableBlock(
                 id="b4",
                 header=("Name", "Role"),
                 rows=(("Ada", "Author"), ("Grace", "Reviewer")),
             ),
-            QuoteBlock(id="b5", text="Quoted.", attribution="RhoSocial"),
-            CodeBlock(id="b6", language="python", text="print('hi')"),
-            MarkdownBlock(id="b7", text="**bold**"),
-            LatexBlock(id="b8", text="E = mc^2", display=True),
-            MermaidBlock(id="b9", text="graph TD; A-->B;"),
+            QuoteBlock(id="b5", content=Blocks.text("Quoted."), attribution="RhoSocial"),
+            CodeBlock(id="b6", language="python", content=Blocks.text("print('hi')")),
+            MarkdownBlock(id="b7", content=Blocks.text("**bold**")),
+            LatexBlock(id="b8", content=Blocks.text("E = mc^2"), display=True),
+            MermaidBlock(id="b9", content=Blocks.text("graph TD; A-->B;")),
             ImageBlock(id="b10", media_id=Identifiers.MEDIA, alt="A diagram"),
+            AudioBlock(id="b11", media_id=Identifiers.MEDIA, title="Theme song"),
+            VideoBlock(
+                id="b12",
+                media_id=Identifiers.MEDIA,
+                title="Walkthrough",
+                duration=90,
+            ),
+            FileBlock(
+                id="b13",
+                media_id=Identifiers.MEDIA,
+                display_name="Release bundle",
+                mime_type="application/zip",
+            ),
+            DocumentBlock(
+                id="b14",
+                media_id=Identifiers.MEDIA,
+                display_name="Manual",
+                page_count=12,
+            ),
+            ChemistryBlock(
+                id="b15",
+                kind=ChemistryKind.STRUCTURE,
+                source="CC(=O)O",
+                notation=StructureNotation.SMILES,
+                alt="Acetic acid",
+                compound_name="Acetic acid",
+            ),
+            CardBlock(
+                id="b16",
+                title=Blocks.text("Team plan"),
+                body=Blocks.text("Everything in Basic, plus reviews."),
+                link_url="https://example.com/buy",
+                link_label="Choose Team",
+            ),
         )
 
 
@@ -321,12 +369,10 @@ class Tags:
     @staticmethod
     def assignment(
         *,
-        assignment_id: UUID = Identifiers.TAG_ASSIGNMENT,
         document_id: UUID = Identifiers.DOCUMENT,
         tag_id: UUID = Identifiers.TAG,
     ) -> TagAssignment:
         return TagAssignment(
-            id=assignment_id,
             document_id=document_id,
             tag_id=tag_id,
             assigned_by="author",

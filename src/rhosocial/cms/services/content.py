@@ -9,11 +9,14 @@ which protocol invoked it.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import Any
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+from ..clock import Clock, FixedClock
 from ..domain import (
+    AccessibilityGate,
+    AccessibilityReport,
     BlockDiff,
     Collection,
     CollectionSchema,
@@ -21,14 +24,19 @@ from ..domain import (
     DocumentEditor,
     DocumentVersion,
     Draft,
+    NarrationPlan,
     PublicArticle,
     Publication,
     Suggestion,
     SuggestionStatus,
+    Tag,
     VersionSource,
     Viewer,
 )
+from ..domain.numbering import NumberingPlan, NumberLabels
 from ..errors import (
+    AccessibilityAcknowledgementError,
+    AccessibilityGateError,
     CollectionNotFoundError,
     DocumentNotFoundError,
     DraftNotFoundError,
@@ -44,6 +52,7 @@ from ..inputs import (
     DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentNarrationInput,
     DocumentRestoreInput,
     DocumentSaveInput,
     DocumentSectionInput,
@@ -59,20 +68,24 @@ from ..inputs import (
     UnpublishInput,
 )
 from ..repositories import (
+    AccessibilityAckRepository,
     CollectionRepository,
     DocumentDetail,
     DocumentRepository,
     DraftRepository,
+    InMemoryAccessibilityAckRepository,
     PublicationRepository,
     SuggestionRepository,
 )
 from ..views import (
+    AccessibilityView,
     CollectionListView,
     CollectionView,
     DocumentDetailView,
     DocumentListView,
     DocumentView,
     DraftView,
+    NarrationView,
     PublicationView,
     SectionView,
     SuggestionDecisionView,
@@ -84,6 +97,10 @@ from ..views import (
     VersionView,
 )
 
+if TYPE_CHECKING:
+    from ..domain import BlockList
+    from .tags import TagService
+
 __all__ = [
     "Clock",
     "CollectionService",
@@ -93,24 +110,6 @@ __all__ = [
     "PublicationService",
     "SuggestionService",
 ]
-
-
-class Clock:
-    """The one place the services read the current instant."""
-
-    def now(self) -> datetime:
-        """The current aware UTC instant."""
-        return datetime.now(UTC)
-
-
-class FixedClock(Clock):
-    """A clock pinned to one instant, for deterministic tests and replays."""
-
-    def __init__(self, instant: datetime) -> None:
-        self._instant = instant
-
-    def now(self) -> datetime:
-        return self._instant
 
 
 class CollectionService:
@@ -168,10 +167,12 @@ class DocumentService:
         documents: DocumentRepository,
         collections: CollectionRepository,
         clock: Clock,
+        tags: TagService | None = None,
     ) -> None:
         self._documents = documents
         self._collections = collections
         self._clock = clock
+        self._tags = tags
 
     async def get(self, request: DocumentGetInput, *, viewer: Viewer) -> DocumentDetailView:
         """Read one document together with its head version.
@@ -183,6 +184,39 @@ class DocumentService:
         if detail is None or not detail.document.is_visible_to(viewer):
             raise DocumentNotFoundError(request.document_id)
         return DocumentDetailView.from_parts(detail.document, detail.head)
+
+    async def narration(
+        self,
+        request: DocumentNarrationInput,
+        *,
+        viewer: Viewer,
+    ) -> NarrationView:
+        """Project one version (the head by default) to its spoken plan.
+
+        The plan is the deterministic half of narration: what to say, in which
+        order, for which block, with the display numbers the article's own
+        language gives them. Audio is a separate, cached materialisation and is
+        absent here until a deployment produces it.
+        """
+        detail = await self._documents.get(request.document_id)
+        if detail is None or not detail.document.is_visible_to(viewer):
+            raise DocumentNotFoundError(request.document_id)
+        if request.version_id is None:
+            version = detail.head
+            if version is None:
+                raise VersionNotFoundError(request.document_id, "head")
+        else:
+            editor = await self._documents.editor(request.document_id)
+            if editor is None:
+                raise DocumentNotFoundError(request.document_id)
+            version = editor.history.get(request.version_id)
+        plan = NarrationPlan.build(
+            version.blocks,
+            NumberingPlan.build(version.blocks),
+            NumberLabels(detail.document.language),
+            language=detail.document.locale,
+        )
+        return NarrationView.from_plan(version.id, plan)
 
     async def create(self, request: DocumentCreateInput, *, actor: str) -> DocumentDetailView:
         """Create a document and its first immutable version.
@@ -207,6 +241,21 @@ class DocumentService:
         elif request.metadata:
             raise MetadataError("$", "metadata requires the collection that defines its schema")
 
+        tag_rows: tuple[Tag, ...] = ()
+        if request.tags:
+            if self._tags is not None:
+                tag_rows = await self._tags.ensure(request.tags, actor=actor)
+            else:
+                tag_rows = tuple(
+                    Tag(
+                        id=uuid4(),
+                        name=name,
+                        created_by=actor,
+                        created_at=now,
+                    )
+                    for name in request.tags
+                )
+
         document = Document(
             id=uuid4(),
             slug=request.slug,
@@ -214,7 +263,13 @@ class DocumentService:
             translation_group=request.translation_group or uuid4(),
             title=request.title,
             summary=request.summary,
-            tags=request.tags,
+            tags=tuple(
+                tag.name
+                for tag in sorted(
+                    tag_rows,
+                    key=lambda tag: (tag.normalized_name, str(tag.id)),
+                )
+            ),
             collection_id=request.collection_id,
             metadata=metadata,
             metadata_schema_version=metadata_schema_version,
@@ -237,7 +292,7 @@ class DocumentService:
             created_at=now,
         )
         document = document.advance_head(version.id, expected_revision=0, at=now)
-        detail = await self._documents.create(document, version)
+        detail = await self._documents.create(document, version, tags=tag_rows)
         return DocumentDetailView.from_parts(detail.document, detail.head)
 
     async def list_items(self, request: DocumentListInput, *, viewer: Viewer) -> DocumentListView:
@@ -477,25 +532,84 @@ class PublicationService:
         documents: DocumentRepository,
         publications: PublicationRepository,
         clock: Clock,
+        *,
+        acks: AccessibilityAckRepository | None = None,
+        gate: AccessibilityGate = AccessibilityGate.WARN,
     ) -> None:
         self._documents = documents
         self._publications = publications
         self._clock = clock
+        self._acks = acks or InMemoryAccessibilityAckRepository()
+        self._gate = gate
+
+    @property
+    def gate(self) -> AccessibilityGate:
+        """What this deployment does with findings when publishing."""
+        return self._gate
+
+    def report(self, blocks: BlockList) -> AccessibilityReport:
+        """The findings of one block tree, as the gate will read them."""
+        return AccessibilityReport.evaluate(blocks)
 
     async def publish(self, request: PublishInput, *, actor: str) -> PublicationView:
-        """Bind the chosen immutable version to a channel."""
+        """Bind the chosen immutable version to a channel, through the gate.
+
+        The findings are computed for the exact version being published, never
+        for the head: publishing an older snapshot reports what that snapshot
+        carries. The gate then decides whether they stop the publish; a
+        ``warn`` deployment reports and proceeds, a ``block`` one needs every
+        warning code acknowledged for that version first.
+        """
         editor = await self._documents.editor(request.document_id)
         if editor is None:
             raise DocumentNotFoundError(request.document_id)
+        version = editor.history.get(request.version_id)
+        report = AccessibilityReport.evaluate(version.blocks)
+        current = report.codes()
+        now = self._clock.now()
+        unknown = tuple(
+            acknowledgement.code.value
+            for acknowledgement in request.acknowledgements
+            if acknowledgement.code not in current
+        )
+        if unknown:
+            raise AccessibilityAcknowledgementError(request.version_id, unknown)
+        recordings = tuple(
+            report.acknowledge(
+                acknowledgement.code,
+                document_id=request.document_id,
+                version_id=request.version_id,
+                actor=actor,
+                reason=acknowledgement.reason,
+                at=now,
+            )
+            for acknowledgement in request.acknowledgements
+        )
+        if recordings:
+            recorded = await self._acks.record(recordings)
+        else:
+            recorded = await self._acks.recorded(request.document_id, request.version_id)
+        accepted = frozenset(acknowledgement.code for acknowledgement in recorded)
+        if report.refuses(self._gate, accepted):
+            raise AccessibilityGateError(
+                request.document_id,
+                request.version_id,
+                tuple(finding.code.value for finding in report.unacknowledged(accepted)),
+            )
         publication: Publication = Publication.publish(
             editor,
             request.version_id,
             channel=request.channel,
             actor=actor,
-            at=self._clock.now(),
+            at=now,
         )
         stored = await self._publications.publish(publication)
-        return PublicationView.from_publication(stored)
+        accessibility = AccessibilityView.from_report(
+            report,
+            gate=self._gate,
+            acknowledged=tuple(sorted(accepted, key=lambda code: code.value)),
+        )
+        return PublicationView.from_publication(stored, accessibility=accessibility)
 
     async def unpublish(self, request: UnpublishInput, *, actor: str) -> PublicationView:
         """Deactivate the active pointer, keeping every version."""

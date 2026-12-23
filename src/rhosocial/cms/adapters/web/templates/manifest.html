@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_collection_macros.html" import media_label, role_label, scope_label with context %}
+{# src/rhosocial/cms/adapters/web/templates/manifest.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/collections.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ gettext("web.collections.manifest_of") % {"title": page.collection.title} }}</h1>
+{% if page.manifest %}
+<p class="cms-meta">{{ gettext("web.collections.manifest_digest") % {"digest": page.manifest.manifest.digest} }}</p>
+<p class="cms-meta">{{ gettext("web.collections.manifest_compilation") % {"id": page.manifest.manifest.compilation_id} }}</p>
+<p class="cms-meta">
+  {{ gettext("web.collections.numbering_scope") % {"scope": scope_label(page.manifest.manifest.numbering_scope)} }} ·
+  {{ gettext("web.collections.toc_depth") % {"depth": format_number(page.manifest.manifest.toc_depth)} }} ·
+  {{ gettext("web.collections.media_mode") % {"mode": media_label(page.manifest.manifest.media_mode)} }}
+</p>
+<ol class="cms-manifest-list">
+  {% for entry in page.manifest.entries %}
+  <li class="cms-manifest-entry">
+    <span class="cms-manifest-position">{{ entry.position + 1 }}</span>
+    <span>{{ entry.document_title }}</span>
+    <span class="cms-badge">{{ role_label(entry.role) }}</span>
+    {% if entry.version_no is not none %}
+    <span class="cms-meta">{{ gettext("web.document.version") % {"number": format_number(entry.version_no)} }}</span>
+    {% else %}
+    <span class="cms-meta cms-block-id">{{ entry.version_id }}</span>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+<p class="cms-actions">
+  <a class="cms-action" href="{{ links.url('/collections/' ~ page.collection.id ~ '/compilation', query={'download': '1'}) }}">{{ gettext("web.collections.download_manifest") }}</a>
+  <a class="cms-action" href="{{ links.url('/collections/' ~ page.collection.id) }}">{{ gettext("web.collections.back") }}</a>
+</p>
+{% else %}
+<p class="cms-error" role="alert">{{ gettext("web.collections.manifest_refused") }}</p>
+<ul class="cms-error-list">
+  {% for title in page.refusal %}
+  <li>{{ gettext("web.collections.manifest_unpinned") % {"document": title} }}</li>
+  {% endfor %}
+</ul>
+<p><a class="cms-action" href="{{ links.url('/collections/' ~ page.collection.id) }}">{{ gettext("web.collections.back") }}</a></p>
+{% endif %}
+{% endblock %}

@@ -69,7 +69,7 @@ class TestRowMapping:
             visibility=Visibility(audience=Audience.ORGANIZATION),
         )
         row = DocumentRowMapper.from_collection(collection)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "collections"
         assert row.schema_version == 2
         assert DocumentRowMapper.to_collection(row) == collection
@@ -78,6 +78,7 @@ class TestRowMapping:
         tag = Tags.make()
         row = DocumentRowMapper.from_tag(tag)
         assert row.table_name() == "tags"
+        assert row.normalized_name == "cms"
         assert DocumentRowMapper.to_tag(row) == tag
 
     def test_tag_assignment_round_trip(self) -> None:

@@ -14,7 +14,14 @@ from .contracts import (
     CopilotPrompt,
     ScheduleSummary,
 )
-from .service import AsyncCompletionClient, AsyncCopilotService, CopilotAnswer
+from .meter import ContextBudgetSource, ContextMeter, ContextRow, ContextSource
+from .service import (
+    AsyncCompletionClient,
+    AsyncCopilotService,
+    ContextWindowCompletion,
+    CopilotAnswer,
+    UsageReportingCompletion,
+)
 from .tools import (
     ToolArguments,
     ToolAuthorizationError,
@@ -23,15 +30,33 @@ from .tools import (
     ToolResult,
     ToolUnavailableError,
 )
+from .turns import (
+    CopilotTurnHub,
+    CopilotTurnRunner,
+    CopilotTurnService,
+    TurnFeed,
+    TurnFeedItem,
+    TurnFeedKind,
+    TurnResult,
+    TurnSubscriber,
+)
 
 __all__ = [
     "AsyncCompletionClient",
     "AsyncCopilotContextService",
     "AsyncCopilotService",
     "ContactSummary",
+    "ContextBudgetSource",
+    "ContextMeter",
+    "ContextRow",
+    "ContextSource",
+    "ContextWindowCompletion",
     "CopilotAnswer",
     "CopilotContext",
     "CopilotPrompt",
+    "CopilotTurnHub",
+    "CopilotTurnRunner",
+    "CopilotTurnService",
     "ScheduleSummary",
     "ToolArguments",
     "ToolAuthorizationError",
@@ -39,4 +64,10 @@ __all__ = [
     "ToolError",
     "ToolResult",
     "ToolUnavailableError",
+    "TurnFeed",
+    "TurnFeedItem",
+    "TurnFeedKind",
+    "TurnResult",
+    "TurnSubscriber",
+    "UsageReportingCompletion",
 ]

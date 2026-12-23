@@ -3,9 +3,11 @@
 
 import pytest
 
+from rhosocial.cms.domain import AccessibilityGate
 from rhosocial.cms.settings import (
     ConfigurationError,
     DatabaseSettings,
+    EmbeddingSettings,
     IdentityDatabaseSettings,
     IdentitySettings,
     IdentitySystem,
@@ -136,6 +138,18 @@ def test_cms_database_is_read_from_its_own_prefix() -> None:
     )
 
 
+def test_schema_defaults_are_cms_for_content_and_public_for_identity() -> None:
+    """The defaults are deployment values: cms for content, public for identity."""
+    values = Environments.local()
+    del values["CMS_IDENTITY_DB_SCHEMA"]
+
+    settings = Settings.from_env(values)
+
+    assert settings.database.schema == "cms"
+    assert settings.identity.database is not None
+    assert settings.identity.database.schema == "public"
+
+
 def test_construction_rejects_local_without_a_database() -> None:
     with pytest.raises(ConfigurationError, match="identity database"):
         IdentitySettings(system=IdentitySystem.LOCAL)
@@ -158,3 +172,55 @@ def test_construction_rejects_both_identity_systems() -> None:
 def test_database_port_range_is_validated() -> None:
     with pytest.raises(ConfigurationError, match="1..65535"):
         IdentityDatabaseSettings(host="h", port=70000, name="n", user="u")
+
+
+def test_the_accessibility_gate_defaults_to_warn() -> None:
+    settings = Settings.from_env(Environments.local())
+
+    assert settings.a11y_gate is AccessibilityGate.WARN
+
+
+def test_the_accessibility_gate_reads_its_vocabulary() -> None:
+    settings = Settings.from_env(Environments.local(CMS_A11Y_GATE=" block "))
+
+    assert settings.a11y_gate is AccessibilityGate.BLOCK
+
+
+def test_a_gate_value_outside_the_vocabulary_is_refused() -> None:
+    with pytest.raises(ConfigurationError, match="accessibility gate"):
+        Settings.from_env(Environments.local(CMS_A11Y_GATE="strict"))
+
+
+class TestEmbeddingSettings:
+    """The embeddings endpoint is optional and typed once, at startup."""
+
+    def test_it_is_disabled_by_default(self) -> None:
+        settings = Settings.from_env(Environments.local())
+
+        assert settings.embeddings.enabled is False
+        assert settings.embeddings.token is None
+
+    def test_it_reads_its_coordinates(self) -> None:
+        settings = Settings.from_env(
+            Environments.local(
+                CMS_SEARCH_EMBEDDING_URL="https://llm.example/v1/embeddings",
+                CMS_SEARCH_EMBEDDING_MODEL="bge-m3",
+                CMS_SEARCH_EMBEDDING_DIMS="1024",
+                CMS_SEARCH_EMBEDDING_VERSION="1.0.0",
+                CMS_SEARCH_EMBEDDING_TOKEN="secret",
+            )
+        )
+
+        assert settings.embeddings.enabled is True
+        assert settings.embeddings.model == "bge-m3"
+        assert settings.embeddings.token == "secret"
+
+    def test_a_url_without_model_or_version_is_refused(self) -> None:
+        with pytest.raises(ConfigurationError, match="EMBEDDING"):
+            Settings.from_env(
+                Environments.local(CMS_SEARCH_EMBEDDING_URL="https://llm.example/v1/embeddings")
+            )
+
+    def test_the_dimension_range_is_validated(self) -> None:
+        with pytest.raises(ConfigurationError, match="1..16000"):
+            EmbeddingSettings(dims=0)

@@ -29,6 +29,7 @@ from rhosocial.cms.app import CmsApplications, UnsupportedSurfaceError
 from rhosocial.cms.container import Container, Repositories
 from rhosocial.cms.repositories import (
     DocumentDetail,
+    InMemoryCollectionMemberRepository,
     InMemoryCollectionRepository,
     InMemoryDocumentRepository,
     InMemoryDraftRepository,
@@ -121,6 +122,7 @@ def memory_repositories(
     """Every port backed by an in-memory fake."""
     return Repositories(
         collections=InMemoryCollectionRepository(),
+        collection_members=InMemoryCollectionMemberRepository(),
         documents=documents or InMemoryDocumentRepository(),
         drafts=InMemoryDraftRepository(),
         publications=publications or InMemoryPublicationRepository(),
@@ -230,6 +232,43 @@ class TestAssembly:
         assert isinstance(container.storage, PostgresStorage)
         assert container.manages_identity_backend is False
 
+    async def test_the_postgres_storage_carries_the_schema_as_default_schema(
+        self, tmp_path: Path
+    ) -> None:
+        """``CMS_DB_SCHEMA`` is a connection setting, not a model constant."""
+        from rhosocial.cms.storage import PostgresStorage
+
+        settings = Environments.settings(tmp_path, CMS_DB_SCHEMA="tenant_cms")
+
+        config = PostgresStorage(settings).connection_config()
+
+        assert config.default_schema == "tenant_cms"
+        # The schema qualifies object references; the session's search_path is
+        # never set by the CMS (a backend that still has the field leaves it
+        # unset).
+        assert getattr(config, "search_path", None) is None
+
+    async def test_the_local_identity_backend_carries_its_schema(self, tmp_path: Path) -> None:
+        """``CMS_IDENTITY_DB_SCHEMA`` lands on the identity connection only."""
+        from rhosocial.cms.container import LocalIdentityBootstrap
+
+        settings = Environments.settings(
+            tmp_path,
+            CMS_IDENTITY_SYSTEM="local",
+            CMS_IDENTITY_OAUTH_ISSUER="",
+            CMS_IDENTITY_RESOURCE="",
+            CMS_IDENTITY_DB_HOST="127.0.0.1",
+            CMS_IDENTITY_DB_PORT="5432",
+            CMS_IDENTITY_DB_NAME="user_dev",
+            CMS_IDENTITY_DB_USER="postgres",
+            CMS_IDENTITY_DB_SCHEMA="identity",
+        )
+
+        config = LocalIdentityBootstrap(settings).connection_config()
+
+        assert config.default_schema == "identity"
+        assert getattr(config, "search_path", None) is None
+
     async def test_the_surfaces_carry_the_declared_actions(self, tmp_path: Path) -> None:
         shell = memory_shell(Environments.settings(tmp_path))
 
@@ -244,10 +283,12 @@ class TestAssembly:
             "document.diff",
             "document.get",
             "document.list",
+            "document.narration",
             "document.publish",
             "document.restore",
             "document.save",
             "document.share",
+            "document.tags",
             "document.unpublish",
             "document.version",
             "document.versions",
@@ -265,6 +306,9 @@ class TestAssembly:
             "document.get",
             "document.list",
             "document.section",
+            "document.tags",
+            "search.query",
+            "search.suggest",
             "suggestion.create",
         }
 
@@ -856,7 +900,7 @@ class TestExplicitSave:
             assert saved.status_code == 201
             assert saved.json()["head"]["version_no"] == 2
             assert saved.json()["document"]["revision"] == 2
-            assert saved.json()["head"]["blocks"][0]["text"] == "Committed."
+            assert saved.json()["head"]["blocks"][0]["content"][0]["text"] == "Committed."
             assert fetched.json()["head"]["version_no"] == 2
             # The working copy became the version; there is nothing left to commit.
             assert again.status_code == 404
@@ -1215,7 +1259,7 @@ class TestMcpContentTools(McpCalls):
                 )
                 fetched = await client.call_tool(
                     "cms_documents_get",
-                    {"document_id": document_id},
+                    {"document_id": document_id, "format": "blocks"},
                 )
             async with shell.client() as http:
                 no_second_version = await http.get(

@@ -1,0 +1,155 @@
+/* src/rhosocial/cms/adapters/web/static/article.css
+   Reading-page affordances: the collection strip, the article metadata row
+   with its reader control, and anchored jumps. Logical properties only, so
+   right-to-left articles mirror without overrides. */
+
+/* --- collection strip ----------------------------------------------------- */
+
+.cms-collection-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block: var(--space-1) 0;
+}
+
+.cms-collection-strip__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.cms-collection-strip__separator {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* --- article metadata and the reader's control ---------------------------- */
+
+.cms-document-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.cms-article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.cms-article-meta__language {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.cms-article-meta__item {
+  display: inline;
+}
+
+/* The reader's choice, written on the root element before the body is parsed,
+   wins over the server defaults: a field marked hidden by the deployment still
+   appears when the stored choice asks for it. */
+html[data-meta-updated="off"] [data-meta-field="updated"],
+html[data-meta-words="off"] [data-meta-field="words"],
+html[data-meta-reading_time="off"] [data-meta-field="reading_time"],
+html[data-meta-version="off"] [data-meta-field="version"],
+html[data-meta-author="off"] [data-meta-field="author"] {
+  display: none;
+}
+
+html[data-meta-updated="on"] [data-meta-field="updated"],
+html[data-meta-words="on"] [data-meta-field="words"],
+html[data-meta-reading_time="on"] [data-meta-field="reading_time"],
+html[data-meta-version="on"] [data-meta-field="version"],
+html[data-meta-author="on"] [data-meta-field="author"] {
+  display: inline;
+}
+
+.cms-article-info {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.cms-article-info__summary {
+  cursor: pointer;
+  list-style: none;
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-badge);
+}
+
+.cms-article-info__summary::-webkit-details-marker {
+  display: none;
+}
+
+.cms-article-info__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  margin-block-start: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cms-article-info__field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.cms-article-info__hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}
+
+/* --- anchored jumps ------------------------------------------------------- */
+
+/* The sticky header never covers a target, with or without JavaScript: the
+   script measures the header and rewrites this custom property, and a plain
+   fragment jump already honours the CSS fallback. */
+.cms-document [id^="block-"] {
+  scroll-margin-block-start: var(--cms-anchor-offset, 4rem);
+}
+
+.cms-document [id^="block-"]:target {
+  background-color: var(--cms-anchor-highlight, #fff3bf);
+}
+
+.cms-anchor-flash {
+  animation: cms-anchor-flash 1.4s ease-out 1;
+}
+
+@keyframes cms-anchor-flash {
+  from {
+    background-color: var(--cms-anchor-highlight, #fff3bf);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No animated fade: the target keeps a short, static highlight instead, and
+     the script jumps without smooth scrolling. */
+  .cms-anchor-flash {
+    animation: none;
+    outline: 2px solid var(--accent, var(--border));
+    outline-offset: 2px;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

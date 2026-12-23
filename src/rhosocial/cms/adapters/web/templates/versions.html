@@ -1,61 +1,81 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf_field %}
-{# src/rhosocial/cms/adapters/web/templates/versions.html #}
+{# src/rhosocial/cms/adapters/web/templates/versions.html
+   The timeline is the selection surface: one compact line per version, a
+   hairline between entries, the from/to pickers and the restore action. #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/version-diff.css') }}">
+<script src="{{ links.url('/web-assets/version-diff.js') }}" defer></script>
+{% endblock %}
 {% block content %}
-<h1>{{ gettext("Versions of %(title)s") % {"title": page.document.title} }}</h1>
+<h1>{{ gettext("web.versions.title") % {"title": page.document.title} }}</h1>
 <p class="cms-meta">
-  {{ gettext("Head version %(number)s") % {"number": page.versions[0].version_no if page.versions else "0"} }} ·
-  {{ gettext("Document revision %(revision)s") % {"revision": page.document.revision} }} ·
-  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Back to the editor") }}</a>
+  {{ gettext("web.editor.head_version") % {"number": page.versions[0].version_no if page.versions else "0"} }} ·
+  {{ gettext("web.editor.document_revision") % {"revision": page.document.revision} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("web.editor.back") }}</a>
 </p>
 {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
 
-<ol class="cms-timeline">
+<ol class="cms-timeline" data-version-timeline>
   {% for version in page.versions %}
-  <li class="cms-timeline-entry{% if version.id == page.head_version_id %} cms-timeline-head{% endif %}">
-    <p class="cms-timeline-title">
-      <strong>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</strong>
-      {% if version.id == page.head_version_id %}<span class="cms-badge">{{ gettext("head") }}</span>{% endif %}
+  <li class="cms-version-card{% if version.id == page.head_version_id %} cms-timeline-head{% endif %}"
+      data-version-card data-version-no="{{ version.version_no }}">
+    <p class="cms-version-card-title">
+      <strong>{{ gettext("web.document.version") % {"number": version.version_no} }}</strong>
+      {% if version.id == page.head_version_id %}<span class="cms-badge">{{ gettext("web.versions.head") }}</span>{% endif %}
+      <span class="cms-version-card-id">{{ version.created_by }} · {{ format_datetime(version.created_at) }}</span>
     </p>
-    <p class="cms-meta">{{ version.created_by }} · {{ format_datetime(version.created_at) }}</p>
-    <p>{{ version.title }}</p>
-    {% if version.summary %}<p class="cms-summary">{{ version.summary }}</p>{% endif %}
-    {% if version.note %}<p class="cms-meta">{{ version.note }}</p>{% endif %}
-    <form class="cms-inline-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/restore') }}">
+    <p class="cms-version-card-text">{{ version.title }}</p>
+    {% if version.summary %}<p class="cms-version-card-text cms-summary">{{ version.summary }}</p>{% endif %}
+    {% if version.note %}<p class="cms-version-card-note">{{ version.note }}</p>{% endif %}
+    <div class="cms-version-pick" role="group" aria-label="{{ gettext("web.versions.compare") }}">
+      <label class="cms-version-pick__option">
+        <input type="radio" name="from_version" value="{{ version.version_no }}" data-version-pick="from"{% if loop.last %} checked{% endif %}>
+        <span>{{ gettext("web.versions.from") }}</span>
+      </label>
+      <label class="cms-version-pick__option">
+        <input type="radio" name="to_version" value="{{ version.version_no }}" data-version-pick="to"{% if loop.first %} checked{% endif %}>
+        <span>{{ gettext("web.versions.to") }}</span>
+      </label>
+    </div>
+    <form class="cms-inline-form cms-version-restore" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/restore') }}">
       {{ csrf_field(csrf_token) }}
       <input type="hidden" name="version_id" value="{{ version.id }}">
       <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
       <label class="cms-field">
-        <span>{{ gettext("Restore note") }}</span>
-        <input type="text" name="note" maxlength="2000">
+        <span>{{ gettext("web.versions.restore_note") }}</span>
+        <input class="input input--sm" type="text" name="note" maxlength="2000">
       </label>
-      <button type="submit">{{ gettext("Restore as new version") }}</button>
+      <button class="button button--ghost button--sm" type="submit">{{ gettext("web.versions.restore") }}</button>
     </form>
   </li>
   {% endfor %}
 </ol>
 
-<section class="cms-panel">
-  <h2>{{ gettext("Compare two versions") }}</h2>
-  <form class="cms-inline-form" method="get" action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/diff') }}">
+<section class="cms-version-compare">
+  <h2>{{ gettext("web.versions.compare") }}</h2>
+  <p class="cms-meta">{{ gettext("web.versions.selection_hint") }}</p>
+  <form class="cms-inline-form" id="cms-version-compare" method="get"
+        action="{{ links.url('/edit/' ~ page.document.id ~ '/versions/diff') }}"
+        data-version-compare>
     <label class="cms-field">
-      <span>{{ gettext("From version") }}</span>
-      <select name="from_version">
+      <span>{{ gettext("web.versions.from") }}</span>
+      <select class="select select--sm" name="from_version" data-version-select="from">
         {% for version in page.versions %}
-        <option value="{{ version.version_no }}"{% if loop.last %} selected{% endif %}>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</option>
+        <option value="{{ version.version_no }}"{% if loop.last %} selected{% endif %}>{{ gettext("web.document.version") % {"number": version.version_no} }}</option>
         {% endfor %}
       </select>
     </label>
     <label class="cms-field">
-      <span>{{ gettext("To version") }}</span>
-      <select name="to_version">
+      <span>{{ gettext("web.versions.to") }}</span>
+      <select class="select select--sm" name="to_version" data-version-select="to">
         {% for version in page.versions %}
-        <option value="{{ version.version_no }}"{% if loop.first %} selected{% endif %}>{{ gettext("Version %(number)s") % {"number": version.version_no} }}</option>
+        <option value="{{ version.version_no }}"{% if loop.first %} selected{% endif %}>{{ gettext("web.document.version") % {"number": version.version_no} }}</option>
         {% endfor %}
       </select>
     </label>
-    <button type="submit">{{ gettext("Show difference") }}</button>
+    <button class="button button--primary button--sm" type="submit">{{ gettext("web.versions.show_difference") }}</button>
   </form>
 </section>
 {% endblock %}

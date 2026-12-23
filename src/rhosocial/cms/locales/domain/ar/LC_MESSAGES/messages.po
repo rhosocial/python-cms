@@ -1,0 +1,150 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ar\n"
+"Language-Team: ar <LL@li.org>\n"
+"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 "
+">= 11 && n % 100 <= 99 ? 4 : 5);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "توجد مسودة حفظ تلقائي أحدث؛ أعد التحميل قبل التحرير."
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "توجد منشورة نشطة أخرى بالفعل."
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "تغيّر المستند منذ آخر مشاهدة."
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "لم يُعثر على المستند."
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "البيانات الوصفية لا تطابق مخططها."
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "لا يمكن لمؤشر النشر إجراء هذا التغيير."
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "لم يُعثر على الإصدار."
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "نسخة العمل مبنية على إصدار أقدم."
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "لا يوجد مؤشر نشر نشط."
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "لا توجد نسخة عمل محفوظة تلقائيًا لتثبيتها."
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "لم يتم العثور على الاقتراح."
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "يستند الاقتراح إلى إصدار أقدم؛ ارفضه أو أعد تأسيسه صراحةً."
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "تم البت في الاقتراح بالفعل."
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "رُفض ملف الوسائط (النوع أو الحجم أو المسار)."
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "ملف الوسائط أكبر من الحد المسموح."
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "مزوّد الوسائط غير متاح حالياً."
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "لم يُعثر على كائن الوسائط."
+
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "لم يتم العثور على المجموعة."
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "لم يتم العثور على عضو المجموعة."
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "مجموعة أخرى تستخدم هذا الاسم المختصر."
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "المستند عضو بالفعل."
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "الدور مأخوذ بالفعل من عضو آخر."
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "لا يمكن لترتيب الأعضاء إجراء هذا التغيير."
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "لا يمكن للمجموعة أن تحتوي مجموعة أخرى."
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "عضو بلا إصدار مثبت؛ ثبته أو استبعده."
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "بلغت المجموعة الحد الأقصى من الأعضاء."
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "رُفض تغيير عضو المجموعة."
+
+#. English: لم يُعثر على الوسم.
+msgid "domain.tag.not_found"
+msgstr "لم يُعثر على الوسم."
+
+#. English: يستخدم وسم آخر هذا الاسم بالفعل.
+msgid "domain.tag.name_conflict"
+msgstr "يستخدم وسم آخر هذا الاسم بالفعل."
+
+#. English: لا يمكن للوسم إجراء هذا التغيير.
+msgid "domain.tag.state"
+msgstr "لا يمكن للوسم إجراء هذا التغيير."
+
+#. English: يتجاوز المستند الحد الأقصى للوسوم.
+msgid "domain.tag.limit"
+msgstr "يتجاوز المستند الحد الأقصى للوسوم."
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "يُحجب النشر حتى يُقرّ كل تنبيه إمكانية وصول."
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "إقرار يشير إلى تنبيه لا تحمله هذه النسخة."

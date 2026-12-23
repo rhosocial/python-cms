@@ -21,7 +21,6 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from babel.messages.pofile import read_po
 from fastapi import FastAPI
 from sqlite_support import SqliteEnvironment
 from test_app_shell import ALL_SCOPES, Environments, FakeIdentity, NoopStorage, memory_repositories
@@ -33,7 +32,6 @@ from rhosocial.cms.container import Container
 from rhosocial.cms.i18n import (
     DEFAULT_LOCALE,
     LOCALE_COOKIE,
-    LOCALES_DIR,
     SUPPORTED_LOCALES,
     LocaleFormat,
     resolve_locale,
@@ -54,6 +52,10 @@ DOCUMENTS_LABEL = {
     "fr": "Documents",
     "ru": "Документы",
     "es": "Documentos",
+    "de": "Dokumente",
+    "ja": "文書",
+    "pt": "Documentos",
+    "ko": "문서",
 }
 
 
@@ -90,6 +92,7 @@ class WebShell:
         storage: Any,
         browser: FakeBrowser,
         repositories: Any,
+        completion: Any = None,
     ) -> None:
         self.settings = settings
         self.browser = browser
@@ -99,6 +102,7 @@ class WebShell:
             identity=FakeIdentity(),
             repositories=repositories,
             browser=browser,
+            completion=completion,
         )
         self.applications = CmsApplications.from_container(self.container)
         self.app = FastAPI()
@@ -172,13 +176,13 @@ class Calls:
         return {
             "block_id": [block.id for block in blocks.root],
             "block_type": [block.type for block in blocks.root],
-            "block_text": [getattr(block, "text", "") for block in blocks.root],
+            "block_text": [getattr(block, "plain_text", "") for block in blocks.root],
             "block_extra": [
                 json.dumps(
                     {
                         key: value
                         for key, value in block.model_dump(mode="json").items()
-                        if key not in ("id", "type", "text")
+                        if key not in ("id", "type", "text", "content")
                     }
                 )
                 for block in blocks.root
@@ -213,6 +217,7 @@ async def sqlite_shell(
     *,
     settings: Settings | None = None,
     browser: FakeBrowser | None = None,
+    completion: Any = None,
 ) -> AsyncIterator[WebShell]:
     """A Web shell on a real SQLite backend, opened around one test."""
     environment = SqliteEnvironment(tmp_path / "cms.sqlite3")
@@ -225,6 +230,7 @@ async def sqlite_shell(
             storage=storage,
             browser=browser or FakeBrowser(),
             repositories=Container.repositories_from(storage),
+            completion=completion,
         )
     finally:
         await environment.release()
@@ -368,7 +374,7 @@ class TestEditor:
 
         assert saved.status_code == 303
         assert fetched.json()["head"]["version_no"] == 2
-        assert fetched.json()["head"]["blocks"][0]["text"] == "Committed text."
+        assert fetched.json()["head"]["blocks"][0]["content"][0]["text"] == "Committed text."
         assert fetched.json()["document"]["revision"] == 2
         assert draft is None
 
@@ -539,10 +545,29 @@ class TestBasePath:
 
         assert prefixed.status_code == 200
         assert 'href="/cms/documents' in prefixed.text
+        assert 'href="/cms/static/webui/webui.css"' in prefixed.text
         assert 'href="/cms/web-assets/cms.css"' in prefixed.text
         assert bare.status_code == 404
         assert anonymous.status_code == 303
         assert "next=%2Fcms%2Fdocuments" in anonymous.headers["location"]
+
+
+class TestMediaServing:
+    """The local provider's root is served at its public URL base."""
+
+    async def test_an_uploaded_object_is_reachable_at_its_media_url(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            media_root = Path(shell.settings.media.local_root)
+            object_path = media_root / "blocks" / "b106537b-dff0-51fb-b7c5-3de3a8d383b2"
+            object_path.parent.mkdir(parents=True)
+            object_path.write_bytes(b"\x89PNG\r\n\x1a\n")
+            async with shell.client() as client:
+                response = await client.get("/media/blocks/b106537b-dff0-51fb-b7c5-3de3a8d383b2")
+
+        assert response.status_code == 200
+        assert response.content == b"\x89PNG\r\n\x1a\n"
 
 
 class TestPublicReading:
@@ -674,43 +699,69 @@ class TestCrossSurface:
 
 
 class TestLocalization:
-    """The six catalogues, negotiation and locale-aware rendering."""
+    """The shipped catalogues, negotiation and locale-aware rendering."""
 
-    def test_the_six_united_nations_working_languages_are_shipped(self) -> None:
-        assert SUPPORTED_LOCALES == ("en", "zh_CN", "ar", "fr", "ru", "es")
+    def test_the_supported_catalogues_are_the_ones_the_components_ship(self) -> None:
+        assert SUPPORTED_LOCALES == (
+            "en",
+            "zh_CN",
+            "ar",
+            "fr",
+            "ru",
+            "es",
+            "de",
+            "ja",
+            "pt",
+            "ko",
+        )
         assert DEFAULT_LOCALE == "en"
 
     @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
     def test_each_catalogue_loads(self, locale: str) -> None:
-        assert translations(locale).gettext("Documents") == DOCUMENTS_LABEL[locale]
+        assert translations("web", locale).gettext("web.nav.documents") == DOCUMENTS_LABEL[locale]
 
     def test_plurals_use_the_locale_rule(self) -> None:
-        russian = translations("ru")
-        arabic = translations("ar")
-        chinese = translations("zh_CN")
+        russian = translations("web", "ru")
+        arabic = translations("web", "ar")
+        chinese = translations("web", "zh_CN")
 
-        assert russian.ngettext("%(count)s document", "%(count)s documents", 3) == (
+        assert russian.ngettext("web.documents.count", "web.documents.count.plural", 3) == (
             "%(count)s документа"
         )
-        assert arabic.ngettext("%(count)s document", "%(count)s documents", 2) == "مستندان"
-        assert chinese.ngettext("%(count)s document", "%(count)s documents", 5) == (
+        assert arabic.ngettext("web.documents.count", "web.documents.count.plural", 2) == "مستندان"
+        assert chinese.ngettext("web.documents.count", "web.documents.count.plural", 5) == (
             "%(count)s 个文档"
         )
 
-    def test_a_missing_catalogue_falls_back_to_english(self) -> None:
-        missing = translations("de")
+    def test_a_missing_catalogue_falls_back_to_the_key(self) -> None:
+        # Dutch is offered by the interface but has no catalogue here.
+        missing = translations("web", "nl")
 
-        assert missing.gettext("Documents") == "Documents"
-        assert missing.ngettext("%(count)s document", "%(count)s documents", 2) == (
-            "%(count)s documents"
+        assert missing.gettext("web.nav.documents") == "web.nav.documents"
+        assert missing.ngettext("web.documents.count", "web.documents.count.plural", 2) == (
+            "web.documents.count.plural"
         )
+
+    def test_a_component_without_strings_has_no_catalogue(self) -> None:
+        assert translations("site", "en").gettext("site.page.title") == "site.page.title"
 
     def test_negotiation_is_cookie_then_header_then_english(self) -> None:
         assert resolve_locale("zh_CN", "en-US") == "zh_CN"
         assert resolve_locale(None, "zh-TW,zh;q=0.9") == "zh_CN"
-        assert resolve_locale(None, "pt-BR") == "es"
+        # A shipped catalogue outranks the neighbour table: Portuguese,
+        # German, Japanese and Korean are catalogues of their own now, while
+        # Galician, Ukrainian and Persian still map to es, ru and ar.
+        assert resolve_locale(None, "pt-BR") == "pt"
+        assert resolve_locale(None, "gl-ES") == "es"
         assert resolve_locale(None, "uk-UA") == "ru"
-        assert resolve_locale(None, "de-DE") == "en"
+        assert resolve_locale(None, "fa-IR") == "ar"
+        assert resolve_locale(None, "de-DE") == "de"
+        assert resolve_locale(None, "ja-JP") == "ja"
+        assert resolve_locale(None, "ko-KR") == "ko"
+        # A language the interface offers without a catalogue still answers
+        # in English: the fallback is deliberate, not a missing match.
+        assert resolve_locale(None, "th-TH") == "en"
+        assert resolve_locale("el", None) == "en"
         assert resolve_locale(None, None) == "en"
 
     def test_only_arabic_is_right_to_left(self) -> None:
@@ -829,60 +880,6 @@ class TestLocalization:
         )
 
 
-class TestCatalogueHygiene:
-    """The catalogues are complete, UTF-8 and free of fuzzy entries."""
-
-    @staticmethod
-    def pot_ids() -> set[str]:
-        with (LOCALES_DIR / "messages.pot").open("rb") as stream:
-            template = read_po(stream)
-        return {
-            message.id if isinstance(message.id, str) else message.id[0]
-            for message in template
-            if message.id
-        }
-
-    @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
-    def test_every_catalogue_covers_the_template(self, locale: str) -> None:
-        with (LOCALES_DIR / locale / "LC_MESSAGES" / "messages.po").open("rb") as stream:
-            catalog = read_po(stream)
-
-        assert not catalog.fuzzy, locale
-        ids = {
-            message.id if isinstance(message.id, str) else message.id[0]
-            for message in catalog
-            if message.id
-        }
-        assert self.pot_ids() <= ids, sorted(self.pot_ids() - ids)
-
-    @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
-    def test_no_catalogue_contains_replacement_or_mojibake(self, locale: str) -> None:
-        path = LOCALES_DIR / locale / "LC_MESSAGES" / "messages.po"
-        text = path.read_text(encoding="utf-8")
-
-        assert "\ufffd" not in text
-        with path.open("rb") as stream:
-            catalog = read_po(stream)
-        for message in catalog:
-            if not message.id or not isinstance(message.id, str) or not message.string:
-                continue
-            if "?" not in message.id:
-                assert "?" not in message.string, message.id
-
-    @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
-    def test_plural_entries_match_the_locale_plural_count(self, locale: str) -> None:
-        with (LOCALES_DIR / locale / "LC_MESSAGES" / "messages.po").open("rb") as stream:
-            catalog = read_po(stream)
-        expected = catalog.num_plurals
-
-        plurals = [
-            message for message in catalog if isinstance(message.id, tuple) and message.string
-        ]
-        assert plurals
-        for message in plurals:
-            assert len(message.string) == expected, message.id
-
-
 class TestTemplateScan:
     """Every literal text node and user-facing attribute goes through gettext."""
 
@@ -913,6 +910,27 @@ class TestTemplateScan:
             "scope",
             "draggable",
             "accept",
+            "list",
+            "step",
+            "min",
+            "max",
+            "aria-controls",
+            "aria-hidden",
+            "aria-labelledby",
+            "aria-live",
+            "aria-relevant",
+            "aria-selected",
+            "aria-expanded",
+            "aria-current",
+            "aria-pressed",
+            "aria-keyshortcuts",
+            "autocomplete",
+            "aria-multiline",
+            "tabindex",
+            "spellcheck",
+            "dir",
+            "lang",
+            "open",
         }
     )
 

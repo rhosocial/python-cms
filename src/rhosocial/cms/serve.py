@@ -18,6 +18,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 
@@ -58,6 +59,39 @@ def mcp_resource_url(settings: Settings) -> str:
     return f"{settings.public_url.rstrip('/')}/mcp"
 
 
+class McpTransportSecurity:
+    """The Host/Origin allowlist the MCP SDK's DNS-rebinding guard checks.
+
+    The SDK default accepts loopback only, which is right for a local test
+    listener and wrong for a deployment behind its public name: the guard would
+    answer 421 to every real client. The deployment already declares its public
+    origin in ``CMS_PUBLIC_URL``, so that origin -- plus the loopback forms
+    used by local tooling -- is exactly the allowlist.
+    """
+
+    @staticmethod
+    def settings(settings: Settings) -> Any:
+        """A ``TransportSecuritySettings`` for this deployment."""
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        parsed = urlsplit(settings.public_url)
+        hostname = parsed.hostname or "localhost"
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        hosts = {
+            parsed.netloc,
+            f"{hostname}:*",
+            "127.0.0.1:*",
+            "localhost:*",
+            "[::1]:*",
+        }
+        origins = {origin, "http://127.0.0.1:*", "http://localhost:*"}
+        return TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=sorted(hosts),
+            allowed_origins=sorted(origins),
+        )
+
+
 def create_app() -> FastAPI:
     """The REST and Web application, ready for uvicorn."""
     configure_event_loop()
@@ -68,10 +102,14 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await async_container.start()
+        if container.turns is not None:
+            await container.turns.startup()
         app.state.cms = container
         try:
             yield
         finally:
+            if container.turns is not None:
+                await container.turns.shutdown()
             await async_container.stop()
 
     app = FastAPI(title="RhoSocial CMS", lifespan=lifespan)
@@ -133,6 +171,9 @@ class ContainerLifespan:
             message = await receive()
             if message["type"] == "lifespan.startup":
                 await self._container.start()
+                turns = self._container.container.turns
+                if turns is not None:
+                    await turns.startup()
             return message
 
         async def send_wrapper(message: Any) -> None:
@@ -142,6 +183,9 @@ class ContainerLifespan:
                 "lifespan.shutdown.failed",
                 "lifespan.startup.failed",
             }:
+                turns = self._container.container.turns
+                if turns is not None:
+                    await turns.shutdown()
                 await self._container.stop()
 
         await self._app(scope, receive_wrapper, send_wrapper)
@@ -175,6 +219,7 @@ def create_mcp_asgi() -> Any:
         config=config,
         verifier=container.credential_source,
         resolve_projection=False,
+        transport_security=McpTransportSecurity.settings(container.settings),
     )
     return ContainerLifespan(app, async_container)
 

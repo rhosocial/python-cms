@@ -1,0 +1,757 @@
+/* src/rhosocial/cms/adapters/web/static/content.css */
+/* Reading projection: the content rules of the document and preview pages.
+ *
+ * This sheet is linked from the head of document.html and preview.html only,
+ * after cms.css. The editor canvas keeps the source-oriented styling it gets
+ * from cms.css: the canvas and the reading page share the renderer's markup,
+ * not every stylesheet, because a source view must not look like a finished
+ * article. Every logical property here stays logical so an Arabic article
+ * renders mirrored while code, formulas and diagrams keep their own direction.
+ */
+
+.cms-content {
+  display: grid;
+  /* One column that may shrink to zero: a wide formula or table scrolls inside
+   * its own box instead of stretching the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.cms-content > * {
+  min-inline-size: 0;
+}
+
+/* --- reader display preferences ---------------------------------------- */
+/* Set on <html> by preferences.js from a cookie, so they survive a page
+ * change without the server knowing them. Only prose is resized or spaced:
+ * formulas, code and diagrams keep their own metrics and direction, which is
+ * why the letter/word spacing is reset inside them. */
+
+:root[data-reading-size="sm"] .cms-document {
+  font-size: 0.9rem;
+}
+
+:root[data-reading-size="lg"] .cms-document {
+  font-size: 1.12rem;
+}
+
+:root[data-reading-size="xl"] .cms-document {
+  font-size: 1.25rem;
+}
+
+:root[data-reading-spacing="relaxed"] .cms-content {
+  --cms-reading-leading: 1.8;
+}
+
+:root[data-reading-spacing="loose"] .cms-content {
+  --cms-reading-leading: 2.1;
+}
+
+:root[data-reading-spacing="relaxed"] .cms-content,
+:root[data-reading-spacing="loose"] .cms-content {
+  line-height: var(--cms-reading-leading);
+}
+
+:root[data-reading-spacing="relaxed"] .cms-content p,
+:root[data-reading-spacing="loose"] .cms-content p {
+  margin-block: calc(var(--space-2) * 1.5);
+}
+
+:root[data-reading-letters="wide"] .cms-content p,
+:root[data-reading-letters="wide"] .cms-content li,
+:root[data-reading-letters="wide"] .cms-content blockquote {
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+
+:root[data-reading-letters="wide"] .cms-content :is(pre, code, .cms-math, .cms-mermaid, .cms-chemistry) {
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+
+:root[data-reading-measure="narrow"] .cms-content {
+  max-inline-size: 60ch;
+}
+
+/* --- formulas ----------------------------------------------------------- */
+/* MathML is laid out by the browser itself, so this only fixes direction and
+ * the display box; when the vendored KaTeX build typesets a formula it adds its
+ * own .katex spans inside the same wrapper.
+ *
+ * A formula block never widens the page: the formula span may shrink to zero
+ * and is the only thing that scrolls. The number sits in its own flex item, so
+ * a long formula cannot push past the column; a formula that fits shows no
+ * scrollbar at all. */
+.cms-content .cms-latex {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+  font-family: inherit;
+  padding: 0;
+  background: transparent;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.cms-content .cms-math {
+  /* Inline mathematics inside RTL prose must not be reordered by the bidi
+   * algorithm: isolate it and lay it out left to right, like the display box. */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.cms-content .cms-latex[data-display="true"] {
+  display: flex;
+  align-items: center;
+  /* The gap only exists between the formula and its number; with no number
+   * there is no trailing space to eat into the formula's column. */
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  /* Only the span scrolls; the wrapper just lays the row out. */
+  overflow: hidden;
+}
+
+.cms-content .cms-latex .cms-formula-number {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+
+.cms-content .cms-math {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.cms-content .cms-math-display {
+  /* As a flex item of the formula row it takes the space the number leaves and
+   * may shrink to nothing, so the row itself never overflows. It is a block
+   * container in prose, where `flex` simply does not apply. */
+  display: flex;
+  flex: 1 1 auto;
+  /* Centred while it fits; at its start edge once it has to overflow, so the
+   * beginning of a long formula stays reachable. */
+  justify-content: safe center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* KaTeX brings `margin: 1em 0` on its display box; inside our scroll box that
+ * margin inflates the content and can tip a fitting formula into a scrollbar. */
+.cms-content .cms-math-display > .katex-display {
+  margin: 0;
+}
+
+/* The formula keeps its natural width inside the scroll box: it is never shrunk
+ * into its own overflow (which would be clipped instead of scrolled). */
+.cms-content .cms-math-display > * {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.cms-content .cms-math--source code {
+  color: var(--muted);
+}
+
+/* WebKit ignores the standard scrollbar properties: keep the same thin, quiet
+ * bar, and a transparent track so it reads as part of the formula box. */
+.cms-content .cms-latex::-webkit-scrollbar,
+.cms-content .cms-math-display::-webkit-scrollbar {
+  height: 6px;
+}
+
+.cms-content .cms-latex::-webkit-scrollbar-thumb,
+.cms-content .cms-math-display::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.cms-content .cms-latex::-webkit-scrollbar-track,
+.cms-content .cms-math-display::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --- diagrams ----------------------------------------------------------- */
+.cms-content .cms-mermaid {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: inherit;
+  padding: var(--space-2);
+  background: var(--bg);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+
+.cms-content .cms-mermaid-label {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cms-content .cms-mermaid pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.85rem;
+}
+
+.cms-content .cms-mermaid--rendered {
+  border-style: solid;
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.cms-content .cms-mermaid svg {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* --- code --------------------------------------------------------------- */
+.cms-content pre,
+.cms-content code {
+  direction: ltr;
+  text-align: start;
+  unicode-bidi: isolate;
+}
+
+.cms-content pre {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--bg);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cms-content code {
+  font-family: var(--font-mono);
+}
+
+/* Token colours come from the design-system tokens, so the light and dark
+ * schemes both keep their contrast; a token has no colour of its own. */
+.cms-content .tok-keyword,
+.cms-content .tok-builtin,
+.cms-content .tok-tag,
+.cms-content .tok-atrule,
+.cms-content .tok-property,
+.cms-content .tok-key {
+  color: var(--accent);
+}
+
+.cms-content .tok-keyword {
+  font-weight: 600;
+}
+
+.cms-content .tok-string,
+.cms-content .tok-doctype,
+.cms-content .tok-color {
+  color: var(--ok);
+}
+
+.cms-content .tok-comment {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.cms-content .tok-number,
+.cms-content .tok-literal,
+.cms-content .tok-variable {
+  color: var(--warn);
+}
+
+.cms-content .tok-function,
+.cms-content .tok-decorator,
+.cms-content .tok-annotation {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cms-content .tok-attribute {
+  color: var(--muted);
+}
+
+/* --- media blocks ------------------------------------------------------- */
+/* A player, a download card and a same-origin PDF viewer are content, not
+ * chrome: they keep the article's own rhythm and never grow a second border
+ * around the block's already-rendered figure. */
+.cms-content .cms-media {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cms-content .cms-media audio,
+.cms-content .cms-media video {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.cms-content .cms-media video {
+  block-size: auto;
+  max-block-size: 70vh;
+  object-fit: contain;
+}
+
+.cms-content .cms-media-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.cms-content .cms-media-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cms-content .cms-media-duration {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cms-content .cms-media-transcript,
+.cms-content .cms-file-description {
+  margin: 0;
+  color: var(--text);
+}
+
+/* Authored guidance: a long description and a pointer to an equivalent block.
+   Logical properties only, so both mirror in a right-to-left article. */
+.cms-content .cms-block-description {
+  margin-block: var(--space-1) 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: var(--border-width) solid var(--border);
+  color: var(--muted);
+}
+
+.cms-content .cms-alternative {
+  margin-block: var(--space-1) 0;
+  font-size: 0.85rem;
+}
+
+.cms-content .cms-media-transcript summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.cms-content .cms-media-placeholder,
+.cms-content .cms-card-placeholder {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+
+.cms-content .cms-file-card {
+  padding: var(--space-3);
+  background: var(--bg);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cms-content .cms-file-download,
+.cms-content .cms-document-download {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cms-content .cms-file-download:hover,
+.cms-content .cms-document-download:hover {
+  text-decoration: underline;
+}
+
+.cms-content .cms-file-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cms-content .cms-document figcaption {
+  margin-block-start: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-1);
+  font-size: 0.9rem;
+}
+
+.cms-content .cms-pdf {
+  inline-size: 100%;
+  min-block-size: 20rem;
+  block-size: clamp(20rem, 70vh, 48rem);
+  max-block-size: 48rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+/* --- chemistry ---------------------------------------------------------- */
+.cms-content .cms-chemistry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cms-content .cms-chemistry--reaction,
+.cms-content .cms-chemistry--formula {
+  overflow-x: auto;
+}
+
+.cms-content .cms-math--chem {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.cms-content .cms-chemistry-conditions,
+.cms-content .cms-chemistry-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.cms-content .cms-chem-drawing {
+  min-block-size: 4rem;
+  display: flex;
+  justify-content: center;
+}
+
+.cms-content .cms-chem-drawing[data-chem-notation] {
+  padding-block: var(--space-2);
+}
+
+.cms-content .cms-chem-fallback {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--muted);
+  inline-size: 100%;
+}
+
+.cms-content .cms-chem-alt {
+  color: var(--text);
+}
+
+.cms-content .cms-chem-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cms-content .cms-chem-warning {
+  margin: 0;
+  color: var(--warn);
+  font-size: 0.85rem;
+}
+
+.cms-content .cms-chem-svg {
+  display: block;
+  max-inline-size: 100%;
+  inline-size: auto;
+  block-size: auto;
+  max-block-size: 22rem;
+  margin-inline: auto;
+}
+
+.cms-content .cms-chemistry figcaption {
+  text-align: center;
+}
+
+/* --- cards and container layout ---------------------------------------- */
+.cms-content .cms-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cms-content .cms-group--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: var(--cms-group-align, stretch);
+}
+
+.cms-content .cms-group--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: start;
+}
+
+.cms-content .cms-group-item {
+  flex: var(--cms-child-width, 1) 1 0;
+  min-inline-size: 0;
+  align-self: var(--cms-child-align, auto);
+}
+
+.cms-content .cms-group--grid .cms-group-item {
+  grid-column: span var(--cms-child-span, 1);
+}
+
+.cms-content .cms-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cms-content .cms-card--bordered {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.cms-content .cms-card--plain {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cms-content .cms-card-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cms-content .cms-card-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.cms-content .cms-card-body {
+  margin: 0;
+}
+
+.cms-content .cms-card-action {
+  margin: 0;
+}
+
+.cms-content .cms-card-action a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cms-content .cms-card-image {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-sm);
+}
+
+/* --- table presentation ------------------------------------------------- */
+.cms-content .cms-table caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--space-1);
+  color: var(--muted);
+}
+.cms-content .cms-table .cms-align--center {
+  text-align: center;
+}
+
+.cms-content .cms-table .cms-align--end {
+  text-align: end;
+}
+
+.cms-content .cms-table .cms-align--start {
+  text-align: start;
+}
+
+.cms-content .cms-row--emphasis {
+  font-weight: 600;
+  background: var(--bg);
+}
+
+/* --- block style roles --------------------------------------------------- */
+/* An authored block style names palette roles, never colours: each enumerated
+ * data attribute sets one intermediate custom property, and the box below is
+ * the only consumer. Every value is a design token, so the reader's theme and
+ * scheme keep deciding what a role looks like. Logical properties only; the
+ * gradient angle is the single physical mapping, with the only [dir="rtl"]
+ * companion in the feature. */
+
+.cms-block--styled {
+  margin-block: 0;
+  margin-inline: 0;
+  border-style: solid;
+  border-width: var(--cms-style-border-w, 0);
+  border-color: var(--cms-style-border, transparent);
+  border-radius: var(--cms-style-radius, 0);
+  background-color: var(--cms-style-bg, transparent);
+  color: var(--cms-style-fg, inherit);
+}
+
+.cms-block--styled[data-style-fg="ink"] {
+  --cms-style-fg: var(--text);
+}
+
+.cms-block--styled[data-style-fg="ink-muted"] {
+  --cms-style-fg: var(--muted);
+}
+
+.cms-block--styled[data-style-fg="accent"] {
+  --cms-style-fg: var(--accent);
+}
+
+.cms-block--styled[data-style-fg="ok"] {
+  --cms-style-fg: var(--ok);
+}
+
+.cms-block--styled[data-style-fg="warn"] {
+  --cms-style-fg: var(--warn);
+}
+
+.cms-block--styled[data-style-fg="danger"] {
+  --cms-style-fg: var(--danger);
+}
+
+.cms-block--styled[data-style-fg="on-accent"] {
+  --cms-style-fg: var(--on-accent);
+}
+
+.cms-block--styled[data-style-fg="on-danger"] {
+  --cms-style-fg: var(--on-danger);
+}
+
+.cms-block--styled[data-style-bg="canvas"] {
+  --cms-style-bg: var(--bg);
+}
+
+.cms-block--styled[data-style-bg="surface"] {
+  --cms-style-bg: var(--surface);
+}
+
+.cms-block--styled[data-style-bg="accent"] {
+  --cms-style-bg: var(--accent);
+}
+
+.cms-block--styled[data-style-bg="danger"] {
+  --cms-style-bg: var(--danger);
+}
+
+.cms-block--styled[data-style-border="border"] {
+  --cms-style-border: var(--border);
+}
+
+.cms-block--styled[data-style-border="accent"] {
+  --cms-style-border: var(--accent);
+}
+
+.cms-block--styled[data-style-border="danger"] {
+  --cms-style-border: var(--danger);
+}
+
+.cms-block--styled[data-style-weight="hairline"] {
+  --cms-style-border-w: var(--border-width);
+}
+
+.cms-block--styled[data-style-weight="thick"] {
+  --cms-style-border-w: calc(var(--border-width) * 2);
+}
+
+.cms-block--styled[data-style-radius="none"] {
+  --cms-style-radius: 0;
+}
+
+.cms-block--styled[data-style-radius="sm"] {
+  --cms-style-radius: var(--radius-sm);
+}
+
+.cms-block--styled[data-style-radius="md"] {
+  --cms-style-radius: var(--radius);
+}
+
+.cms-block--styled[data-style-radius="pill"] {
+  --cms-style-radius: var(--radius-pill);
+}
+
+.cms-block--styled[data-style-align="start"] {
+  text-align: start;
+}
+
+.cms-block--styled[data-style-align="center"] {
+  text-align: center;
+}
+
+.cms-block--styled[data-style-align="end"] {
+  text-align: end;
+}
+
+/* The flat first stop stays the background colour, so a client without
+ * gradient support (and print) keeps a readable fill under the text. */
+.cms-block--styled[data-style-gradient] {
+  background-color: var(--cms-style-stop-a, transparent);
+  background-image: linear-gradient(
+    var(--cms-style-angle, to right),
+    var(--cms-style-stop-a, transparent),
+    var(--cms-style-stop-b, transparent)
+  );
+}
+
+.cms-block--styled[data-style-grad-start="canvas"] {
+  --cms-style-stop-a: var(--bg);
+}
+
+.cms-block--styled[data-style-grad-start="surface"] {
+  --cms-style-stop-a: var(--surface);
+}
+
+.cms-block--styled[data-style-grad-end="canvas"] {
+  --cms-style-stop-b: var(--bg);
+}
+
+.cms-block--styled[data-style-grad-end="surface"] {
+  --cms-style-stop-b: var(--surface);
+}
+
+.cms-block--styled[data-style-gradient="to-end"] {
+  --cms-style-angle: to right;
+}
+
+.cms-block--styled[data-style-gradient="to-start"] {
+  --cms-style-angle: to left;
+}
+
+.cms-block--styled[data-style-gradient="to-bottom"] {
+  --cms-style-angle: to bottom;
+}
+
+.cms-block--styled[data-style-gradient="to-top"] {
+  --cms-style-angle: to top;
+}
+
+/* A gradient direction is the one value CSS cannot express logically: an
+ * Arabic article mirrors the two inline directions and keeps the block ones. */
+[dir="rtl"] .cms-block--styled[data-style-gradient="to-end"] {
+  --cms-style-angle: to left;
+}
+
+[dir="rtl"] .cms-block--styled[data-style-gradient="to-start"] {
+  --cms-style-angle: to right;
+}
+

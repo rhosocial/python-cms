@@ -73,7 +73,13 @@ class PostgresStorage:
         return self._pool
 
     def connection_config(self) -> PostgresConnectionConfig:
-        """The typed PostgreSQL coordinates of this deployment."""
+        """The typed PostgreSQL coordinates of this deployment.
+
+        The schema is a connection concern, applied as ``default_schema``:
+        object references are qualified with it unless a model declares its
+        own, and the session's ``search_path`` is never changed. It comes from
+        ``CMS_DB_SCHEMA``; nothing in the model or DDL layer names it.
+        """
         database = self._settings.database
         return PostgresConnectionConfig(
             host=database.host,
@@ -81,7 +87,7 @@ class PostgresStorage:
             database=database.name,
             username=database.user,
             password=database.password,
-            search_path=database.schema,
+            default_schema=database.schema,
         )
 
     def pool_config(self) -> PoolConfig:

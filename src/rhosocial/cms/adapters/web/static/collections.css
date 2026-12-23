@@ -1,0 +1,108 @@
+/* src/rhosocial/cms/adapters/web/static/collections.css
+   The collection index and the member/compilation pages.
+
+   These rules only apply to the three collection templates that link this
+   file, so the shared stylesheet is untouched. Everything is a logical
+   property: the Arabic page mirrors without an override, and every colour
+   comes from a design token. */
+
+/* --- member list: a hairline ledger, not a stack of cards ---------------- */
+
+.cms-member-list {
+  gap: 0;
+}
+
+.cms-member {
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2) 0;
+  background: none;
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  border-block-end: var(--border-width) solid var(--border);
+  border-radius: 0;
+}
+
+.cms-member--excluded {
+  border-inline-start-color: var(--danger);
+}
+
+.cms-member-head {
+  gap: var(--space-2);
+}
+
+/* --- member actions: one aligned row of small ghost buttons -------------- */
+
+.cms-member-actions {
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.cms-member-actions .cms-inline-form {
+  display: flex;
+  align-items: end;
+  gap: var(--space-1);
+}
+
+.cms-member-actions .cms-field {
+  min-inline-size: 0;
+}
+
+.cms-member-actions .cms-field > span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.cms-member-actions .select,
+.cms-member-actions .input {
+  font-size: 0.85rem;
+  padding-block: var(--space-1);
+}
+
+/* Two buttons in one form (a field plus its save) keep their own baseline. */
+.cms-member-actions .button {
+  align-self: end;
+}
+
+/* --- add-member form: fields on one baseline ---------------------------- */
+
+#collections-add .cms-inline-form {
+  align-items: end;
+}
+
+#collections-add .cms-field {
+  min-inline-size: 12rem;
+}
+
+/* --- manifest: compact numbered entries --------------------------------- */
+
+.cms-manifest-list {
+  gap: 0;
+}
+
+.cms-manifest-entry {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2) 0;
+  border: 0;
+  border-block-end: var(--border-width) solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+.cms-manifest-entry .cms-meta {
+  color: var(--muted);
+}
+
+/* --- index: one row per collection, hairline separated ------------------ */
+
+.cms-doc-list {
+  display: grid;
+  gap: 0;
+}
+
+.cms-doc-list-item {
+  padding-block: var(--space-2);
+  border-block-end: var(--border-width) solid var(--border);
+}

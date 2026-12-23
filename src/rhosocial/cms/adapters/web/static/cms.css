@@ -3,7 +3,34 @@
    Logical properties only, so RTL mirrors without overrides. */
 
 .cms-body {
-  min-height: 100vh;
+  min-block-size: 100vh;
+}
+
+/* The skip link is the first focusable element; it stays out of the way until
+   a keyboard user reaches it, then floats over the sticky topbar. */
+.cms-skip {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-control);
+  transform: translateY(-200%);
+  transition: transform 120ms ease;
+}
+
+.cms-skip:focus,
+.cms-skip:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cms-main {
+  scroll-margin-block-start: var(--space-4);
 }
 
 .cms-topbar {
@@ -34,11 +61,38 @@
 
 .cms-locale {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }
 
 .cms-locale select {
+  inline-size: auto;
+}
+
+/* Interface preferences: language, theme and font. Interface state only;
+   logical properties keep the controls mirrored in right-to-left pages. */
+
+.cms-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cms-pref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cms-pref__label {
+  white-space: nowrap;
+}
+
+.cms-pref select {
   inline-size: auto;
 }
 
@@ -139,21 +193,22 @@
 .cms-default-submit {
   justify-self: start;
 }
-
+/* The block list is one prose flow, not a grid of cards: the vertical rhythm
+   is declared with the canvas rules further down, never by a container gap. */
 .cms-block-list {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-3);
 }
 
+/* A block is its rendered fragment. No padding, border, background or radius
+   at rest; hover and selection add one thin rule around it instead. */
 .cms-block {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-sm);
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
 }
 
 .cms-block-head {
@@ -189,6 +244,13 @@
 .cms-table {
   border-collapse: collapse;
   inline-size: 100%;
+}
+
+.cms-table caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--space-1);
+  color: var(--muted);
 }
 
 .cms-table th,
@@ -363,12 +425,10 @@
   min-inline-size: 2.5rem;
 }
 
-.cms-block {
-  position: relative;
-}
-
+/* The row itself is not the drag handle: dragging starts from the toolbar's
+   handle, so prose keeps a text cursor at rest. */
 .cms-block[draggable="true"] {
-  cursor: grab;
+  cursor: text;
 }
 
 .cms-block.cms-dragging {
@@ -426,15 +486,9 @@
   padding-block-start: var(--space-2);
 }
 
-.cms-content {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.cms-content .cms-latex {
-  direction: ltr;
-  text-align: start;
-}
+/* The reading projection of `.cms-content` moved to static/content.css, which
+ * only the document and preview pages link; the editor canvas keeps its own
+ * source-oriented styling here. */
 
 .cms-embed a {
   padding: var(--space-2) var(--space-3);
@@ -449,3 +503,1457 @@
   margin-block: var(--space-4);
 }
 
+
+/* --- editor shell: outline / canvas / rail ------------------------------- */
+
+.cms-editor-page {
+  block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cms-main--editor {
+  flex: 1;
+  display: flex;
+  min-block-size: 0;
+  max-inline-size: none;
+  margin-inline: 0;
+  padding: 0;
+}
+
+.editor-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-block-end: var(--border-width) solid var(--border);
+}
+
+.editor-topbar__start,
+.editor-topbar__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.editor-topbar__brand {
+  color: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.editor-topbar__divider {
+  color: var(--muted);
+}
+
+.editor-topbar__doc {
+  overflow: hidden;
+  max-inline-size: 22rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.editor-topbar__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  color: var(--muted);
+}
+
+.editor-topbar__form {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.input--sm,
+.select--sm {
+  padding-block: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.editor-topbar__form .input--sm {
+  inline-size: 9rem;
+}
+
+.article-shell {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(17rem, 23rem);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "outline canvas rail"
+    "status status status";
+  min-block-size: 0;
+}
+
+.editor-outline {
+  grid-area: outline;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-inline-end: var(--border-width) solid var(--border);
+  background: var(--surface);
+}
+
+.editor-outline__title {
+  margin-block: 0 var(--space-3);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.editor-outline__hint {
+  margin-block-start: var(--space-3);
+}
+
+.outline-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline-link {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outline-link:hover {
+  background: var(--bg);
+  text-decoration: none;
+}
+
+.outline-link[aria-current="true"] {
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.outline-list__item--2 { padding-inline-start: 0; }
+.outline-list__item--3 { padding-inline-start: var(--space-3); }
+.outline-list__item--4 { padding-inline-start: var(--space-5); }
+.outline-list__item--5,
+.outline-list__item--6 { padding-inline-start: var(--space-6); }
+
+.editor-canvas {
+  grid-area: canvas;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  min-inline-size: 0;
+}
+
+.editor-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.editor-doc {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 54rem;
+  margin-inline: auto;
+}
+
+.cms-default-submit {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.doc-head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.doc-eyebrow {
+  margin: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.doc-title {
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: var(--font-display-weight);
+  letter-spacing: var(--font-display-tracking);
+  line-height: var(--font-display-leading);
+}
+
+.doc-title:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* The title stays an input, but it keeps the shared focus ring: a tint alone
+   is not a visible focus indicator (2.4.7). */
+.doc-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.doc-blocks {
+  /* The canvas is one continuous prose column; the block rhythm is below. */
+  position: relative;
+}
+
+[data-block-row] {
+  scroll-margin-block-start: var(--space-5);
+}
+
+.block-anchor {
+  color: var(--muted);
+}
+
+.editor-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+  border-inline-start: var(--border-width) solid var(--border);
+  background: var(--surface);
+}
+
+.editor-rail .tabs {
+  flex: none;
+  padding-inline: var(--space-2);
+}
+
+.editor-rail .tabs [role="tab"] {
+  text-decoration: none;
+}
+
+.rail-panel {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+.rail-panel--chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rail-chat-head h3 {
+  margin: 0;
+}
+
+.chat-messages {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1;
+  min-block-size: 6rem;
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-message {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+}
+
+.chat-message--user {
+  border-inline-start: 3px solid var(--muted);
+}
+
+.chat-message--assistant {
+  border-inline-start: 3px solid var(--accent);
+}
+
+.chat-message--notice {
+  border-inline-start: 3px solid var(--warn);
+  color: var(--muted);
+}
+
+.chat-message--error {
+  border-inline-start: 3px solid var(--danger);
+  color: var(--danger);
+}
+
+.chat-message__author,
+.chat-message__body {
+  margin: 0;
+}
+
+.chat-message__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  align-content: center;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-card);
+  color: var(--muted);
+  text-align: center;
+}
+
+.chat-empty__title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.composer__input {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.composer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The one-line reminder under the composer, like the other chat surfaces:
+   static text, no chrome, logical spacing so Arabic reads right-to-left. */
+.cms-assist-disclaimer {
+  margin-block: var(--space-2) 0;
+  margin-inline: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.composer__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inspector-block {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.inspector-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.inspector-fields dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.inspector-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inspector-meta {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.inspector-meta pre {
+  margin: 0;
+  font-size: 0.8rem;
+  overflow-x: auto;
+}
+
+.history-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-entry {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.history-entry__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.editor-statusbar {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4);
+  border-block-start: var(--border-width) solid var(--border);
+  background: var(--surface);
+}
+
+.media-block {
+  max-inline-size: 54rem;
+  margin: var(--space-5) auto 0;
+}
+
+/* --- WYSIWYG canvas ------------------------------------------------------
+   The canvas is the finished document, not a form: a block is only its
+   rendered fragment, set in the article's own margins and typography. The
+   form layer stays in the DOM for the no-JavaScript path; editor.js switches
+   it on for the block being edited. Everything is logical-property based, so
+   RTL mirrors without overrides. */
+
+.doc-blocks {
+  /* One gap between blocks; a heading pulls the block that follows it closer,
+     so prose headings stay attached to their text. */
+  --cms-block-gap: 1.25em;
+  --cms-block-gap-tight: 0.5em;
+  --cms-block-outline-offset: 0.35rem;
+}
+
+.doc-blocks > [data-block-row] {
+  margin-block: var(--cms-block-gap) 0;
+  padding: 0;
+}
+
+.doc-blocks > [data-block-row]:first-child {
+  margin-block-start: 0;
+}
+
+/* The heading row's negative end margin collapses with the next row's start
+   margin, leaving exactly the tight gap after a heading. */
+.doc-blocks > [data-block-row][data-block-type="heading"] {
+  margin-block-end: calc(var(--cms-block-gap-tight) - var(--cms-block-gap));
+}
+
+/* Hover and selection draw one thin rule around the block, never a panel. */
+.doc-blocks > [data-block-row]:hover,
+.doc-blocks > [data-block-row]:focus-within {
+  outline: var(--border-width) solid var(--border);
+  outline-offset: var(--cms-block-outline-offset);
+}
+
+.doc-blocks > [data-block-row].is-selected,
+.doc-blocks > [data-block-row].is-editing {
+  outline: var(--border-width) solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  outline-offset: var(--cms-block-outline-offset);
+}
+
+.cms-block-view {
+  min-block-size: 1.5rem;
+  padding: 0;
+}
+
+.cms-block-view > :first-child {
+  margin-block-start: 0;
+}
+
+.cms-block-view > :last-child {
+  margin-block-end: 0;
+}
+
+.cms-block-view img {
+  max-inline-size: 100%;
+}
+
+/* Prose is edited on the rendered text itself, in the same size and leading:
+   entering edit mode never moves the layout. */
+.cms-block-view[contenteditable="true"] {
+  outline: var(--border-width) solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  outline-offset: var(--cms-block-outline-offset);
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+/* The floating toolbar carries the kind badge and the block id, so the block
+   body has no second row. At rest it is out of the document's flow. */
+.cms-block-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cms-block-toolbar__type {
+  font-size: 0.7rem;
+}
+
+.cms-block-toolbar__id {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.cms-block-toolbar__actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cms-block-toolbar__actions .icon-button {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  font-size: 0.85rem;
+}
+
+[data-enhanced="true"] .cms-block-toolbar {
+  position: absolute;
+  inset-block-start: calc(-1 * 2rem);
+  inset-inline-end: var(--space-2);
+  z-index: 3;
+  inline-size: max-content;
+  max-inline-size: calc(100% - var(--space-3));
+  flex-wrap: nowrap;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 10%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 120ms ease;
+}
+
+[data-enhanced="true"] .cms-block:hover > .cms-block-toolbar,
+[data-enhanced="true"] .cms-block:focus-within > .cms-block-toolbar,
+[data-enhanced="true"] .cms-block.is-selected > .cms-block-toolbar,
+[data-enhanced="true"] .cms-block.is-editing > .cms-block-toolbar {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+[data-enhanced="true"] .cms-block-edit {
+  display: none;
+}
+
+[data-enhanced="true"] .cms-block.is-editing .cms-block-edit {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Inline prose is edited on the rendered view itself; the textarea stays in
+   the form (a hidden control still submits) as the value carrier. */
+[data-enhanced="true"] .cms-block-edit--inline .cms-block-source-label {
+  display: none;
+}
+
+/* Source blocks edit their textarea: it is set in the same monospace size and
+   leading as the rendered projection, so the swap does not jump. */
+[data-enhanced="true"] .cms-block-edit--source .cms-block-source {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  min-block-size: 6rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-code);
+}
+
+/* Source blocks keep their toolbar-level controls; the settings panel is for
+   structured kinds. */
+[data-enhanced="true"] .cms-block-edit--source .cms-block-settings {
+  display: none;
+}
+
+/* Structured blocks show a compact settings panel only while the block is
+   selected: the whole edit layer is display: none at rest. */
+.cms-block-settings {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--border);
+}
+
+.cms-block-placeholder {
+  margin: 0;
+}
+
+/* Between every block a small plus appears in the gap on hover. It never
+   takes layout space and never draws a full-width bar. */
+.cms-block-inserter {
+  display: none;
+  list-style: none;
+}
+
+[data-enhanced="true"] .cms-block-inserter {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  block-size: 0;
+  margin-block-start: calc(var(--cms-block-gap) / 2 - 0.75rem);
+  pointer-events: none;
+}
+
+.cms-inserter-button {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 120ms ease, visibility 120ms ease;
+}
+
+[data-enhanced="true"] .cms-block:hover + .cms-block-inserter .cms-inserter-button,
+[data-enhanced="true"] .cms-block:focus-within + .cms-block-inserter .cms-inserter-button,
+[data-enhanced="true"] .cms-block-inserter:hover .cms-inserter-button,
+[data-enhanced="true"] .cms-block-inserter:focus-within .cms-inserter-button,
+[data-enhanced="true"] .cms-inserter-button:focus-visible {
+  opacity: 1;
+  visibility: visible;
+  color: var(--accent);
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* --- containers ---------------------------------------------------------
+   Nested rows stay one flat list in the DOM -- the form posts parallel
+   arrays and block_parent carries the tree -- so depth is expressed as an
+   indent, never as nested markup. The group view is the layout shell; its
+   children are the following rows. All properties are logical, so an RTL
+   document mirrors without overrides. */
+
+.cms-group {
+  display: flow-root;
+}
+
+.cms-group--stack {
+  display: block;
+}
+
+.cms-group--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.cms-group--row > * {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.cms-group--grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+/* An empty container is a place to drop blocks, not a framed box: it gets a
+   little room and stays otherwise invisible until it is hovered. */
+.cms-block-view .cms-group:empty {
+  min-block-size: 2rem;
+}
+
+.doc-blocks [data-block-depth="1"] {
+  margin-inline-start: var(--space-4);
+}
+
+.doc-blocks [data-block-depth="2"] {
+  margin-inline-start: calc(2 * var(--space-4));
+}
+
+.doc-blocks [data-block-depth="3"] {
+  margin-inline-start: calc(3 * var(--space-4));
+}
+
+.doc-blocks [data-block-depth="4"] {
+  margin-inline-start: calc(4 * var(--space-4));
+}
+
+/* A nested row is told apart by its indent, never by a vertical rule. */
+
+.cms-js-only {
+  display: none;
+}
+
+[data-enhanced="true"] .cms-js-only {
+  display: inline-flex;
+}
+
+.editor-toolbar__hint {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 60rem) {
+  .article-shell {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas:
+      "canvas"
+      "rail"
+      "outline"
+      "status";
+    block-size: auto;
+  }
+
+  .cms-editor-page {
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .editor-outline,
+  .editor-rail {
+    border-inline: 0;
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .editor-rail {
+    min-block-size: 30rem;
+  }
+}
+
+/* --- collections and compilation manifests ------------------------------
+   Member and manifest rows are flat lists with logical borders, so an RTL
+   page mirrors without an override. */
+
+.cms-member-list,
+.cms-manifest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cms-member {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-inline-start: 3px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cms-member--excluded {
+  border-inline-start-color: var(--danger);
+}
+
+.cms-member-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.cms-member-position,
+.cms-manifest-position {
+  min-inline-size: 2rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cms-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.cms-manifest-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* --- media and layout blocks in the editor canvas ---------------------- */
+/* The canvas keeps the reading projection's structure without its finished
+ * typography; the typed settings stay a dense grid under the rendered view. */
+.cms-block-settings .cms-field {
+  min-inline-size: 0;
+}
+
+.cms-block-settings .cms-field textarea {
+  min-block-size: 3rem;
+}
+
+.cms-block-view .cms-media-placeholder,
+.cms-block-view .cms-card-placeholder {
+  color: var(--muted);
+}
+
+.cms-block-view .cms-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cms-block-view .cms-group--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.cms-block-view .cms-group-item {
+  flex: var(--cms-child-width, 1) 1 0;
+  min-inline-size: 0;
+  align-self: var(--cms-child-align, auto);
+}
+
+.cms-block-view .cms-card--bordered {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cms-block-view .cms-chem-drawing {
+  min-block-size: 3rem;
+}
+
+.cms-block-view .cms-chem-warning {
+  color: var(--warn);
+}
+
+
+/* --- accessibility findings panel ---------------------------------------- */
+
+.a11y-findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline: 0;
+  margin-block: var(--space-2);
+  list-style: none;
+}
+
+.a11y-finding {
+  padding-inline-start: var(--space-2);
+  border-inline-start: var(--border-width) solid var(--border);
+}
+
+.a11y-finding__link {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.a11y-ack-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+
+/* --- block style roles --------------------------------------------------- */
+/* The editor canvas loads this sheet, not content.css, so the same role rules
+ * are mirrored here: a styled block must look the same while it is edited.
+ * Each enumerated data attribute sets one intermediate custom property, and
+ * the box below is the only consumer. Every value is a design token, so the
+ * reader's theme and scheme keep deciding what a role looks like. Logical
+ * properties only; the gradient angle is the single physical mapping, with
+ * the only [dir="rtl"] companion in the feature. */
+
+.cms-block--styled {
+  margin-block: 0;
+  margin-inline: 0;
+  border-style: solid;
+  border-width: var(--cms-style-border-w, 0);
+  border-color: var(--cms-style-border, transparent);
+  border-radius: var(--cms-style-radius, 0);
+  background-color: var(--cms-style-bg, transparent);
+  color: var(--cms-style-fg, inherit);
+}
+
+.cms-block--styled[data-style-fg="ink"] {
+  --cms-style-fg: var(--text);
+}
+
+.cms-block--styled[data-style-fg="ink-muted"] {
+  --cms-style-fg: var(--muted);
+}
+
+.cms-block--styled[data-style-fg="accent"] {
+  --cms-style-fg: var(--accent);
+}
+
+.cms-block--styled[data-style-fg="ok"] {
+  --cms-style-fg: var(--ok);
+}
+
+.cms-block--styled[data-style-fg="warn"] {
+  --cms-style-fg: var(--warn);
+}
+
+.cms-block--styled[data-style-fg="danger"] {
+  --cms-style-fg: var(--danger);
+}
+
+.cms-block--styled[data-style-fg="on-accent"] {
+  --cms-style-fg: var(--on-accent);
+}
+
+.cms-block--styled[data-style-fg="on-danger"] {
+  --cms-style-fg: var(--on-danger);
+}
+
+.cms-block--styled[data-style-bg="canvas"] {
+  --cms-style-bg: var(--bg);
+}
+
+.cms-block--styled[data-style-bg="surface"] {
+  --cms-style-bg: var(--surface);
+}
+
+.cms-block--styled[data-style-bg="accent"] {
+  --cms-style-bg: var(--accent);
+}
+
+.cms-block--styled[data-style-bg="danger"] {
+  --cms-style-bg: var(--danger);
+}
+
+.cms-block--styled[data-style-border="border"] {
+  --cms-style-border: var(--border);
+}
+
+.cms-block--styled[data-style-border="accent"] {
+  --cms-style-border: var(--accent);
+}
+
+.cms-block--styled[data-style-border="danger"] {
+  --cms-style-border: var(--danger);
+}
+
+.cms-block--styled[data-style-weight="hairline"] {
+  --cms-style-border-w: var(--border-width);
+}
+
+.cms-block--styled[data-style-weight="thick"] {
+  --cms-style-border-w: calc(var(--border-width) * 2);
+}
+
+.cms-block--styled[data-style-radius="none"] {
+  --cms-style-radius: 0;
+}
+
+.cms-block--styled[data-style-radius="sm"] {
+  --cms-style-radius: var(--radius-sm);
+}
+
+.cms-block--styled[data-style-radius="md"] {
+  --cms-style-radius: var(--radius);
+}
+
+.cms-block--styled[data-style-radius="pill"] {
+  --cms-style-radius: var(--radius-pill);
+}
+
+.cms-block--styled[data-style-align="start"] {
+  text-align: start;
+}
+
+.cms-block--styled[data-style-align="center"] {
+  text-align: center;
+}
+
+.cms-block--styled[data-style-align="end"] {
+  text-align: end;
+}
+
+/* The flat first stop stays the background colour, so a client without
+ * gradient support (and print) keeps a readable fill under the text. */
+.cms-block--styled[data-style-gradient] {
+  background-color: var(--cms-style-stop-a, transparent);
+  background-image: linear-gradient(
+    var(--cms-style-angle, to right),
+    var(--cms-style-stop-a, transparent),
+    var(--cms-style-stop-b, transparent)
+  );
+}
+
+.cms-block--styled[data-style-grad-start="canvas"] {
+  --cms-style-stop-a: var(--bg);
+}
+
+.cms-block--styled[data-style-grad-start="surface"] {
+  --cms-style-stop-a: var(--surface);
+}
+
+.cms-block--styled[data-style-grad-end="canvas"] {
+  --cms-style-stop-b: var(--bg);
+}
+
+.cms-block--styled[data-style-grad-end="surface"] {
+  --cms-style-stop-b: var(--surface);
+}
+
+.cms-block--styled[data-style-gradient="to-end"] {
+  --cms-style-angle: to right;
+}
+
+.cms-block--styled[data-style-gradient="to-start"] {
+  --cms-style-angle: to left;
+}
+
+.cms-block--styled[data-style-gradient="to-bottom"] {
+  --cms-style-angle: to bottom;
+}
+
+.cms-block--styled[data-style-gradient="to-top"] {
+  --cms-style-angle: to top;
+}
+
+/* A gradient direction is the one value CSS cannot express logically: an
+ * Arabic article mirrors the two inline directions and keeps the block ones. */
+[dir="rtl"] .cms-block--styled[data-style-gradient="to-end"] {
+  --cms-style-angle: to left;
+}
+
+[dir="rtl"] .cms-block--styled[data-style-gradient="to-start"] {
+  --cms-style-angle: to right;
+}
+
+
+/* --- block style controls in the editor ---------------------------------- */
+
+.cms-style-fields {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--border);
+}
+
+.cms-style-fields > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cms-style-fields .cms-field {
+  min-inline-size: 0;
+}
+
+/* --- copilot context meter ------------------------------------------------
+   The assist-context pattern of the shared design system
+   (50-patterns/assist-context.css) is not in the webui release this deployment
+   installs, so its semantic class names are kept exactly and carried by these
+   base rules; when the pattern ships it refines the same markup instead of
+   replacing it. Every measure is logical, so an Arabic editor mirrors without
+   an override, and the tones are the small semantic set the pattern defines. */
+
+.assist-context {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: 0.8rem;
+}
+
+.assist-context__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.assist-context__summary .assist-context__title {
+  font-weight: 600;
+}
+
+.assist-context__summary .assist-context__total {
+  margin-inline-start: auto;
+}
+
+.assist-context__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.assist-context__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.assist-context__title {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.assist-context__total,
+.assist-context__cache,
+.assist-context__tokens,
+.assist-context__percent {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.assist-context__cache {
+  margin-inline-start: auto;
+}
+
+.assist-context__budget {
+  margin: 0;
+}
+
+/* tones: one semantic set, each entry a token; the swatch inherits it. */
+.assist-context [data-tone="accent"] {
+  --assist-tone: var(--accent);
+}
+
+.assist-context [data-tone="ok"] {
+  --assist-tone: var(--ok);
+}
+
+.assist-context [data-tone="warn"] {
+  --assist-tone: var(--warn);
+}
+
+.assist-context [data-tone="danger"] {
+  --assist-tone: var(--danger);
+}
+
+.assist-context [data-tone="muted"] {
+  --assist-tone: var(--muted);
+}
+
+.assist-context [data-tone="text"] {
+  --assist-tone: var(--text);
+}
+
+.assist-context__bar {
+  display: flex;
+  overflow: hidden;
+  block-size: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.assist-context__segment {
+  flex-grow: var(--share, 1);
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 2px;
+  background: var(--assist-tone, var(--muted));
+}
+
+.assist-context__sources {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assist-context__source {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+.assist-context__source:hover,
+.assist-context__source:focus-visible {
+  background: var(--bg);
+}
+
+.assist-context__source:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.assist-context__swatch {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 2px;
+  background: var(--assist-tone, var(--muted));
+}
+
+.assist-context__name {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.assist-context__stable {
+  margin-inline-start: var(--space-1);
+  font-size: 0.65rem;
+}
+
+.assist-context__percent {
+  min-inline-size: 4ch;
+  text-align: end;
+}
+
+.assist-context__chart {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  block-size: 3.5rem;
+  padding-block-start: var(--space-1);
+  border-block-end: var(--border-width) solid var(--border);
+}
+
+.assist-context__turn {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  block-size: var(--total, 100%);
+  min-inline-size: 2px;
+}
+
+.assist-context__tick {
+  flex-grow: var(--share, 1);
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-block-size: 1px;
+  background: var(--assist-tone, var(--muted));
+}
+
+.assist-context__turn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assist-context__delta,
+.assist-context__hint {
+  margin: 0;
+}
+
+.assist-context__empty {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+/* --- busy regions ---------------------------------------------------------
+   While a write is in flight the target block is locked from the state the
+   page itself holds: data-busy/aria-busy on the row, inert on its editable
+   region, and this decorative overlay. The dot lattice is direction-neutral
+   and the geometry is logical (inset-block / inset-inline), so right-to-left
+   needs no override. Under prefers-reduced-motion the overlay is static.
+   Only target rows carry data-busy; the rest of the article stays usable. */
+
+.cms-busy-overlay {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+  border-radius: var(--radius-control);
+  background-color: color-mix(in srgb, var(--surface) 55%, transparent);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 45%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 9px 9px;
+  animation: cms-busy-drift 1.1s linear infinite;
+}
+
+.cms-block[data-busy="true"] > .cms-busy-overlay {
+  display: block;
+}
+
+/* A busy block dims its body but keeps its identity readable. */
+.cms-block[data-busy="true"] > .cms-block-view {
+  opacity: 0.55;
+}
+
+@keyframes cms-busy-drift {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 9px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-busy-overlay {
+    animation: none;
+  }
+}
+
+/* ── copilot turn stream ──────────────────────────────────────
+   The answer streams in as text; the caret is the only motion, and it is
+   removed entirely under prefers-reduced-motion. Tool rows, code blocks and
+   token colours are pure CSS surfaces over DOM the script built. */
+
+.chat-message--streaming .chat-message__body::after {
+  content: "▍";
+  margin-inline-start: 0.1em;
+  color: var(--accent);
+  animation: cms-caret-blink 1s steps(2, start) infinite;
+}
+
+@keyframes cms-caret-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message--streaming .chat-message__body::after {
+    content: "…";
+    animation: none;
+  }
+
+  .chat-message--settled {
+    transition: none;
+  }
+}
+
+.chat-message--settled {
+  transition: border-color 160ms ease;
+}
+
+.chat-tools {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-tool {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: 0.85em;
+}
+
+.chat-tool[data-state="running"] {
+  border-color: var(--accent);
+}
+
+.chat-tool[data-state="error"],
+.chat-tool[data-state="refused"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.chat-tool__state {
+  color: var(--muted);
+}
+
+.assist-code {
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-code);
+  background: var(--bg);
+}
+
+.tok--keyword {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tok--string {
+  color: var(--ok);
+}
+
+.tok--number {
+  color: var(--warn);
+}
+
+.tok--comment {
+  color: var(--muted);
+  font-style: italic;
+}

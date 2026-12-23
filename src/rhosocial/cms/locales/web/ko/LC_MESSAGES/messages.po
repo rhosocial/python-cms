@@ -1,0 +1,2475 @@
+# rhosocial-cms: the web component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# Korean translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 13:55+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ko\n"
+"Language-Team: ko <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: By %(name)s
+msgid "web.article.meta.author"
+msgstr "%(name)s 작성"
+
+#. English: Author
+msgid "web.article.meta.field.author"
+msgstr "작성자"
+
+#. English: Reading time
+msgid "web.article.meta.field.reading_time"
+msgstr "읽는 시간"
+
+#. English: Updated
+msgid "web.article.meta.field.updated"
+msgstr "업데이트"
+
+#. English: Version
+msgid "web.article.meta.field.version"
+msgstr "버전"
+
+#. English: Word count
+msgid "web.article.meta.field.words"
+msgstr "단어 수"
+
+#. English: Article info
+msgid "web.article.meta.info"
+msgstr "글 정보"
+
+#. English: Article metadata
+msgid "web.article.meta.info_label"
+msgstr "글 메타데이터"
+
+#. English: Reading time assumes %(rate)s words per minute.
+msgid "web.article.meta.rate_hint"
+msgstr "읽는 시간은 분당 %(rate)s단어를 기준으로 계산합니다."
+
+#. English: %(minutes)s min read
+msgid "web.article.meta.reading_time"
+msgstr "%(minutes)s분 소요"
+
+#. English: Updated %(when)s
+msgid "web.article.meta.updated"
+msgstr "%(when)s에 업데이트"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.article.meta.words"
+msgid_plural "web.article.meta.words.plural"
+msgstr[0] "단어 %(count)s개"
+
+#. English: Copilot
+msgid "web.assist.copilot"
+msgstr "코파일럿"
+
+#. English: Some context was unavailable: %(warnings)s
+msgid "web.assist.degraded"
+msgstr "일부 문맥을 사용할 수 없었습니다: %(warnings)s"
+
+#. English: The assistant can make mistakes; verify important information.
+msgid "web.assist.disclaimer"
+msgstr "도우미는 실수할 수 있으니 중요한 정보는 확인하십시오."
+
+#. English: The copilot could not answer; the document is unchanged. Try again.
+msgid "web.assist.failed"
+msgstr "코파일럿이 답하지 못했습니다. 문서는 그대로입니다. 다시 시도하십시오."
+
+#. English: The copilot message is invalid.
+msgid "web.assist.invalid"
+msgstr "코파일럿 메시지가 올바르지 않습니다."
+
+#. English: The copilot declined this request.
+msgid "web.assist.refused"
+msgstr "코파일럿이 이 요청을 거절했습니다."
+
+#. English: The copilot is unavailable in this deployment: no completion client is configured.
+msgid "web.assist.unavailable"
+msgstr "이 배포에서는 코파일럿을 사용할 수 없습니다. 완성 클라이언트가 구성되지 않았습니다."
+
+#. English: The message references a block that is not in this document.
+msgid "web.assist.unknown_reference"
+msgstr "메시지가 이 문서에 없는 블록을 참조합니다."
+
+#. English: You
+msgid "web.assist.user"
+msgstr "나"
+
+#. English: Named groups
+msgid "web.audience.groups"
+msgstr "지정 그룹"
+
+#. English: Organization
+msgid "web.audience.organization"
+msgstr "조직"
+
+#. English: Private
+msgid "web.audience.private"
+msgstr "비공개"
+
+#. English: Public
+msgid "web.audience.public"
+msgstr "공개"
+
+#. English: Named users
+msgid "web.audience.users"
+msgstr "지정 사용자"
+
+#. English: Alternative text
+msgid "web.blocks.alt_text"
+msgstr "대체 텍스트"
+
+#. English: Attribution
+msgid "web.blocks.attribution"
+msgstr "출처"
+
+#. English: Caption
+msgid "web.blocks.caption"
+msgstr "설명"
+
+#. English: python
+msgid "web.blocks.code_language_placeholder"
+msgstr "python"
+
+#. English: Embed title
+msgid "web.blocks.embed_title"
+msgstr "삽입 제목"
+
+#. English: Embed URL
+msgid "web.blocks.embed_url"
+msgstr "삽입 URL"
+
+#. English: Display
+msgid "web.blocks.formula_display"
+msgstr "별행"
+
+#. English: Inline
+msgid "web.blocks.formula_inline"
+msgstr "인라인"
+
+#. English: Formula layout
+msgid "web.blocks.formula_layout"
+msgstr "수식 배치"
+
+#. English: Group layout
+msgid "web.blocks.group_layout"
+msgstr "그룹 배치"
+
+#. English: Heading level
+msgid "web.blocks.heading_level"
+msgstr "제목 수준"
+
+#. English: Decorative
+msgid "web.blocks.image_decorative"
+msgstr "장식용"
+
+#. English: Described
+msgid "web.blocks.image_described"
+msgstr "설명됨"
+
+#. English: Image purpose
+msgid "web.blocks.image_purpose"
+msgstr "이미지 용도"
+
+#. English: Grid
+msgid "web.blocks.layout_grid"
+msgstr "격자"
+
+#. English: Row
+msgid "web.blocks.layout_row"
+msgstr "가로 줄"
+
+#. English: Stacked
+msgid "web.blocks.layout_stack"
+msgstr "세로 쌓기"
+
+#. English: Bulleted
+msgid "web.blocks.list_bulleted"
+msgstr "글머리 기호"
+
+#. English: List items (one per line)
+msgid "web.blocks.list_items"
+msgstr "목록 항목(한 줄에 하나)"
+
+#. English: Numbered
+msgid "web.blocks.list_numbered"
+msgstr "번호 매김"
+
+#. English: List style
+msgid "web.blocks.list_style"
+msgstr "목록 스타일"
+
+#. English: Media id
+msgid "web.blocks.media_id"
+msgstr "미디어 ID"
+
+#. English: Header cells (separated by |)
+msgid "web.blocks.table_header"
+msgstr "머리글 셀(|로 구분)"
+
+#. English: Rows (one per line, cells separated by |)
+msgid "web.blocks.table_rows"
+msgstr "행(한 줄에 한 행, 셀은 |로 구분)"
+
+#. English: Code
+msgid "web.blocks.type_code"
+msgstr "코드"
+
+#. English: Divider
+msgid "web.blocks.type_divider"
+msgstr "구분선"
+
+#. English: Embed
+msgid "web.blocks.type_embed"
+msgstr "삽입"
+
+#. English: Group
+msgid "web.blocks.type_group"
+msgstr "그룹"
+
+#. English: Heading
+msgid "web.blocks.type_heading"
+msgstr "제목"
+
+#. English: Image
+msgid "web.blocks.type_image"
+msgstr "이미지"
+
+#. English: Math (LaTeX)
+msgid "web.blocks.type_latex"
+msgstr "수식 (LaTeX)"
+
+#. English: List
+msgid "web.blocks.type_list"
+msgstr "목록"
+
+#. English: Markdown
+msgid "web.blocks.type_markdown"
+msgstr "Markdown"
+
+#. English: Mermaid diagram
+msgid "web.blocks.type_mermaid"
+msgstr "Mermaid 다이어그램"
+
+#. English: Paragraph
+msgid "web.blocks.type_paragraph"
+msgstr "문단"
+
+#. English: Quote
+msgid "web.blocks.type_quote"
+msgstr "인용"
+
+#. English: Table
+msgid "web.blocks.type_table"
+msgstr "표"
+
+#. English: It can read this document and the blocks you reference.
+msgid "web.chat.empty_hint"
+msgstr "이 문서와 참조한 블록을 읽을 수 있습니다."
+
+#. English: Ask the copilot
+msgid "web.chat.empty_title"
+msgstr "코파일럿에게 묻기"
+
+#. English: Copilot conversation
+msgid "web.chat.messages"
+msgstr "코파일럿 대화"
+
+#. English: CMS copilot
+msgid "web.chat.model"
+msgstr "CMS 코파일럿"
+
+#. English: Copilot
+msgid "web.chat.title"
+msgstr "코파일럿"
+
+#. English: Add member
+msgid "web.collections.add_member"
+msgstr "구성원 추가"
+
+#. English: Back to the collection
+msgid "web.collections.back"
+msgstr "컬렉션으로 돌아가기"
+
+#. English: Collection %(title)s
+msgid "web.collections.detail_title"
+msgstr "컬렉션 %(title)s"
+
+#. English: Document
+msgid "web.collections.document"
+msgstr "문서"
+
+#. English: Document id or slug
+msgid "web.collections.document_hint"
+msgstr "문서 ID 또는 슬러그"
+
+#. English: Download as JSON
+msgid "web.collections.download_manifest"
+msgstr "JSON으로 내려받기"
+
+#. English: There are no collections yet.
+msgid "web.collections.empty"
+msgstr "아직 컬렉션이 없습니다."
+
+#. English: Excluded
+msgid "web.collections.excluded"
+msgstr "제외됨"
+
+#. English: In compilation
+msgid "web.collections.exclusion"
+msgstr "편성에 포함"
+
+#. English: Included
+msgid "web.collections.included"
+msgstr "포함됨"
+
+#. English: Collections group articles and state how to combine them.
+msgid "web.collections.index_hint"
+msgstr "컬렉션은 글을 묶고 어떻게 결합할지 지정합니다."
+
+#. English: Compilation manifest
+msgid "web.collections.manifest"
+msgstr "편성 매니페스트"
+
+#. English: Compilation id %(id)s
+msgid "web.collections.manifest_compilation"
+msgstr "편성 ID %(id)s"
+
+#. English: Digest %(digest)s
+msgid "web.collections.manifest_digest"
+msgstr "다이제스트 %(digest)s"
+
+#. English: Manifest of %(title)s
+msgid "web.collections.manifest_of"
+msgstr "%(title)s의 매니페스트"
+
+#. English: This collection cannot be compiled yet.
+msgid "web.collections.manifest_refused"
+msgstr "이 컬렉션은 아직 편성할 수 없습니다."
+
+#. English: %(document)s has no pinned version; pin it or exclude it.
+msgid "web.collections.manifest_unpinned"
+msgstr "%(document)s에 고정 버전이 없습니다. 고정하거나 제외하십시오."
+
+#. English: inline
+msgid "web.collections.media_inline"
+msgstr "포함"
+
+#. English: linked
+msgid "web.collections.media_linked"
+msgstr "연결"
+
+#. English: Media %(mode)s
+msgid "web.collections.media_mode"
+msgstr "미디어 %(mode)s"
+
+#. English: omitted
+msgid "web.collections.media_omit"
+msgstr "생략"
+
+#. English: %(count)s member | %(count)s members
+msgid "web.collections.member_count"
+msgid_plural "web.collections.member_count.plural"
+msgstr[0] "구성원 %(count)s명"
+
+#. English: Members
+msgid "web.collections.members"
+msgstr "구성원"
+
+#. English: This collection has no members yet.
+msgid "web.collections.members_empty"
+msgstr "이 컬렉션에는 아직 구성원이 없습니다."
+
+#. English: Numbering %(scope)s
+msgid "web.collections.numbering_scope"
+msgstr "번호 매김 %(scope)s"
+
+#. English: Open the manifest
+msgid "web.collections.open_manifest"
+msgstr "매니페스트 열기"
+
+#. English: Pinned to version %(number)s
+msgid "web.collections.pinned_version"
+msgstr "버전 %(number)s에 고정"
+
+#. English: Pinned version
+msgid "web.collections.pinned_version_label"
+msgstr "고정 버전"
+
+#. English: Role
+msgid "web.collections.role"
+msgstr "역할"
+
+#. English: Appendix
+msgid "web.collections.role_appendix"
+msgstr "부록"
+
+#. English: Back matter
+msgid "web.collections.role_back_matter"
+msgstr "뒤부속"
+
+#. English: Chapter
+msgid "web.collections.role_chapter"
+msgstr "장"
+
+#. English: Cover
+msgid "web.collections.role_cover"
+msgstr "표지"
+
+#. English: Custom
+msgid "web.collections.role_custom"
+msgstr "사용자 지정"
+
+#. English: Front matter
+msgid "web.collections.role_front_matter"
+msgstr "앞부속"
+
+#. English: References
+msgid "web.collections.role_references"
+msgstr "참고 문헌"
+
+#. English: Collection
+msgid "web.collections.scope_collection"
+msgstr "컬렉션"
+
+#. English: Document
+msgid "web.collections.scope_document"
+msgstr "문서"
+
+#. English: Local
+msgid "web.collections.scope_local"
+msgstr "로컬"
+
+#. English: Set role
+msgid "web.collections.set_role"
+msgstr "역할 지정"
+
+#. English: Move %(title)s up
+msgid "web.collections.member_move_up"
+msgstr "%(title)s 위로 이동"
+
+#. English: Move %(title)s down
+msgid "web.collections.member_move_down"
+msgstr "%(title)s 아래로 이동"
+
+#. English: Save role for %(title)s
+msgid "web.collections.member_save_role"
+msgstr "%(title)s의 역할 저장"
+
+#. English: Save pinned version for %(title)s
+msgid "web.collections.member_save_pin"
+msgstr "%(title)s의 고정 버전 저장"
+
+#. English: Save exclusion for %(title)s
+msgid "web.collections.member_save_exclusion"
+msgstr "%(title)s의 제외 설정 저장"
+
+#. English: Remove %(title)s
+msgid "web.collections.member_remove"
+msgstr "%(title)s 제거"
+
+#. English: Collections
+msgid "web.collections.title"
+msgstr "컬렉션"
+
+#. English: TOC depth %(depth)s
+msgid "web.collections.toc_depth"
+msgstr "목차 깊이 %(depth)s"
+
+#. English: Not pinned
+msgid "web.collections.unpinned"
+msgstr "고정 안 됨"
+
+#. English: Not readable
+msgid "web.collections.unreadable"
+msgstr "읽을 수 없음"
+
+#. English: Content
+msgid "web.common.content"
+msgstr "내용"
+
+#. English: Drag to reorder
+msgid "web.common.drag_to_reorder"
+msgstr "끌어서 순서 변경"
+
+#. English: Duplicate
+msgid "web.common.duplicate"
+msgstr "복제"
+
+#. English: Edit
+msgid "web.common.edit"
+msgstr "편집"
+
+#. English: File
+msgid "web.common.file"
+msgstr "파일"
+
+#. English: Language
+msgid "web.common.language"
+msgstr "언어"
+
+#. English: Media
+msgid "web.common.media"
+msgstr "미디어"
+
+#. English: Move down
+msgid "web.common.move_down"
+msgstr "아래로 이동"
+
+#. English: Move up
+msgid "web.common.move_up"
+msgstr "위로 이동"
+
+#. English: Note
+msgid "web.common.note"
+msgstr "메모"
+
+#. English: Redo
+msgid "web.common.redo"
+msgstr "다시 실행"
+
+#. English: Remove
+msgid "web.common.remove"
+msgstr "제거"
+
+#. English: Save
+msgid "web.common.save"
+msgstr "저장"
+
+#. English: Title
+msgid "web.common.title"
+msgstr "제목"
+
+#. English: Undo
+msgid "web.common.undo"
+msgstr "실행 취소"
+
+#. English: Message the copilot
+msgid "web.composer.label"
+msgstr "코파일럿에게 보내는 메시지"
+
+#. English: Ask about this document…
+msgid "web.composer.placeholder"
+msgstr "이 문서에 대해 질문…"
+
+#. English: Remove reference %(id)s
+msgid "web.composer.reference_remove"
+msgstr "참조 %(id)s 제거"
+
+#. English: Type @block-id to reference a block, or press Mod+J.
+msgid "web.composer.references_hint"
+msgstr "@block-id를 입력해 블록을 참조하거나 Mod+J를 누르십시오."
+
+#. English: inserts the current block reference
+msgid "web.composer.selection_hint"
+msgstr "현재 블록 참조를 삽입합니다"
+
+#. English: Send
+msgid "web.composer.send"
+msgstr "보내기"
+
+#. English: Mod+J
+msgid "web.composer.shortcut"
+msgstr "Mod+J"
+
+#. English: Added
+msgid "web.diff.added"
+msgstr "추가"
+
+#. English: After
+msgid "web.diff.after"
+msgstr "이후"
+
+#. English: Back to the timeline
+msgid "web.diff.back"
+msgstr "타임라인으로 돌아가기"
+
+#. English: Before
+msgid "web.diff.before"
+msgstr "이전"
+
+#. English: Changed
+msgid "web.diff.changed"
+msgstr "변경"
+
+#. English: %(current)s / %(total)s
+msgid "web.diff.counter"
+msgstr "%(current)s / %(total)s"
+
+#. English: Word-level changes
+msgid "web.diff.inline_words"
+msgstr "단어 수준 변경"
+
+#. English: Changed blocks
+msgid "web.diff.jump_list"
+msgstr "변경된 블록"
+
+#. English: Jump to change %(number)s
+msgid "web.diff.jump_to"
+msgstr "변경 %(number)s로 이동"
+
+#. English: Change navigation
+msgid "web.diff.navigation"
+msgstr "변경 탐색"
+
+#. English: Next change
+msgid "web.diff.next_change"
+msgstr "다음 변경"
+
+#. English: Previous change
+msgid "web.diff.previous_change"
+msgstr "이전 변경"
+
+#. English: Removed
+msgid "web.diff.removed"
+msgstr "삭제"
+
+#. English: The two versions have the same blocks.
+msgid "web.diff.same"
+msgstr "두 버전의 블록이 같습니다."
+
+#. English: Added %(added)s, removed %(removed)s, changed %(changed)s
+msgid "web.diff.summary"
+msgstr "추가 %(added)s, 삭제 %(removed)s, 변경 %(changed)s"
+
+#. English: Swap versions
+msgid "web.diff.swap"
+msgstr "버전 맞바꾸기"
+
+#. English: Difference from version %(from)s to %(to)s
+msgid "web.diff.title"
+msgstr "버전 %(from)s에서 %(to)s까지의 차이"
+
+#. English: Unchanged blocks (%(count)s)
+msgid "web.diff.unchanged"
+msgstr "변경되지 않은 블록 (%(count)s)"
+
+#. English: Expand up
+msgid "web.diff.expand_up"
+msgstr "위로 펼치기"
+
+#. English: Expand down
+msgid "web.diff.expand_down"
+msgstr "아래로 펼치기"
+
+#. English: Show all
+msgid "web.diff.expand_all"
+msgstr "모두 표시"
+
+#. English: Search the changes
+msgid "web.diff.search_label"
+msgstr "변경 검색"
+
+#. English: Search this diff
+msgid "web.diff.search_placeholder"
+msgstr "이 차이점에서 검색"
+
+#. English: %(total)s: both %(both)s · new %(new)s · old %(old)s
+msgid "web.diff.search_counter"
+msgstr "%(total)s건: 양쪽 %(both)s · 새 %(new)s · 오래된 %(old)s"
+
+#. English: No matches
+msgid "web.diff.search_none"
+msgstr "일치 없음"
+
+#. English: Wrapped around
+msgid "web.diff.search_wrap"
+msgstr "다른 쪽 끝으로 순환했습니다"
+
+#. English: Previous match
+msgid "web.diff.match_previous"
+msgstr "이전 일치"
+
+#. English: Next match
+msgid "web.diff.match_next"
+msgstr "다음 일치"
+
+#. English: Shortcuts
+msgid "web.diff.shortcuts_open"
+msgstr "바로가기"
+
+#. English: Keyboard shortcuts
+msgid "web.diff.shortcuts_title"
+msgstr "키보드 바로가기"
+
+#. English: First change / last change
+msgid "web.diff.shortcut_first_last"
+msgstr "첫 / 마지막 변경"
+
+#. English: Next match / previous match
+msgid "web.diff.shortcut_matches"
+msgstr "다음 일치 / 이전 일치"
+
+#. English: Clear the search or close this sheet
+msgid "web.diff.shortcut_escape"
+msgstr "검색 지우기 또는 패널 닫기"
+
+#. English: This sheet
+msgid "web.diff.shortcut_sheet"
+msgstr "이 패널"
+
+#. English: The browser's own find stays available: Ctrl/⌘+F.
+msgid "web.diff.shortcuts_native_find"
+msgstr "브라우저 기본 찾기도 그대로 사용할 수 있습니다: Ctrl/⌘+F."
+
+#. English: “Change N” and “match N” are two different counters.
+msgid "web.diff.shortcuts_counters"
+msgstr "‘변경 N’과 ‘일치 N’은 서로 다른 카운터입니다."
+
+#. English: Close
+msgid "web.diff.shortcuts_close"
+msgstr "닫기"
+
+#. English: View
+msgid "web.diff.view"
+msgstr "보기"
+
+#. English: Inline
+msgid "web.diff.view_inline"
+msgstr "인라인"
+
+#. English: Side by side
+msgid "web.diff.view_side_by_side"
+msgstr "나란히"
+
+#. English: Collections
+msgid "web.document.collections"
+msgstr "컬렉션"
+
+#. English: Edit this document
+msgid "web.document.edit"
+msgstr "이 문서 편집"
+
+#. English: Not published
+msgid "web.document.not_published"
+msgstr "게시되지 않음"
+
+#. English: Published
+msgid "web.document.published"
+msgstr "게시됨"
+
+#. English: Version %(number)s
+msgid "web.document.version"
+msgstr "버전 %(number)s"
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.documents.count"
+msgid_plural "web.documents.count.plural"
+msgstr[0] "문서 %(count)s개"
+
+#. English: No documents are visible to you.
+msgid "web.documents.empty"
+msgstr "볼 수 있는 문서가 없습니다."
+
+#. English: More documents exist than this page shows.
+msgid "web.documents.more"
+msgstr "이 페이지에 표시되는 것보다 많은 문서가 있습니다."
+
+#. English: Autosave
+msgid "web.editor.autosave"
+msgstr "자동 저장"
+
+#. English: Autosave first: there is no working copy to commit.
+msgid "web.editor.autosave_first"
+msgstr "먼저 자동 저장하십시오. 확정할 작업 사본이 없습니다."
+
+#. English: Back to the editor
+msgid "web.editor.back"
+msgstr "편집기로 돌아가기"
+
+#. English: Block palette
+msgid "web.editor.block_palette"
+msgstr "블록 팔레트"
+
+#. English: Block settings
+msgid "web.editor.block_settings"
+msgstr "블록 설정"
+
+#. English: %(count)s blocks
+msgid "web.editor.block_summary"
+msgstr "블록 %(count)s개"
+
+#. English: Block actions
+msgid "web.editor.block_toolbar"
+msgstr "블록 작업"
+
+#. English: Block type
+msgid "web.editor.block_type"
+msgstr "블록 유형"
+
+#. English: Rendered block
+msgid "web.editor.block_view"
+msgstr "렌더링된 블록"
+
+#. English: Click a block to edit it in place; Escape finishes editing.
+msgid "web.editor.canvas_hint"
+msgstr "블록을 클릭하면 그 자리에서 편집합니다. Escape로 편집을 끝냅니다."
+
+#. English: Document canvas
+msgid "web.editor.canvas_label"
+msgstr "문서 캔버스"
+
+#. English: Copied to the clipboard.
+msgid "web.editor.conflict_copied"
+msgstr "클립보드에 복사했습니다."
+
+#. English: Copy my changes
+msgid "web.editor.conflict_copy"
+msgstr "내 변경 복사"
+
+#. English: Could not copy; download the file instead.
+msgid "web.editor.conflict_copy_failed"
+msgstr "복사하지 못했습니다. 대신 파일을 내려받으십시오."
+
+#. English: Download my changes
+msgid "web.editor.conflict_download"
+msgstr "내 변경 내려받기"
+
+#. English: Your edits are kept in this page; reload to see the latest working copy before saving
+#. again.
+msgid "web.editor.conflict_help"
+msgstr "편집 내용은 이 페이지에 남습니다. 다시 저장하기 전에 새로 불러와 최신 작업 사본을 확인하십시오."
+
+#. English: Your edits stay in this page until you reload.
+msgid "web.editor.conflict_keep"
+msgstr "다시 불러올 때까지 편집 내용은 이 페이지에 남습니다."
+
+#. English: Reload the server copy
+msgid "web.editor.conflict_reload"
+msgstr "서버 사본 다시 불러오기"
+
+#. English: Reload and discard your local edits?
+msgid "web.editor.conflict_reload_confirm"
+msgstr "다시 불러와 로컬 편집 내용을 버리시겠습니까?"
+
+#. English: The server working copy is at revision %(revision)s.
+msgid "web.editor.conflict_revision"
+msgstr "서버 작업 사본은 리비전 %(revision)s입니다."
+
+#. English: Document revision %(revision)s
+msgid "web.editor.document_revision"
+msgstr "문서 리비전 %(revision)s"
+
+#. English: Domain metadata (read-only)
+msgid "web.editor.domain_metadata"
+msgstr "도메인 메타데이터(읽기 전용)"
+
+#. English: Done editing
+msgid "web.editor.done_editing"
+msgstr "편집 끝내기"
+
+#. English: Working copy revision %(revision)s, based on %(base)s
+msgid "web.editor.draft_revision"
+msgstr "작업 사본 리비전 %(revision)s, 기반 %(base)s"
+
+#. English: Edit block
+msgid "web.editor.edit_block"
+msgstr "블록 편집"
+
+#. English: Working copy
+msgid "web.editor.eyebrow"
+msgstr "작업 사본"
+
+#. English: Head version %(number)s
+msgid "web.editor.head_version"
+msgstr "머리 버전 %(number)s"
+
+#. English: Undo and redo apply to this editing session only; they create no version.
+msgid "web.editor.history_hint"
+msgstr "실행 취소와 다시 실행은 이 편집 세션에만 적용되며 버전을 만들지 않습니다."
+
+#. English: Insert block
+msgid "web.editor.insert_block"
+msgstr "블록 삽입"
+
+#. English: Insert through the form (works without JavaScript)
+msgid "web.editor.insert_form_hint"
+msgstr "양식으로 삽입(JavaScript 없이 동작)"
+
+#. English: Insert block here
+msgid "web.editor.insert_here"
+msgstr "여기에 블록 삽입"
+
+#. English: Insert position
+msgid "web.editor.insert_position"
+msgstr "삽입 위치"
+
+#. English: The new block joins the parent of the block at that position.
+msgid "web.editor.insert_position_hint"
+msgstr "새 블록은 그 위치 블록의 상위에 들어갑니다."
+
+#. English: The file is stored by the local media provider and referenced by id; the working copy is
+#. autosaved, not versioned.
+msgid "web.editor.media_hint"
+msgstr "파일은 로컬 미디어 제공자가 저장하고 ID로 참조합니다. 작업 사본은 자동 저장되며 버전이 되지 않습니다."
+
+#. English: New block text
+msgid "web.editor.new_block_text"
+msgstr "새 블록 텍스트"
+
+#. English: No CSRF token is available; writes will be refused.
+msgid "web.editor.no_csrf"
+msgstr "CSRF 토큰이 없어 쓰기 요청이 거부됩니다."
+
+#. English: After block %(number)s
+msgid "web.editor.position_after"
+msgstr "블록 %(number)s 뒤"
+
+#. English: At the end
+msgid "web.editor.position_end"
+msgstr "맨 끝"
+
+#. English: At the top
+msgid "web.editor.position_top"
+msgstr "맨 위"
+
+#. English: Publication
+msgid "web.editor.publication"
+msgstr "게시"
+
+#. English: Publish version
+msgid "web.editor.publish"
+msgstr "버전 게시"
+
+#. English: Published on %(channel)s
+msgid "web.editor.published_on"
+msgstr "%(channel)s에 게시됨"
+
+#. English: Read page
+msgid "web.editor.read_page"
+msgstr "읽기 페이지"
+
+#. English: Saving commits the autosaved working copy as a new immutable version.
+msgid "web.editor.save_hint"
+msgstr "저장하면 자동 저장된 작업 사본이 새 불변 버전으로 확정됩니다."
+
+#. English: Save version
+msgid "web.editor.save_version"
+msgstr "버전 저장"
+
+#. English: Type / in an empty block to insert another one.
+msgid "web.editor.slash_hint"
+msgstr "빈 블록에서 /를 입력하면 다른 블록을 삽입할 수 있습니다."
+
+#. English: Autosave conflict: reload before editing further.
+msgid "web.editor.status_conflict"
+msgstr "자동 저장 충돌: 계속 편집하기 전에 다시 불러오십시오."
+
+#. English: Unsaved changes…
+msgid "web.editor.status_dirty"
+msgstr "저장하지 않은 변경…"
+
+#. English: Autosave failed; your edits stay in this page.
+msgid "web.editor.status_failed"
+msgstr "자동 저장에 실패했습니다. 편집 내용은 이 페이지에 남습니다."
+
+#. English: Autosave refused (%(status)s).
+msgid "web.editor.status_refused"
+msgstr "자동 저장이 거부되었습니다 (%(status)s)."
+
+#. English: Autosaved (working copy only).
+msgid "web.editor.status_saved"
+msgstr "자동 저장했습니다(작업 사본만)."
+
+#. English: Autosaving…
+msgid "web.editor.status_saving"
+msgstr "자동 저장 중…"
+
+#. English: Edit %(title)s
+msgid "web.editor.title"
+msgstr "%(title)s 편집"
+
+#. English: Document title
+msgid "web.editor.title_label"
+msgstr "문서 제목"
+
+#. English: Unpublish %(channel)s
+msgid "web.editor.unpublish"
+msgstr "%(channel)s 게시 취소"
+
+#. English: Updated %(when)s
+msgid "web.editor.updated"
+msgstr "%(when)s에 업데이트"
+
+#. English: Upload and insert media
+msgid "web.editor.upload_media"
+msgstr "미디어 업로드 및 삽입"
+
+#. English: %(count)s version | %(count)s versions
+msgid "web.editor.version_count"
+msgid_plural "web.editor.version_count.plural"
+msgstr[0] "버전 %(count)s개"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.editor.word_count"
+msgid_plural "web.editor.word_count.plural"
+msgstr[0] "단어 %(count)s개"
+
+#. English: Back to documents
+msgid "web.errors.back_to_documents"
+msgstr "문서 목록으로 돌아가기"
+
+#. English: The CSRF token is missing or does not match the session.
+msgid "web.errors.csrf_invalid"
+msgstr "CSRF 토큰이 없거나 세션과 일치하지 않습니다."
+
+#. English: Forbidden
+msgid "web.errors.forbidden"
+msgstr "권한 없음"
+
+#. English: The submitted form is invalid.
+msgid "web.errors.invalid_form"
+msgstr "제출한 양식이 올바르지 않습니다."
+
+#. English: Request refused
+msgid "web.errors.refused"
+msgstr "요청이 거부되었습니다"
+
+#. English: The request could not be completed.
+msgid "web.errors.unexpected"
+msgstr "요청을 완료할 수 없습니다."
+
+#. English: Atom
+msgid "web.feed.atom"
+msgstr "Atom"
+
+#. English: RSS
+msgid "web.feed.rss"
+msgstr "RSS"
+
+#. English: Compare with previous
+msgid "web.history.compare"
+msgstr "이전 버전과 비교"
+
+#. English: No versions yet.
+msgid "web.history.empty"
+msgstr "아직 버전이 없습니다."
+
+#. English: Open the timeline
+msgid "web.history.timeline"
+msgstr "타임라인 열기"
+
+#. English: Version history
+msgid "web.history.title"
+msgstr "버전 기록"
+
+#. English: There is no block to inspect.
+msgid "web.inspector.empty"
+msgstr "검사할 블록이 없습니다."
+
+#. English: Jump to block
+msgid "web.inspector.jump"
+msgstr "블록으로 이동"
+
+#. English: This block carries no x-* metadata.
+msgid "web.inspector.no_metadata"
+msgstr "이 블록에는 x-* 메타데이터가 없습니다."
+
+#. English: Title and content are edited in the canvas.
+msgid "web.meta.readonly_hint"
+msgstr "제목과 내용은 캔버스에서 편집합니다."
+
+#. English: Manage sharing
+msgid "web.meta.share"
+msgstr "공유 관리"
+
+#. English: Slug
+msgid "web.meta.slug"
+msgstr "슬러그"
+
+#. English: Summary
+msgid "web.meta.summary"
+msgstr "요약"
+
+#. English: Tags
+msgid "web.meta.tags"
+msgstr "태그"
+
+#. English: No tags.
+msgid "web.meta.tags_empty"
+msgstr "태그가 없습니다."
+
+#. English: Document metadata
+msgid "web.meta.title"
+msgstr "문서 메타데이터"
+
+#. English: Collections
+msgid "web.nav.collections"
+msgstr "컬렉션"
+
+#. English: Documents
+msgid "web.nav.documents"
+msgstr "문서"
+
+#. English: Preview
+msgid "web.nav.preview"
+msgstr "미리보기"
+
+#. English: Sharing
+msgid "web.nav.sharing"
+msgstr "공유"
+
+#. English: Suggestions
+msgid "web.nav.suggestions"
+msgstr "제안"
+
+#. English: Versions
+msgid "web.nav.versions"
+msgstr "버전"
+
+#. English: Member compilation flag updated.
+msgid "web.notices.exclusion_changed"
+msgstr "구성원의 편성 표시를 업데이트했습니다."
+
+#. English: Media stored and inserted into the working copy.
+msgid "web.notices.media_inserted"
+msgstr "미디어를 저장해 작업 사본에 삽입했습니다."
+
+#. English: Member added to the collection.
+msgid "web.notices.member_added"
+msgstr "컬렉션에 구성원을 추가했습니다."
+
+#. English: Member order updated.
+msgid "web.notices.member_moved"
+msgstr "구성원 순서를 업데이트했습니다."
+
+#. English: Member removed from the collection.
+msgid "web.notices.member_removed"
+msgstr "컬렉션에서 구성원을 제거했습니다."
+
+#. English: Publication pointer deactivated.
+msgid "web.notices.publication_deactivated"
+msgstr "게시 포인터를 비활성화했습니다."
+
+#. English: Publication pointer moved.
+msgid "web.notices.publication_moved"
+msgstr "게시 포인터를 옮겼습니다."
+
+#. English: Member role updated.
+msgid "web.notices.role_changed"
+msgstr "구성원 역할을 업데이트했습니다."
+
+#. English: Sharing updated.
+msgid "web.notices.sharing_updated"
+msgstr "공유 설정을 업데이트했습니다."
+
+#. English: Suggestion accepted and committed as a new version.
+msgid "web.notices.suggestion_accepted"
+msgstr "제안을 수락해 새 버전으로 확정했습니다."
+
+#. English: Suggestion rejected; the document is unchanged.
+msgid "web.notices.suggestion_rejected"
+msgstr "제안을 거절했습니다. 문서는 그대로입니다."
+
+#. English: Member pinned to a version.
+msgid "web.notices.version_pinned"
+msgstr "구성원을 버전에 고정했습니다."
+
+#. English: An old version was restored as a new version.
+msgid "web.notices.version_restored"
+msgstr "이전 버전을 새 버전으로 복원했습니다."
+
+#. English: Saved as a new immutable version.
+msgid "web.notices.version_saved"
+msgstr "새 불변 버전으로 저장했습니다."
+
+#. English: Member unpinned.
+msgid "web.notices.version_unpinned"
+msgstr "구성원 고정을 해제했습니다."
+
+#. English: Working copy autosaved (no version was created).
+msgid "web.notices.working_copy_autosaved"
+msgstr "작업 사본을 자동 저장했습니다(버전은 만들지 않았습니다)."
+
+#. English: Headings in this document appear here.
+msgid "web.outline.empty"
+msgstr "이 문서의 제목이 여기에 표시됩니다."
+
+#. English: Select a heading to jump to its block.
+msgid "web.outline.hint"
+msgstr "제목을 선택하면 해당 블록으로 이동합니다."
+
+#. English: Outline
+msgid "web.outline.title"
+msgstr "개요"
+
+#. English: Working copy revision %(revision)s, based on version %(number)s
+msgid "web.preview.draft_base_version"
+msgstr "작업 사본 리비전 %(revision)s, 버전 %(number)s 기반"
+
+#. English: Showing version %(number)s
+msgid "web.preview.showing_version"
+msgstr "버전 %(number)s 표시 중"
+
+#. English: Preview of %(title)s
+msgid "web.preview.title"
+msgstr "%(title)s 미리보기"
+
+#. English: This rendering is not published; only signed-in readers who may see the document can open
+#. it.
+msgid "web.preview.unpublished"
+msgstr "이 렌더링은 게시되지 않았습니다. 문서를 볼 수 있는 로그인 사용자만 열 수 있습니다."
+
+#. English: Editor panels
+msgid "web.rail.label"
+msgstr "편집기 패널"
+
+#. English: Audience
+msgid "web.sharing.audience"
+msgstr "공개 범위"
+
+#. English: Choose a valid audience.
+msgid "web.sharing.audience_invalid"
+msgstr "올바른 공개 범위를 선택하십시오."
+
+#. English: Expires at (UTC)
+msgid "web.sharing.expires_at"
+msgstr "만료 (UTC)"
+
+#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+msgid "web.sharing.expiry_hint"
+msgstr "만료 후에는 문서가 비공개로 동작합니다. 만료가 없으면 비워 두십시오."
+
+#. English: Expiry must be a valid date and time.
+msgid "web.sharing.expiry_invalid"
+msgstr "만료 일시는 올바른 날짜와 시간이어야 합니다."
+
+#. English: Save sharing
+msgid "web.sharing.save"
+msgstr "공유 저장"
+
+#. English: Subjects
+msgid "web.sharing.subjects"
+msgstr "대상"
+
+#. English: One user or group id per line; only the named users and named groups audiences read them.
+msgid "web.sharing.subjects_hint"
+msgstr "줄마다 사용자 또는 그룹 ID 하나. 지정 사용자와 지정 그룹 공개 범위만 이를 읽습니다."
+
+#. English: The subjects do not match the chosen audience: give unique ids for named users or groups,
+#. and none for the other audiences.
+msgid "web.sharing.subjects_invalid"
+msgstr "대상이 선택한 공개 범위와 맞지 않습니다. 지정 사용자나 지정 그룹에는 고유 ID를 주고 다른 공개 범위에는 주지 마십시오."
+
+#. English: Sharing of %(title)s
+msgid "web.sharing.title"
+msgstr "%(title)s의 공유"
+
+#. English: No catalogue for this language; the interface falls back to %(language)s.
+msgid "web.shell.fallback"
+msgstr "이 언어의 카탈로그가 아직 없습니다. 인터페이스는 %(language)s로 표시됩니다."
+
+#. English: Font
+msgid "web.shell.font"
+msgstr "글꼴"
+
+#. English: Humanist
+msgid "web.shell.font_humanist"
+msgstr "휴머니스트"
+
+#. English: Mono
+msgid "web.shell.font_mono"
+msgstr "고정폭"
+
+#. English: Sans
+msgid "web.shell.font_sans"
+msgstr "산세리프"
+
+#. English: Serif
+msgid "web.shell.font_serif"
+msgstr "세리프"
+
+#. English: Interface preferences
+msgid "web.shell.preferences"
+msgstr "인터페이스 설정"
+
+#. English: Color scheme
+msgid "web.shell.scheme"
+msgstr "색상 구성"
+
+#. English: Auto
+msgid "web.shell.scheme_auto"
+msgstr "자동"
+
+#. English: Dark
+msgid "web.shell.scheme_dark"
+msgstr "어둡게"
+
+#. English: Light
+msgid "web.shell.scheme_light"
+msgstr "밝게"
+
+#. English: Theme
+msgid "web.shell.theme"
+msgstr "테마"
+
+#. English: Default
+msgid "web.shell.theme_default"
+msgstr "기본"
+
+#. English: Accept suggestion
+msgid "web.suggestions.accept"
+msgstr "제안 수락"
+
+#. English: Based on version %(number)s
+msgid "web.suggestions.based_on"
+msgstr "버전 %(number)s 기반"
+
+#. English: There are no pending suggestions.
+msgid "web.suggestions.empty"
+msgstr "대기 중인 제안이 없습니다."
+
+#. English: Reject suggestion
+msgid "web.suggestions.reject"
+msgstr "제안 거절"
+
+#. English: stale
+msgid "web.suggestions.stale"
+msgstr "오래됨"
+
+#. English: Suggestions of %(title)s
+msgid "web.suggestions.title"
+msgstr "%(title)s의 제안"
+
+#. English: Chat
+msgid "web.tabs.chat"
+msgstr "대화"
+
+#. English: History
+msgid "web.tabs.history"
+msgstr "기록"
+
+#. English: Inspector
+msgid "web.tabs.inspector"
+msgstr "검사기"
+
+#. English: Meta
+msgid "web.tabs.meta"
+msgstr "메타"
+
+#. English: Compare two versions
+msgid "web.versions.compare"
+msgstr "두 버전 비교"
+
+#. English: Version difference
+msgid "web.versions.difference_title"
+msgstr "버전 차이"
+
+#. English: From version
+msgid "web.versions.from"
+msgstr "시작 버전"
+
+#. English: head
+msgid "web.versions.head"
+msgstr "머리"
+
+#. English: Restore as new version
+msgid "web.versions.restore"
+msgstr "새 버전으로 복원"
+
+#. English: Restore note
+msgid "web.versions.restore_note"
+msgstr "복원 메모"
+
+#. English: Pick a start and a target version; the compare controls follow your choice.
+msgid "web.versions.selection_hint"
+msgstr "시작 버전과 대상 버전을 선택하면 비교 컨트롤이 그 선택을 따릅니다."
+
+#. English: Show difference
+msgid "web.versions.show_difference"
+msgstr "차이 표시"
+
+#. English: Versions of %(title)s
+msgid "web.versions.title"
+msgstr "%(title)s의 버전"
+
+#. English: To version
+msgid "web.versions.to"
+msgstr "끝 버전"
+
+#. English: Audio
+msgid "web.blocks.type_audio"
+msgstr "오디오"
+
+#. English: Video
+msgid "web.blocks.type_video"
+msgstr "비디오"
+
+#. English: File
+msgid "web.blocks.type_file"
+msgstr "파일"
+
+#. English: PDF
+msgid "web.blocks.type_document"
+msgstr "PDF"
+
+#. English: Chemistry
+msgid "web.blocks.type_chemistry"
+msgstr "화학"
+
+#. English: Card
+msgid "web.blocks.type_card"
+msgstr "카드"
+
+#. English: Display name
+msgid "web.blocks.display_name"
+msgstr "표시 이름"
+
+#. English: Transcript
+msgid "web.blocks.transcript"
+msgstr "대본"
+
+#. English: Duration (seconds)
+msgid "web.blocks.duration"
+msgstr "재생 시간(초)"
+
+#. English: Poster media id
+msgid "web.blocks.poster_media_id"
+msgstr "포스터 미디어 ID"
+
+#. English: Captions language
+msgid "web.blocks.captions_language"
+msgstr "자막 언어"
+
+#. English: Captions label
+msgid "web.blocks.captions_label"
+msgstr "자막 레이블"
+
+#. English: MIME type
+msgid "web.blocks.mime_type"
+msgstr "MIME 형식"
+
+#. English: Size (bytes)
+msgid "web.blocks.byte_size"
+msgstr "크기(바이트)"
+
+#. English: Description
+msgid "web.blocks.description"
+msgstr "설명"
+
+#. English: Page count
+msgid "web.blocks.page_count"
+msgstr "페이지 수"
+
+#. English: Chemistry kind
+msgid "web.blocks.chemistry_kind"
+msgstr "화학 종류"
+
+#. English: Reaction
+msgid "web.blocks.chemistry_reaction"
+msgstr "반응식"
+
+#. English: Molecular formula
+msgid "web.blocks.chemistry_formula"
+msgstr "분자식"
+
+#. English: Structure
+msgid "web.blocks.chemistry_structure"
+msgstr "구조식"
+
+#. English: Source (mhchem or structure notation)
+msgid "web.blocks.chemistry_source"
+msgstr "출처(mhchem 또는 구조 표기법)"
+
+#. English: Structure notation
+msgid "web.blocks.structure_notation"
+msgstr "구조 표기법"
+
+#. English: SMILES
+msgid "web.blocks.notation_smiles"
+msgstr "SMILES"
+
+#. English: InChI
+msgid "web.blocks.notation_inchi"
+msgstr "InChI"
+
+#. English: Molfile
+msgid "web.blocks.notation_molfile"
+msgstr "Molfile"
+
+#. English: Compound name
+msgid "web.blocks.compound_name"
+msgstr "화합물 이름"
+
+#. English: Conditions
+msgid "web.blocks.conditions"
+msgstr "조건"
+
+#. English: Eyebrow
+msgid "web.blocks.eyebrow"
+msgstr "상단 문구"
+
+#. English: Link URL
+msgid "web.blocks.card_link_url"
+msgstr "링크 URL"
+
+#. English: Link label
+msgid "web.blocks.card_link_label"
+msgstr "링크 레이블"
+
+#. English: Width (relative weight)
+msgid "web.blocks.width"
+msgstr "너비(상대 가중치)"
+
+#. English: Alignment
+msgid "web.blocks.align"
+msgstr "정렬"
+
+#. English: Default
+msgid "web.blocks.align_default"
+msgstr "기본"
+
+#. English: Start
+msgid "web.blocks.align_start"
+msgstr "시작"
+
+#. English: Center
+msgid "web.blocks.align_center"
+msgstr "가운데"
+
+#. English: End
+msgid "web.blocks.align_end"
+msgstr "끝"
+
+#. English: Stretch
+msgid "web.blocks.align_stretch"
+msgstr "늘이기"
+
+#. English: Column alignment (start, center, end)
+msgid "web.blocks.table_column_align"
+msgstr "열 정렬(시작, 가운데, 끝)"
+
+#. English: Emphasis rows (comma separated)
+msgid "web.blocks.table_emphasis_rows"
+msgstr "강조 행(쉼표로 구분)"
+
+#. English: Style
+msgid "web.blocks.style"
+msgstr "스타일"
+
+#. English: Colours come from the reader's theme; an override names a role, never a colour.
+msgid "web.blocks.style_hint"
+msgstr "색상은 독자의 테마에서 나옵니다. 재정의는 색이 아니라 역할을 지정합니다."
+
+#. English: Text colour
+msgid "web.blocks.style_foreground"
+msgstr "글자 색"
+
+#. English: Background
+msgid "web.blocks.style_background"
+msgstr "배경"
+
+#. English: Gradient direction
+msgid "web.blocks.style_gradient_direction"
+msgstr "그라데이션 방향"
+
+#. English: Gradient from
+msgid "web.blocks.style_gradient_start"
+msgstr "그라데이션 시작"
+
+#. English: Gradient to
+msgid "web.blocks.style_gradient_end"
+msgstr "그라데이션 끝"
+
+#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+msgid "web.blocks.style_gradient_hint"
+msgstr "그라데이션은 정지점 사이에서 하나의 글자 색을 유지하므로 표면 사이에서만 이어집니다."
+
+#. English: Border colour
+msgid "web.blocks.style_border_color"
+msgstr "테두리 색"
+
+#. English: Border weight
+msgid "web.blocks.style_border_weight"
+msgstr "테두리 두께"
+
+#. English: Corner radius
+msgid "web.blocks.style_radius"
+msgstr "모서리 반경"
+
+#. English: Text alignment
+msgid "web.blocks.style_align"
+msgstr "텍스트 정렬"
+
+#. English: Default (theme)
+msgid "web.blocks.style_default"
+msgstr "기본값(테마)"
+
+#. English: Body text
+msgid "web.blocks.role_ink"
+msgstr "본문"
+
+#. English: Muted text
+msgid "web.blocks.role_ink_muted"
+msgstr "흐린 글자"
+
+#. English: Accent
+msgid "web.blocks.role_accent"
+msgstr "강조"
+
+#. English: Success
+msgid "web.blocks.role_ok"
+msgstr "성공"
+
+#. English: Warning
+msgid "web.blocks.role_warn"
+msgstr "경고"
+
+#. English: Danger
+msgid "web.blocks.role_danger"
+msgstr "위험"
+
+#. English: On accent
+msgid "web.blocks.role_on_accent"
+msgstr "강조 위"
+
+#. English: On danger
+msgid "web.blocks.role_on_danger"
+msgstr "위험 위"
+
+#. English: Page background
+msgid "web.blocks.role_canvas"
+msgstr "페이지 배경"
+
+#. English: Panel background
+msgid "web.blocks.role_surface"
+msgstr "패널 배경"
+
+#. English: Border
+msgid "web.blocks.role_border"
+msgstr "테두리"
+
+#. English: Square
+msgid "web.blocks.style_radius_none"
+msgstr "각진 모서리"
+
+#. English: Small
+msgid "web.blocks.style_radius_sm"
+msgstr "작게"
+
+#. English: Medium
+msgid "web.blocks.style_radius_md"
+msgstr "중간"
+
+#. English: Pill
+msgid "web.blocks.style_radius_pill"
+msgstr "캡슐"
+
+#. English: Hairline
+msgid "web.blocks.style_weight_hairline"
+msgstr "가는 선"
+
+#. English: Thick
+msgid "web.blocks.style_weight_thick"
+msgstr "굵은 선"
+
+#. English: To the end
+msgid "web.blocks.style_direction_to_end"
+msgstr "끝 방향"
+
+#. English: To the start
+msgid "web.blocks.style_direction_to_start"
+msgstr "시작 방향"
+
+#. English: Down
+msgid "web.blocks.style_direction_to_bottom"
+msgstr "아래로"
+
+#. English: Up
+msgid "web.blocks.style_direction_to_top"
+msgstr "위로"
+
+#. English: Start
+msgid "web.blocks.style_align_start"
+msgstr "시작"
+
+#. English: Center
+msgid "web.blocks.style_align_center"
+msgstr "가운데"
+
+#. English: End
+msgid "web.blocks.style_align_end"
+msgstr "끝"
+
+# --- non-prose differences ---
+
+#. English: Source difference
+msgid "web.diff.source_diff"
+msgstr "소스 차이"
+
+#. English: CSV
+msgid "web.diff.source_kind_csv"
+msgstr "CSV"
+
+#. English: JSON
+msgid "web.diff.source_kind_json"
+msgstr "JSON"
+
+#. English: XML
+msgid "web.diff.source_kind_xml"
+msgstr "XML"
+
+#. English: YAML
+msgid "web.diff.source_kind_yaml"
+msgstr "YAML"
+
+#. English: HTML
+msgid "web.diff.source_kind_html"
+msgstr "HTML"
+
+#. English: Changed nodes: %(count)s
+msgid "web.diff.node_summary"
+msgstr "변경된 노드: %(count)s"
+
+#. English: element
+msgid "web.diff.node_element"
+msgstr "요소"
+
+#. English: attribute
+msgid "web.diff.node_attribute"
+msgstr "속성"
+
+#. English: text
+msgid "web.diff.node_text"
+msgstr "텍스트"
+
+#. English: Showing the first %(count)s changed nodes.
+msgid "web.diff.node_truncated"
+msgstr "변경된 노드 중 처음 %(count)s개만 표시합니다."
+
+#. English: %(kind)s could not be parsed; showing the plain-text difference.
+msgid "web.diff.parse_warning"
+msgstr "%(kind)s을(를) 분석할 수 없어 텍스트 차이를 표시합니다."
+
+#. English: Table cells
+msgid "web.diff.table_summary"
+msgstr "표 셀"
+
+#. English: %(before)s → %(after)s columns
+msgid "web.diff.table_columns"
+msgstr "%(before)s → %(after)s 열"
+
+#. English: %(added)s rows added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_rows"
+msgstr "행 %(added)s개 추가 · %(removed)s개 삭제 · %(changed)s개 변경"
+
+#. English: %(added)s cells added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_cells"
+msgstr "셀 %(added)s개 추가 · %(removed)s개 삭제 · %(changed)s개 변경"
+
+#. English: Header
+msgid "web.diff.table_header"
+msgstr "머리글"
+
+#. English: header changed
+msgid "web.diff.table_header_changed"
+msgstr "머리글 변경"
+
+#. English: Row %(index)s
+msgid "web.diff.table_row"
+msgstr "%(index)s행"
+
+#. English: Column %(index)s
+msgid "web.diff.table_column"
+msgstr "%(index)s열"
+
+#. English: %(count)s unchanged rows
+msgid "web.diff.table_unchanged_rows"
+msgstr "변경되지 않은 %(count)s개 행"
+
+#. English: Show more rows
+msgid "web.diff.table_expand"
+msgstr "행 더 보기"
+
+#. English: Media fields
+msgid "web.diff.media_summary"
+msgstr "미디어 필드"
+
+#. English: Media replaced
+msgid "web.diff.media_replaced"
+msgstr "미디어 교체됨"
+
+#. English: Group members
+msgid "web.diff.group_membership"
+msgstr "그룹 구성원"
+
+#. English: %(count)s added
+msgid "web.diff.group_added"
+msgstr "%(count)s개 추가"
+
+#. English: %(count)s removed
+msgid "web.diff.group_removed"
+msgstr "%(count)s개 제거"
+
+#. English: Changed fields
+msgid "web.diff.field_summary"
+msgstr "변경된 필드"
+
+#. English: (empty)
+msgid "web.diff.field_empty"
+msgstr "(비어 있음)"
+
+#. English: Body
+msgid "web.diff.field_body"
+msgstr "본문"
+
+#. English: Text %(count)s
+msgid "web.diff.category_text"
+msgstr "텍스트 %(count)s"
+
+#. English: Structure %(count)s
+msgid "web.diff.category_structure"
+msgstr "구조 %(count)s"
+
+#. English: Media %(count)s
+msgid "web.diff.category_media"
+msgstr "미디어 %(count)s"
+
+#. English: 태그
+msgid "web.nav.tags"
+msgstr "태그"
+
+#. English: 태그
+msgid "web.tags.title"
+msgstr "태그"
+
+#. English: 모든 태그
+msgid "web.tags.index_title"
+msgstr "모든 태그"
+
+#. English: 아직 태그가 없습니다.
+msgid "web.tags.empty"
+msgstr "아직 태그가 없습니다."
+
+#. English: 필터 지우기
+msgid "web.tags.filter_clear"
+msgstr "필터 지우기"
+
+#. English: 한 줄에 태그 하나, 쉼표로 구분해도 됩니다.
+msgid "web.tags.editor.placeholder"
+msgstr "한 줄에 태그 하나, 쉼표로 구분해도 됩니다."
+
+#. English: 이름은 정규화됩니다. 대소문자와 공백이 달라도 새 태그가 생기지 않습니다.
+msgid "web.tags.editor.hint"
+msgstr "이름은 정규화됩니다. 대소문자와 공백이 달라도 새 태그가 생기지 않습니다."
+
+#. English: 태그 저장
+msgid "web.tags.editor.save"
+msgstr "태그 저장"
+
+#. English: 태그를 읽을 수 없습니다. 이름은 최대 32개, 각 50자 이내, 중복 없이 사용하세요.
+msgid "web.tags.error.invalid"
+msgstr "태그를 읽을 수 없습니다. 이름은 최대 32개, 각 50자 이내, 중복 없이 사용하세요."
+
+#. English: 이전 페이지
+msgid "web.tags.page_previous"
+msgstr "이전 페이지"
+
+#. English: 다음 페이지
+msgid "web.tags.page_next"
+msgstr "다음 페이지"
+
+#. English: '%(name)s' 태그가 붙은 문서
+msgid "web.documents.filtered_by_tag"
+msgstr "'%(name)s' 태그가 붙은 문서"
+
+#. English: 태그를 업데이트했습니다.
+msgid "web.notices.tags_changed"
+msgstr "태그를 업데이트했습니다."
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.tags.count"
+msgid_plural "web.tags.count.plural"
+msgstr[0] "%(count)s개 문서"
+
+#. English: Skip to content
+msgid "web.a11y.skip"
+msgstr "본문으로 건너뛰기"
+
+#. English: %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_view_name"
+msgstr "%(type)s 블록 %(number)s/%(total)s"
+
+#. English: Toolbar for %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_toolbar_of"
+msgstr "%(type)s 블록 %(number)s/%(total)s 도구 모음"
+
+#. English: Move %(type)s block %(number)s up
+msgid "web.editor.block_action_move_up"
+msgstr "%(type)s 블록 %(number)s 위로 이동"
+
+#. English: Move %(type)s block %(number)s down
+msgid "web.editor.block_action_move_down"
+msgstr "%(type)s 블록 %(number)s 아래로 이동"
+
+#. English: Duplicate %(type)s block %(number)s
+msgid "web.editor.block_action_duplicate"
+msgstr "%(type)s 블록 %(number)s 복제"
+
+#. English: Remove %(type)s block %(number)s
+msgid "web.editor.block_action_remove"
+msgstr "%(type)s 블록 %(number)s 제거"
+
+#. English: Inspect %(type)s block %(number)s
+msgid "web.editor.block_action_inspect"
+msgstr "%(type)s 블록 %(number)s 검사"
+
+#. English: Finish editing %(type)s block %(number)s
+msgid "web.editor.block_action_done"
+msgstr "%(type)s 블록 %(number)s 편집 완료"
+
+#. English: Insert a block after %(type)s block %(number)s
+msgid "web.editor.insert_after_block"
+msgstr "%(type)s 블록 %(number)s 뒤에 블록 삽입"
+
+#. English: Block language (BCP 47)
+msgid "web.blocks.block_lang"
+msgstr "블록 언어(BCP 47)"
+
+#. English: Table caption
+msgid "web.blocks.table_caption"
+msgstr "표 캡션"
+
+#. English: The copilot answered.
+msgid "web.assist.answered"
+msgstr "코파일럿이 답변했습니다."
+
+#. English: Accessibility
+msgid "web.tabs.a11y"
+msgstr "접근성"
+
+#. English: Accessibility
+msgid "web.a11y.title"
+msgstr "접근성"
+
+#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+msgid "web.a11y.hint"
+msgstr "게시할 버전이 지닌 경고입니다. 경고 전용 설정은 게시를 막지 않으며, 차단 설정은 각 경고에 사유를 적어야 합니다."
+
+#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+msgid "web.a11y.ack_hint"
+msgstr "이 경고에도 게시해도 되는 이유를 적으세요. 사유는 버전과 함께 기록됩니다."
+
+#. English: Why this is acceptable
+msgid "web.a11y.ack_placeholder"
+msgstr "허용 가능한 이유"
+
+#. English: Publish with these reasons
+msgid "web.a11y.ack_publish"
+msgstr "이 사유로 게시"
+
+#. English: Publish a version first: acknowledgements are recorded per version.
+msgid "web.a11y.ack_needs_version"
+msgstr "먼저 버전을 게시하세요. 확인은 버전별로 기록됩니다."
+
+#. English: No accessibility warnings in this version.
+msgid "web.a11y.empty"
+msgstr "이 버전에는 접근성 경고가 없습니다."
+
+#. English: A heading skips a level
+msgid "web.a11y.finding_heading_level_skipped"
+msgstr "제목 수준이 건너뛰어졌습니다"
+
+#. English: A content heading uses level 1
+msgid "web.a11y.finding_heading_level_one_in_content"
+msgstr "본문 제목이 1수준입니다"
+
+#. English: A table has no header row
+msgid "web.a11y.finding_table_no_header"
+msgstr "표에 머리글 행이 없습니다"
+
+#. English: A numbered table has no caption
+msgid "web.a11y.finding_table_no_caption"
+msgstr "번호가 매겨진 표에 캡션이 없습니다"
+
+#. English: Audio has no transcript
+msgid "web.a11y.finding_audio_no_transcript"
+msgstr "오디오에 대본이 없습니다"
+
+#. English: Video has no transcript
+msgid "web.a11y.finding_video_no_transcript"
+msgstr "비디오에 대본이 없습니다"
+
+#. English: The PDF has no description
+msgid "web.a11y.finding_pdf_no_description"
+msgstr "PDF에 설명이 없습니다"
+
+#. English: Jumps from level %(from)s to level %(to)s.
+msgid "web.a11y.detail_heading_level_skipped"
+msgstr "%(from)s수준에서 %(to)s수준으로 건너뜁니다."
+
+#. English: %(rows)s data rows with no header.
+msgid "web.a11y.detail_table_no_header"
+msgstr "머리글 없이 %(rows)s개 데이터 행이 있습니다."
+
+#. English: A numbered formula has no spoken text
+msgid "web.a11y.finding_math_no_speech"
+msgstr "번호가 있는 수식에 낭독 텍스트가 없습니다"
+
+#. English: Chemical content has no spoken text
+msgid "web.a11y.finding_chem_no_speech"
+msgstr "화학 내용에 낭독 텍스트가 없습니다"
+
+#. English: The diagram has no description
+msgid "web.a11y.finding_diagram_no_description"
+msgstr "다이어그램에 설명이 없습니다"
+
+#. English: Long alt text: consider a description
+msgid "web.a11y.finding_image_no_description"
+msgstr "대체 텍스트가 깁니다. 설명 추가를 고려하세요"
+
+#. English: A large table has no summary
+msgid "web.a11y.finding_table_large_no_summary"
+msgstr "큰 표에 요약이 없습니다"
+
+#. English: Video has no captions file
+msgid "web.a11y.finding_video_no_captions"
+msgstr "비디오에 자막 파일이 없습니다"
+
+#. English: %(rows)s rows and %(columns)s columns; add a one-line summary.
+msgid "web.a11y.detail_table_large_no_summary"
+msgstr "%(rows)s행 %(columns)s열입니다. 한 줄 요약을 추가하세요."
+
+msgid "web.blocks.speech"
+msgstr "낭독 텍스트"
+
+msgid "web.blocks.alternative_id"
+msgstr "동등한 블록 ID"
+
+msgid "web.blocks.captions_media_id"
+msgstr "자막 파일 미디어 ID"
+
+msgid "web.shell.reading"
+msgstr "읽기"
+
+msgid "web.shell.reading_size"
+msgstr "글자 크기"
+
+msgid "web.shell.reading_size_md"
+msgstr "기본"
+
+msgid "web.shell.reading_size_sm"
+msgstr "작게"
+
+msgid "web.shell.reading_size_lg"
+msgstr "크게"
+
+msgid "web.shell.reading_size_xl"
+msgstr "아주 크게"
+
+msgid "web.shell.reading_spacing"
+msgstr "줄 간격"
+
+msgid "web.shell.reading_spacing_normal"
+msgstr "보통"
+
+msgid "web.shell.reading_spacing_relaxed"
+msgstr "넓게"
+
+msgid "web.shell.reading_spacing_loose"
+msgstr "아주 넓게"
+
+msgid "web.shell.reading_letters"
+msgstr "글자 간격"
+
+msgid "web.shell.reading_letters_normal"
+msgstr "보통"
+
+msgid "web.shell.reading_letters_wide"
+msgstr "넓게"
+
+msgid "web.shell.reading_measure"
+msgstr "줄 폭"
+
+msgid "web.shell.reading_measure_normal"
+msgstr "보통"
+
+msgid "web.shell.reading_measure_narrow"
+msgstr "좁게"
+
+msgid "web.shell.reading_reset"
+msgstr "읽기 설정 초기화"
+
+msgid "web.shell.theme_high_contrast"
+msgstr "고대비"
+
+msgid "web.shell.font_dyslexic"
+msgstr "난독증 친화 글꼴"
+
+#. English: Visibility
+msgid "web.collections.visibility"
+msgstr "공개 범위"
+
+#. English: Audience decides who may see this collection; write access is decided separately by scope.
+msgid "web.collections.visibility_hint"
+msgstr "대상은 이 컬렉션을 볼 수 있는 사람을 결정하며, 쓰기 권한은 스코프가 별도로 결정합니다."
+
+#. English: Collection visibility updated.
+msgid "web.notices.collection_visibility_changed"
+msgstr "컬렉션 공개 범위가 업데이트되었습니다."
+
+#. English: Search
+msgid "web.search.title"
+msgstr "검색"
+
+#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+msgid "web.search.hint"
+msgstr "단어는 모두 만족해야 하고, 따옴표 안의 구는 그대로, OR은 대안, 맨 앞의 -는 제외입니다."
+
+#. English: Query
+msgid "web.search.query"
+msgstr "검색어"
+
+#. English: Mode
+msgid "web.search.mode"
+msgstr "모드"
+
+#. English: Lexical
+msgid "web.search.mode_lexical"
+msgstr "어휘"
+
+#. English: Hybrid
+msgid "web.search.mode_hybrid"
+msgstr "하이브리드"
+
+#. English: Language
+msgid "web.search.locale"
+msgstr "언어"
+
+#. English: Tag
+msgid "web.search.tag"
+msgstr "태그"
+
+#. English: Collection
+msgid "web.search.collection"
+msgstr "컬렉션"
+
+#. English: Block type
+msgid "web.search.block_type"
+msgstr "블록 유형"
+
+#. English: Sort
+msgid "web.search.sort"
+msgstr "정렬"
+
+#. English: Relevance
+msgid "web.search.sort_relevance"
+msgstr "관련도"
+
+#. English: Recently changed
+msgid "web.search.sort_recent"
+msgstr "최근 변경"
+
+#. English: Title
+msgid "web.search.sort_title"
+msgstr "제목"
+
+#. English: Results per page
+msgid "web.search.limit"
+msgstr "페이지당 결과"
+
+#. English: Any
+msgid "web.search.any"
+msgstr "지정 안 함"
+
+#. English: Search
+msgid "web.search.submit"
+msgstr "검색"
+
+#. English: Clear filters
+msgid "web.search.clear"
+msgstr "필터 지우기"
+
+#. English: Results
+msgid "web.search.results"
+msgstr "결과"
+
+#. English: No documents matched. Search only reads documents you are allowed to see.
+msgid "web.search.empty"
+msgstr "일치하는 문서가 없습니다. 검색은 볼 수 있는 문서만 읽습니다."
+
+#. English: Vector search is not available here; these results are lexical.
+msgid "web.search.degraded"
+msgstr "이 배포에서는 벡터 검색을 쓸 수 없어 어휘 검색 결과를 보여 줍니다."
+
+#. English: Ran: %(mode)s
+msgid "web.search.mode_ran"
+msgstr "실제 실행: %(mode)s"
+
+#. English: Score
+msgid "web.search.score"
+msgstr "점수"
+
+#. English: Lexical
+msgid "web.search.signal_lexical"
+msgstr "어휘"
+
+#. English: Vector
+msgid "web.search.signal_vector"
+msgstr "벡터"
+
+#. English: Version history
+msgid "web.search.version_history"
+msgstr "버전 기록"
+
+#. English: Previous page
+msgid "web.search.previous"
+msgstr "이전 페이지"
+
+#. English: Next page
+msgid "web.search.next"
+msgstr "다음 페이지"
+
+#. English: Result pages
+msgid "web.search.pagination"
+msgstr "결과 페이지"
+
+#. English: Natural language
+msgid "web.search.natural"
+msgstr "자연어"
+
+#. English: Ask a question; the planner turns it into filters and keywords.
+msgid "web.search.natural_hint"
+msgstr "질문을 입력하세요. 플래너가 필터와 키워드로 바꿉니다."
+
+#. English: Natural-language search is not enabled in this deployment.
+msgid "web.search.natural_unavailable"
+msgstr "이 배포에서는 자연어 검색이 켜져 있지 않습니다."
+
+#. English: Ask
+msgid "web.search.natural_submit"
+msgstr "질문하기"
+
+#. English: Generate an answer
+msgid "web.search.answer_generate"
+msgstr "답변 생성"
+
+#. English: Answer
+msgid "web.search.answer_title"
+msgstr "답변"
+
+#. English: Sources
+msgid "web.search.answer_citations"
+msgstr "출처"
+
+#. English: Assumptions
+msgid "web.search.answer_assumptions"
+msgstr "가정"
+
+#. English: No documents matched, so no answer was written.
+msgid "web.search.answer_refused_no_results"
+msgstr "일치하는 문서가 없어 답변이 작성되지 않았습니다."
+
+#. English: The sources do not support a confident answer.
+msgid "web.search.answer_refused_low_confidence"
+msgstr "출처만으로는 확신할 수 있는 답변을 뒷받침하지 못합니다."
+
+#. English: The answer budget was used up before an answer was written.
+msgid "web.search.answer_refused_budget"
+msgstr "답변을 작성하기 전에 답변 예산이 소진되었습니다."
+
+#. English: Answer generation is not enabled in this deployment.
+msgid "web.search.answer_refused_unavailable"
+msgstr "이 배포에서는 답변 생성이 활성화되어 있지 않습니다."
+
+#. English: The answer could not be generated; the results below are unchanged.
+msgid "web.search.answer_refused_failed"
+msgstr "답변을 생성할 수 없습니다. 아래 결과는 변경되지 않았습니다."
+
+#. English: No tag is named %(name)s.
+msgid "web.search.tag_unknown"
+msgstr "%(name)s 태그가 없습니다."
+
+#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+msgid "web.search.invalid"
+msgstr "검색 매개변수를 읽을 수 없습니다. 언어, 상태, 컬렉션 ID, 페이지 커서를 확인하세요."
+
+#. English: Draft
+msgid "web.status.draft"
+msgstr "초안"
+
+#. English: In review
+msgid "web.status.review"
+msgstr "검토 중"
+
+#. English: Scheduled
+msgid "web.status.scheduled"
+msgstr "예약됨"
+
+#. English: Published
+msgid "web.status.published"
+msgstr "게시됨"
+
+#. English: Archived
+msgid "web.status.archived"
+msgstr "보관됨"
+
+
+#. English: Status
+msgid "web.search.status"
+msgstr "상태"
+
+
+msgid "web.search.plan_title"
+msgstr "질문 이해 결과"
+
+msgid "web.search.plan_text"
+msgstr "검색어: %(text)s"
+
+msgid "web.search.plan_degraded"
+msgstr "질문을 완전히 이해하지 못했습니다. 이 결과는 원문 텍스트로 검색한 것입니다."
+
+msgid "web.search.plan_assumptions"
+msgstr "가정"
+
+msgid "web.search.plan_issues"
+msgstr "해결되지 않은 필터"
+
+msgid "web.search.plan_candidates"
+msgstr "후보: %(labels)s"
+
+msgid "web.search.assume_locale_all"
+msgstr "모든 언어"
+
+msgid "web.search.assume_scope_head"
+msgstr "현재 버전"
+
+msgid "web.search.assume_limit_20"
+msgstr "처음 20개 결과"
+
+msgid "web.search.issue_unknown"
+msgstr "일치하는 값이 없습니다"
+
+msgid "web.search.issue_ambiguous"
+msgstr "여러 값이 일치합니다"
+
+msgid "web.search.issue_conflicts"
+msgstr "값이 서로 모순됩니다"
+
+msgid "web.search.issue_unsupported"
+msgstr "지원되지 않음"
+
+msgid "web.search.updated"
+msgstr "업데이트됨"
+
+#. English: Context
+msgid "web.context.title"
+msgstr "컨텍스트"
+
+#. English: Budget: %(tokens)s tokens
+msgid "web.context.budget"
+msgstr "예산: %(tokens)s 토큰"
+
+#. English: from the current model
+msgid "web.context.budget_model"
+msgstr "현재 모델 기준"
+
+#. English: deployment default
+msgid "web.context.budget_deployment"
+msgstr "배포 기본값"
+
+#. English: %(percent)s cached
+msgid "web.context.cache_hit"
+msgstr "%(percent)s 캐시됨"
+
+#. English: Cache data unavailable
+msgid "web.context.cache_unavailable"
+msgstr "캐시 데이터를 사용할 수 없음"
+
+#. English: System instruction
+msgid "web.context.source.system"
+msgstr "시스템 지시"
+
+#. English: Tool catalogue
+msgid "web.context.source.tool_catalogue"
+msgstr "도구 목록"
+
+#. English: Summary
+msgid "web.context.source.summary"
+msgstr "요약"
+
+#. English: Recent turns
+msgid "web.context.source.recent_turns"
+msgstr "최근 턴"
+
+#. English: Referenced content
+msgid "web.context.source.references"
+msgstr "참조된 콘텐츠"
+
+#. English: Current message
+msgid "web.context.source.current_message"
+msgstr "현재 메시지"
+
+#. English: Stable
+msgid "web.context.stable"
+msgstr "안정"
+
+#. English: Stable prefix: %(tokens)s tokens
+msgid "web.context.stable_tokens"
+msgstr "안정 접두사: %(tokens)s 토큰"
+
+#. English: Context composition: %(used)s of %(budget)s tokens
+msgid "web.context.bar_label"
+msgstr "컨텍스트 구성: %(used)s / %(budget)s 토큰"
+
+#. English: Context per turn
+msgid "web.context.chart_label"
+msgstr "턴별 컨텍스트"
+
+#. English: Previous
+msgid "web.context.previous_turn"
+msgstr "이전"
+
+#. English: Current
+msgid "web.context.current_turn"
+msgstr "현재"
+
+#. English: Change since the previous turn: %(delta)s tokens
+msgid "web.context.delta"
+msgstr "이전 턴 대비 변화: %(delta)s 토큰"
+
+#. English: No previous turn to compare
+msgid "web.context.delta_none"
+msgstr "비교할 이전 턴이 없습니다"
+
+#. English: Token counts are estimates.
+msgid "web.context.estimate_hint"
+msgstr "토큰 수는 추정값입니다."
+
+#. English: No context has been assembled yet.
+msgid "web.context.empty"
+msgstr "아직 컨텍스트가 구성되지 않았습니다."
+
+#. English: Saving…
+msgid "web.busy.saving"
+msgstr "저장 중…"
+
+#. English: Editing block %(number)s…
+msgid "web.busy.editing_block"
+msgstr "%(number)s번 블록 편집 중…"
+
+#. English: Stop
+msgid "web.assist.stop"
+msgstr "중지"
+
+#. English: The answer was stopped.
+msgid "web.assist.cancelled"
+msgstr "답변이 중지되었습니다."
+
+#. English: Connection lost; reconnecting…
+msgid "web.assist.reconnecting"
+msgstr "연결이 끊겼습니다. 다시 연결하는 중…"
+
+#. English: The copilot is answering…
+msgid "web.assist.streaming"
+msgstr "코파일럿이 답변하고 있습니다…"

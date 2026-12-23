@@ -1,11 +1,485 @@
 {% extends "base.html" %}
-{% from "_macros.html" import render_diff with context %}
-{# src/rhosocial/cms/adapters/web/templates/version_diff.html #}
+{% from "_macros.html" import block_label with context %}
+{# src/rhosocial/cms/adapters/web/templates/version_diff.html
+   A change is read as content first: every row shows the rendered block it
+   refers to, under a one-line type/id meta line. Between two changes sit
+   collapsed context gaps that say how many unchanged blocks are left out and
+   open upward, downward or at once; the same gap appears before the first
+   change and after the last one, so the reader sees how far a change is from
+   the document's ends. The index is a compact horizontally scrollable strip of
+   numbered chips. Beside the list sits the overview (only when the diff earns
+   it): one tick per block of both versions, placed by the cumulative block
+   length of each version. #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/version-diff.css') }}">
+<script src="{{ links.url('/web-assets/version-diff.js') }}" defer></script>
+{% endblock %}
 {% block content %}
-<h1>{{ gettext("Difference from version %(from)s to %(to)s") % {"from": page.from_version.version_no, "to": page.to_version.version_no} }}</h1>
+{% macro kind_marker(kind) -%}
+{# The kind is never a visible badge: colour, rule and spacing carry it, while
+   this label stays available to assistive technology. #}
+{% if kind == 'added' %}<span class="cms-diff-marker cms-diff-marker-added sr-only">{{ gettext("web.diff.added") }}</span>
+{% elif kind == 'removed' %}<span class="cms-diff-marker cms-diff-marker-removed sr-only">{{ gettext("web.diff.removed") }}</span>
+{% else %}<span class="cms-diff-marker cms-diff-marker-changed sr-only">{{ gettext("web.diff.changed") }}</span>{% endif %}
+{%- endmacro %}
+{# The overview geometry: a block occupies the span of its index in each
+   version, normalised by that version's block count. Both versions are
+   scaled to the same strip, so their unequal lengths stay comparable, and a
+   block present in both versions is drawn from the earliest old position to
+   the latest new one: that span is the movement the change caused. #}
+{% macro tick_geometry(old_index, new_index, old_total, new_total) -%}
+{# A missing side contributes nothing: its start is above every real start and
+   its end below every real end, so min/max keep only the sides that exist. #}
+{%- set old_from = (old_index * 100.0 / old_total) if old_index is not none else 101.0 -%}
+{%- set old_to = ((old_index + 1) * 100.0 / old_total) if old_index is not none else -1.0 -%}
+{%- set new_from = (new_index * 100.0 / new_total) if new_index is not none else 101.0 -%}
+{%- set new_to = ((new_index + 1) * 100.0 / new_total) if new_index is not none else -1.0 -%}
+{%- set start = [old_from, new_from] | min -%}
+{%- set end = [old_to, new_to] | max -%}
+{{- ("--cms-tick-start: %.4f%%; --cms-tick-end: %.4f%%" | format(start, end)) -}}
+{%- endmacro %}
+{# One side of the two-column overview: every block of that version own
+   count, so unequal lengths are visible in the column itself. #}
+{% macro column_geometry(index, total) -%}
+{%- if total -%}
+{{- ("--cms-tick-start: %.4f%%; --cms-tick-end: %.4f%%" | format(index * 100.0 / total, (index + 1) * 100.0 / total)) -}}
+{%- endif -%}
+{%- endmacro %}
+{# One collapsed context gap. Without the script it is a plain <details> that
+   lists every unchanged block it holds, so nothing is lost; with the script
+   the details gives way to a compact bar carrying the count and the two
+   expansion directions. The bar keeps the count template for the script, the
+   same way the counter does. #}
+{% macro context_gap(blocks, key, total, rendered) -%}
+<li class="cms-diff-gap" data-diff-gap="{{ key }}" data-diff-gap-count="{{ total }}">
+  <details class="cms-diff-gap-details" data-diff-gap-details>
+    <summary class="cms-diff-gap-summary">
+      <span class="cms-diff-gap-mark" aria-hidden="true"></span>
+      <span class="sr-only">{{ gettext("web.diff.unchanged") % {"count": format_number(total)} }}</span>
+    </summary>
+    <ol class="cms-diff-gap-blocks" data-diff-gap-blocks>
+      {% for block in blocks %}
+      <li class="cms-diff-gap-block" data-diff-gap-block="{{ loop.index0 }}">{{ rendered[block.id] }}</li>
+      {% endfor %}
+    </ol>
+  </details>
+  <div class="cms-diff-gap-controls" data-diff-gap-controls hidden data-gap-template="%(count)s" data-gap-label-template="{{ gettext("web.diff.unchanged") }}">
+    <span class="cms-diff-gap-count" data-diff-gap-count aria-hidden="true"></span>
+    <span class="sr-only" data-diff-gap-label></span>
+    <button type="button" class="button button--ghost button--sm cms-diff-gap-expand" data-diff-gap-up>{{ gettext("web.diff.expand_up") }}</button>
+    <button type="button" class="button button--ghost button--sm cms-diff-gap-expand" data-diff-gap-down>{{ gettext("web.diff.expand_down") }}</button>
+    <button type="button" class="button button--ghost button--sm cms-diff-gap-expand" data-diff-gap-all>{{ gettext("web.diff.expand_all") }}</button>
+  </div>
+</li>
+{%- endmacro %}
+{# The shortcut sheet names each row's action; the keys are data, the label is
+   a fixed catalogue key, never an expression. #}
+{% macro shortcut_label(key) -%}
+{%- if key == 'web.diff.next_change' %}{{ gettext("web.diff.next_change") }}
+{%- elif key == 'web.diff.previous_change' %}{{ gettext("web.diff.previous_change") }}
+{%- elif key == 'web.diff.shortcut_first_last' %}{{ gettext("web.diff.shortcut_first_last") }}
+{%- elif key == 'web.diff.shortcut_matches' %}{{ gettext("web.diff.shortcut_matches") }}
+{%- elif key == 'web.diff.search_placeholder' %}{{ gettext("web.diff.search_placeholder") }}
+{%- elif key == 'web.diff.shortcut_escape' %}{{ gettext("web.diff.shortcut_escape") }}
+{%- elif key == 'web.diff.shortcut_sheet' %}{{ gettext("web.diff.shortcut_sheet") }}
+{%- else %}{{ key }}{% endif -%}
+{%- endmacro %}
+{# The source of a folded difference: a structured syntax keeps its own
+   translated label, every block kind reuses the block label already shown
+   beside the block id. #}
+{% macro source_label(kind, block_type) -%}
+{%- if kind == 'json' %}{{ gettext("web.diff.source_kind_json") }}
+{%- elif kind == 'xml' %}{{ gettext("web.diff.source_kind_xml") }}
+{%- elif kind == 'yaml' %}{{ gettext("web.diff.source_kind_yaml") }}
+{%- elif kind == 'html' %}{{ gettext("web.diff.source_kind_html") }}
+{%- elif kind == 'csv' %}{{ gettext("web.diff.source_kind_csv") }}
+{%- else %}{{ block_label(block_type) }}{% endif -%}
+{%- endmacro %}
+{# Which part of an XML or HTML node changed. #}
+{% macro node_target_label(target) -%}
+{%- if target == 'element' %}{{ gettext("web.diff.node_element") }}
+{%- elif target == 'attribute' %}{{ gettext("web.diff.node_attribute") }}
+{%- elif target == 'text' %}{{ gettext("web.diff.node_text") }}
+{%- else %}{{ target }}{% endif -%}
+{%- endmacro %}
+{# One summary counter, by the category the comparison declared. #}
+{% macro category_label(category, count) -%}
+{%- if category == 'structure' %}{{ gettext("web.diff.category_structure") % {"count": format_number(count)} }}
+{%- elif category == 'media' %}{{ gettext("web.diff.category_media") % {"count": format_number(count)} }}
+{%- else %}{{ gettext("web.diff.category_text") % {"count": format_number(count)} }}{% endif -%}
+{%- endmacro %}
+{# A field name for the typed media/card/chemistry summaries. A field without
+   a translated name keeps its payload key, which is the honest label. #}
+{% macro field_label(field) -%}
+{%- if field in ('media_id', 'image_media_id') %}{{ gettext("web.blocks.media_id") }}
+{%- elif field == 'poster_media_id' %}{{ gettext("web.blocks.poster_media_id") }}
+{%- elif field in ('alt', 'image_alt') %}{{ gettext("web.blocks.alt_text") }}
+{%- elif field == 'caption' %}{{ gettext("web.blocks.caption") }}
+{%- elif field == 'decorative' %}{{ gettext("web.blocks.image_purpose") }}
+{%- elif field == 'title' %}{{ gettext("web.common.title") }}
+{%- elif field == 'display_name' %}{{ gettext("web.blocks.display_name") }}
+{%- elif field == 'transcript' %}{{ gettext("web.blocks.transcript") }}
+{%- elif field == 'duration' %}{{ gettext("web.blocks.duration") }}
+{%- elif field == 'mime_type' %}{{ gettext("web.blocks.mime_type") }}
+{%- elif field == 'byte_size' %}{{ gettext("web.blocks.byte_size") }}
+{%- elif field == 'page_count' %}{{ gettext("web.blocks.page_count") }}
+{%- elif field == 'description' %}{{ gettext("web.blocks.description") }}
+{%- elif field == 'captions' %}{{ gettext("web.blocks.captions_label") }}
+{%- elif field == 'url' %}{{ gettext("web.blocks.embed_url") }}
+{%- elif field == 'link_url' %}{{ gettext("web.blocks.card_link_url") }}
+{%- elif field == 'link_label' %}{{ gettext("web.blocks.card_link_label") }}
+{%- elif field == 'eyebrow' %}{{ gettext("web.blocks.eyebrow") }}
+{%- elif field == 'layout' %}{{ gettext("web.blocks.group_layout") }}
+{%- elif field == 'body' %}{{ gettext("web.diff.field_body") }}
+{%- elif field == 'kind' %}{{ gettext("web.blocks.chemistry_kind") }}
+{%- elif field == 'source' %}{{ gettext("web.blocks.chemistry_source") }}
+{%- elif field == 'notation' %}{{ gettext("web.blocks.structure_notation") }}
+{%- elif field == 'compound_name' %}{{ gettext("web.blocks.compound_name") }}
+{%- elif field == 'conditions' %}{{ gettext("web.blocks.conditions") }}
+{%- else %}<code>{{ field }}</code>{% endif -%}
+{%- endmacro %}
+{# One field value: an empty side is stated, not left blank. #}
+{% macro field_value(value) -%}
+{%- if value %}{{ value }}{% else %}<span class="cms-diff-field-empty">{{ gettext("web.diff.field_empty") }}</span>{% endif -%}
+{%- endmacro %}
+{# A changed-cell run: every value is text, escaped by the template. #}
+{% macro cell_change(cell) -%}
+<span class="cms-diff-cell cms-diff-cell-{{ cell.kind }}">
+  <span class="cms-diff-cell-column">{{ gettext("web.diff.table_column") % {"index": format_number(cell.column + 1)} }}</span>
+  {% if cell.before is not none %}<del class="cms-diff-cell-value">{{ cell.before }}</del>{% endif %}
+  {% if cell.after is not none %}<ins class="cms-diff-cell-value">{{ cell.after }}</ins>{% endif %}
+</span>
+{%- endmacro %}
+{# The typed field list shared by media, card, embed and chemistry summaries. #}
+{% macro field_changes(fields) -%}
+<ol class="cms-diff-fields">
+  {% for field in fields %}
+  <li class="cms-diff-field">
+    <span class="cms-diff-field-name">{{ field_label(field.field) }}</span>
+    <span class="cms-diff-field-before">{{ field_value(field.before) }}</span>
+    <span class="cms-diff-field-arrow" aria-hidden="true">→</span>
+    <span class="cms-diff-field-after">{{ field_value(field.after) }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% set changes = page.diff.changes %}
+{% set views = diff_page.changes %}
+{% set changed_ids = changes | map(attribute="block_id") | list %}
+{% set old_blocks = page.from_version.blocks.root %}
+{% set new_blocks = page.to_version.blocks.root %}
+{% set old_total = old_blocks | length %}
+{% set new_total = new_blocks | length %}
+{% set view_by_id = namespace(map={}) %}
+{% for view in views %}
+{% set _ = view_by_id.map.update({view.change.block_id: view}) %}
+{% endfor %}
+{# The overview earns its column only when the diff is more than a screenful:
+   five changes put a whole diff on one screen, and twelve blocks is about one
+   screen at reading width. Below either bound the changes and the chip strip
+   are the overview, and the script promotes a short diff only once the
+   reader's own expansion makes the list much taller than the screen. #}
+{% set rich_overview = changes | length >= 5 or new_total >= 12 %}
+{% set change_by_id = namespace(map={}) %}
+{% set number_by_id = namespace(map={}) %}
+{% set old_index_by_id = namespace(map={}) %}
+{% for change in changes %}
+{% set _ = change_by_id.map.update({change.block_id: change}) %}
+{% set _ = number_by_id.map.update({change.block_id: loop.index}) %}
+{% endfor %}
+
+{% for block in old_blocks %}
+{% set _ = old_index_by_id.map.update({block.id: loop.index0}) %}
+{% endfor %}
+{% set removed_changes = changes | selectattr("kind", "equalto", "removed") | list %}
+<h1>{{ gettext("web.diff.title") % {"from": page.from_version.version_no, "to": page.to_version.version_no} }}</h1>
 <p class="cms-meta">
-  {{ gettext("Added %(added)s, removed %(removed)s, changed %(changed)s") % {"added": format_number(page.diff.added), "removed": format_number(page.diff.removed), "changed": format_number(page.diff.changed)} }} ·
-  <a href="{{ links.url('/edit/' ~ page.document_id ~ '/versions') }}">{{ gettext("Back to the timeline") }}</a>
+  {{ gettext("web.diff.summary") % {"added": format_number(page.diff.added), "removed": format_number(page.diff.removed), "changed": format_number(page.diff.changed)} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document_id ~ '/versions') }}">{{ gettext("web.diff.back") }}</a> ·
+  <a href="{{ links.url('/edit/' ~ page.document_id) }}">{{ gettext("web.editor.back") }}</a>
 </p>
-{{ render_diff(page.diff) }}
+<p class="cms-meta cms-diff-categories" data-diff-categories>
+  {{ category_label("text", diff_page.text_changes) }} ·
+  {{ category_label("structure", diff_page.structure_changes) }} ·
+  {{ category_label("media", diff_page.media_changes) }}
+</p>
+
+<div class="cms-diff-toolbar" data-diff-controls hidden>
+  <div class="cms-diff-views" role="group" aria-label="{{ gettext("web.diff.view") }}">
+    <button type="button" class="button button--ghost button--sm cms-diff-view" data-diff-view-button="inline" aria-pressed="true">{{ gettext("web.diff.view_inline") }}</button>
+    <button type="button" class="button button--ghost button--sm cms-diff-view" data-diff-view-button="side-by-side" aria-pressed="false">{{ gettext("web.diff.view_side_by_side") }}</button>
+  </div>
+  <div class="cms-diff-nav" role="group" aria-label="{{ gettext("web.diff.navigation") }}">
+    <button type="button" class="button button--ghost button--sm" data-diff-prev aria-keyshortcuts="{{ 'ArrowUp k' }}">{{ gettext("web.diff.previous_change") }}</button>
+    <span class="cms-diff-counter" data-diff-counter aria-live="polite" data-counter-template="{{ gettext("web.diff.counter") }}"></span>
+    <button type="button" class="button button--ghost button--sm" data-diff-next aria-keyshortcuts="{{ 'ArrowDown j' }}">{{ gettext("web.diff.next_change") }}</button>
+  </div>
+  <a class="button button--ghost button--sm cms-diff-swap" href="{{ links.url('/edit/' ~ page.document_id ~ '/versions/diff') }}?from_version={{ page.to_version.version_no }}&amp;to_version={{ page.from_version.version_no }}">{{ gettext("web.diff.swap") }}</a>
+  {# The diff's own search: a plain, form-free input that does nothing without
+     the script (the whole toolbar is hidden until it runs), so the browser's
+     own find stays the only search there. #}
+  <div class="cms-diff-search" data-diff-search role="search" aria-label="{{ gettext("web.diff.search_label") }}" data-match-template="{{ gettext("web.diff.search_counter") }}" data-match-none="{{ gettext("web.diff.search_none") }}" data-match-wrap="{{ gettext("web.diff.search_wrap") }}">
+    <input class="input input--sm cms-diff-query" type="search" autocomplete="off" spellcheck="false" data-diff-query placeholder="{{ gettext("web.diff.search_placeholder") }}" aria-label="{{ gettext("web.diff.search_label") }}">
+    <button type="button" class="button button--ghost button--sm" data-diff-match-prev aria-keyshortcuts="Shift+Enter">{{ gettext("web.diff.match_previous") }}</button>
+    <span class="cms-diff-match-position" data-diff-match-position data-position-template="{{ gettext("web.diff.counter") }}"></span>
+    <button type="button" class="button button--ghost button--sm" data-diff-match-next aria-keyshortcuts="Enter">{{ gettext("web.diff.match_next") }}</button>
+    <span class="cms-diff-match-counter" data-diff-match-counter aria-live="polite"></span>
+    <span class="cms-diff-match-notice" data-diff-match-notice role="status"></span>
+    <button type="button" class="button button--ghost button--sm cms-diff-sheet-open" data-diff-sheet-open aria-keyshortcuts="?">{{ gettext("web.diff.shortcuts_open") }}</button>
+  </div>
+</div>
+
+{# The shortcut sheet: a native dialog, closed until the script opens it. It
+   states the two counters apart and points at the browser's own find.
+   The key tokens are data, not prose: they are never translated and must not
+   be mistaken for user-facing text by the template guard. #}
+{% set shortcuts = [
+  (("j", "↓"), "web.diff.next_change"),
+  (("k", "↑"), "web.diff.previous_change"),
+  (("Home", "End"), "web.diff.shortcut_first_last"),
+  (("Enter", "Shift+Enter"), "web.diff.shortcut_matches"),
+  (("/",), "web.diff.search_placeholder"),
+  (("Esc",), "web.diff.shortcut_escape"),
+  (("?",), "web.diff.shortcut_sheet"),
+] %}
+<dialog class="cms-diff-sheet" data-diff-sheet aria-labelledby="cms-diff-sheet-title">
+  <h2 id="cms-diff-sheet-title" class="cms-diff-sheet-title">{{ gettext("web.diff.shortcuts_title") }}</h2>
+  <dl class="cms-diff-keys">
+    {% for keys, label in shortcuts %}
+    <div><dt>{% for key in keys %}<kbd>{{ key }}</kbd> {% endfor %}</dt><dd>{{ shortcut_label(label) }}</dd></div>
+    {% endfor %}
+  </dl>
+  <p class="cms-meta">{{ gettext("web.diff.shortcuts_native_find") }}</p>
+  <p class="cms-meta">{{ gettext("web.diff.shortcuts_counters") }}</p>
+  <button type="button" class="button button--ghost button--sm" data-diff-sheet-close>{{ gettext("web.diff.shortcuts_close") }}</button>
+</dialog>
+
+{% if changes %}
+{# Secondary navigation: one sticky, horizontally scrollable strip of numbered
+   chips that carries the block type only. The rows below carry the content. #}
+<nav class="cms-diff-index" aria-label="{{ gettext("web.diff.jump_list") }}">
+  <ol class="cms-diff-index-list" data-diff-index>
+    {% for change in changes %}
+    <li>
+      <a class="cms-diff-chip cms-diff-chip-{{ change.kind }}" href="#change-{{ change.block_id }}" data-diff-jump="{{ loop.index }}" aria-label="{{ gettext("web.diff.jump_to") % {"number": loop.index} }} {{ block_label(change.block_type) }} {{ change.block_id }}">
+        <span class="cms-diff-chip-number">{{ format_number(loop.index) }}</span>
+        <span class="cms-diff-chip-type">{{ block_label(change.block_type) }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}
+
+<div class="cms-diff-shell" data-diff-view="inline">
+<ol class="cms-diff cms-diff-list" data-diff-list data-diff-view="inline">
+  {# The context gaps tile the target's blocks: every unchanged block falls in
+     exactly one gap, so the counts between two changes add up to the document.
+     A change occupies the target index it has there (added, changed) or the
+     source index it used to have (removed), and the gap before it holds the
+     unchanged blocks whose target index sits between the previous change's
+     position and this one. #}
+  {% set cursor = namespace(slot=0) %}
+  {% for change in changes %}
+  {% set slot = change.after_index if change.after_index is not none else change.before_index %}
+  {% set context = new_blocks[cursor.slot:slot] | rejectattr("id", "in", changed_ids) | list %}
+  {% if context %}{{ context_gap(context, "before-" ~ loop.index, context | length, diff_page.gap_html) }}{% endif %}
+  <li class="cms-diff-row cms-diff-row-{{ change.kind }} cms-diff-{{ change.kind }}" id="change-{{ change.block_id }}" data-diff-change="{{ loop.index }}">
+    <details class="cms-diff-details" open>
+      <summary class="cms-diff-meta">
+        {{ kind_marker(change.kind) }}
+        <span class="cms-diff-type">{{ block_label(change.block_type) }}</span>
+        <code class="cms-block-id">{{ change.block_id }}</code>
+      </summary>
+      {% set view = view_by_id.map.get(change.block_id) %}
+      {% set comparison = view.comparison if view else none %}
+      {% set inline = change.before is not none and change.after is not none %}
+      {% if not comparison %}
+      {# Prose keeps the server-side word diff as its no-JS reading; the
+         script adds the same marks inside the two rendered panes. #}
+      {% if inline %}
+      <div class="cms-diff-word-diff" data-diff-word>
+        <span class="cms-diff-label">{{ gettext("web.diff.inline_words") }}</span>
+        <p class="cms-diff-words">{{ inline_diff(change.before, change.after) }}</p>
+      </div>
+      {% endif %}
+      {% elif comparison.table %}
+      {# A table reads by cells first: what rows, columns and cells changed,
+         then both rendered tables; the source grid is folded below. #}
+      <div class="cms-diff-summary cms-diff-table-summary" data-diff-table-summary>
+        <p class="cms-diff-summary-label">{{ gettext("web.diff.table_summary") }}</p>
+        <p class="cms-diff-summary-line">
+          {{ gettext("web.diff.table_columns") % {"before": format_number(comparison.table.before_columns), "after": format_number(comparison.table.after_columns)} }} ·
+          {{ gettext("web.diff.table_rows") % {"added": format_number(comparison.table.rows_added), "removed": format_number(comparison.table.rows_removed), "changed": format_number(comparison.table.rows_changed)} }} ·
+          {{ gettext("web.diff.table_cells") % {"added": format_number(comparison.table.cells_added), "removed": format_number(comparison.table.cells_removed), "changed": format_number(comparison.table.cells_changed)} }}
+        </p>
+        {% if comparison.table.header_changes or comparison.table.header_added or comparison.table.header_removed %}
+        <p class="cms-diff-table-header">
+          <span class="cms-diff-table-header-label">{{ gettext("web.diff.table_header") }}</span>
+          {% if comparison.table.header_added %}{{ kind_marker("added") }}
+          {% elif comparison.table.header_removed %}{{ kind_marker("removed") }}
+          {% elif comparison.table.header_changes %}<span class="cms-diff-table-header-note sr-only">{{ gettext("web.diff.table_header_changed") }}</span>{% endif %}
+          {% for cell in comparison.table.header_changes %}{{ cell_change(cell) }}{% endfor %}
+        </p>
+        {% endif %}
+        {% if comparison.table.rows %}
+        <ol class="cms-diff-table-rows">
+          {% for row in comparison.table.rows %}
+          <li class="cms-diff-table-row cms-diff-table-row-{{ row.kind }}">
+            {{ kind_marker(row.kind) }}
+            {% if row.after_index is not none %}<span class="cms-diff-table-row-index">{{ gettext("web.diff.table_row") % {"index": format_number(row.after_index + 1)} }}</span>
+            {% elif row.before_index is not none %}<span class="cms-diff-table-row-index">{{ gettext("web.diff.table_row") % {"index": format_number(row.before_index + 1)} }}</span>{% endif %}
+            {% for cell in row.cells %}{{ cell_change(cell) }}{% endfor %}
+          </li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        {% if comparison.table.truncated %}<p class="cms-meta">{{ gettext("web.diff.node_truncated") % {"count": format_number(comparison.table.rows | length)} }}</p>{% endif %}
+      </div>
+      {% elif comparison.structured %}
+      {# Structured text is compared node by node; a malformed payload says
+         so and falls back to the folded text difference. #}
+      <div class="cms-diff-summary cms-diff-node-diff" data-diff-node-summary>
+        {% if comparison.structured.fallback %}
+        <p class="cms-diff-warning" role="status">
+          {{ gettext("web.diff.parse_warning") % {"kind": source_label(comparison.structured.kind, change.block_type)} }}
+        </p>
+        {% else %}
+        <p class="cms-diff-summary-label">{{ source_label(comparison.structured.kind, change.block_type) }} · {{ gettext("web.diff.node_summary") % {"count": format_number(comparison.structured.total)} }}</p>
+        <ol class="cms-diff-nodes">
+          {% for node in comparison.structured.changes %}
+          <li class="cms-diff-node cms-diff-node-{{ node.kind }}">
+            {{ kind_marker(node.kind) }}
+            {% if node.target %}<span class="cms-diff-node-target">{{ node_target_label(node.target) }}</span>{% endif %}
+            <code class="cms-diff-node-path">{{ node.path }}</code>
+            {% if node.before is not none %}<del class="cms-diff-node-value">{{ node.before }}</del>{% endif %}
+            {% if node.after is not none %}<ins class="cms-diff-node-value">{{ node.after }}</ins>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        {% if comparison.structured.truncated %}<p class="cms-meta">{{ gettext("web.diff.node_truncated") % {"count": format_number(comparison.structured.changes | length)} }}</p>{% endif %}
+        {% endif %}
+      </div>
+      {% elif comparison.media %}
+      <div class="cms-diff-summary cms-diff-media-summary" data-diff-media-summary>
+        <p class="cms-diff-summary-label">{{ gettext("web.diff.media_summary") }}{% if comparison.media.replaced %} · <span class="cms-diff-media-replaced">{{ gettext("web.diff.media_replaced") }}</span>{% endif %}</p>
+        {{ field_changes(comparison.media.fields) }}
+      </div>
+      {% elif comparison.group %}
+      <div class="cms-diff-summary cms-diff-group-summary" data-diff-group-summary>
+        <p class="cms-diff-summary-label">{{ gettext("web.diff.group_membership") }} · {{ gettext("web.diff.group_added") % {"count": format_number(comparison.group.added | length)} }} · {{ gettext("web.diff.group_removed") % {"count": format_number(comparison.group.removed | length)} }}</p>
+        {% if comparison.group.added or comparison.group.removed %}
+        <ol class="cms-diff-children">
+          {% for child in comparison.group.added %}
+          <li class="cms-diff-child cms-diff-child-added">{{ kind_marker("added") }} <code>{{ child.block_id }}</code> · {{ block_label(child.block_type) }}</li>
+          {% endfor %}
+          {% for child in comparison.group.removed %}
+          <li class="cms-diff-child cms-diff-child-removed">{{ kind_marker("removed") }} <code>{{ child.block_id }}</code> · {{ block_label(child.block_type) }}</li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        {% if comparison.fields %}{{ field_changes(comparison.fields) }}{% endif %}
+      </div>
+      {% elif comparison.fields %}
+      <div class="cms-diff-summary cms-diff-fields-summary" data-diff-fields-summary>
+        <p class="cms-diff-summary-label">{{ gettext("web.diff.field_summary") }}</p>
+        {{ field_changes(comparison.fields) }}
+      </div>
+      {% endif %}
+      <div class="cms-diff-panes">
+        {% if change.before %}
+        <div class="cms-diff-side cms-diff-before" aria-label="{{ gettext("web.diff.before") }}">
+          <span class="cms-diff-label">{{ gettext("web.diff.before") }}</span>
+          {% if comparison %}{{ view.before_html }}{% elif inline %}<div class="cms-inline-diff" data-inline-diff="before">{{ view.before_html }}</div>
+          {% else %}{{ view.before_html }}{% endif %}
+        </div>
+        {% endif %}
+        {% if change.after %}
+        <div class="cms-diff-side cms-diff-after" aria-label="{{ gettext("web.diff.after") }}">
+          <span class="cms-diff-label">{{ gettext("web.diff.after") }}</span>
+          {% if comparison %}{{ view.after_html }}{% elif inline %}<div class="cms-inline-diff" data-inline-diff="after">{{ view.after_html }}</div>
+          {% else %}{{ view.after_html }}{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if comparison and comparison.view != 'none' %}
+      {# The rendered text behind the rendered result: folded by default, with
+         the same script-aware inline algorithm prose uses, in monospace. #}
+      <details class="cms-diff-source" data-diff-source>
+        <summary class="cms-diff-source-summary">
+          <span>{{ gettext("web.diff.source_diff") }}</span>
+          <span class="cms-diff-source-kind">{{ source_label(comparison.source.kind, change.block_type) }}</span>
+        </summary>
+        <p class="cms-diff-words cms-diff-source-text" data-diff-source-text>{{ view.source_html }}</p>
+      </details>
+      {% endif %}
+    </details>
+  </li>
+  {% set cursor.slot = slot %}
+  {% else %}
+  <li class="cms-diff-empty cms-meta">{{ gettext("web.diff.same") }}</li>
+  {% endfor %}
+  {% if changes %}
+  {% set trailing = new_blocks[cursor.slot:new_total] | rejectattr("id", "in", changed_ids) | list %}
+  {% if trailing %}{{ context_gap(trailing, "after", trailing | length, diff_page.gap_html) }}{% endif %}
+  {% endif %}
+</ol>
+{% if changes %}
+{# The overview strip: one tick per block of the union of the two versions.
+   Changed ticks are links to their row (the same hook the chips use, so the
+   counter agrees); unchanged ticks are a quiet length reference and carry no
+   interaction. The server marks the diff rich or small from its counts and
+   the stylesheet only shows the strip on a wide, precise pointer; the script
+   promotes a small diff once the list is much taller than a screen.
+   The whole strip is hidden from assistive technology: every target it
+   offers is also in the change list, and dozens of duplicate links are noise
+   in a screen reader's link list. #}
+<aside class="cms-diff-minimap" data-diff-minimap data-diff-overview="{{ 'rich' if rich_overview else 'small' }}" aria-hidden="true">
+  <div class="cms-diff-minimap-track" data-diff-minimap-track>
+    <div class="cms-diff-minimap-columns">
+      {# Inline view: one column for the union of both versions. #}
+      <div class="cms-diff-minimap-column cms-diff-minimap-column-union" data-diff-minimap-column="union">
+        {% for block in new_blocks %}
+        {% set change = change_by_id.map.get(block.id) %}
+        {% if change %}
+        <a class="cms-diff-tick cms-diff-tick-{{ change.kind }}" href="#change-{{ block.id }}" data-diff-jump="{{ number_by_id.map[block.id] }}" style="{{ tick_geometry(change.before_index, loop.index0, old_total, new_total) }}" aria-label="{{ gettext("web.diff.jump_to") % {"number": number_by_id.map[block.id]} }} {{ block_label(change.block_type) }} {{ block.id }}"></a>
+        {% else %}
+        <span class="cms-diff-tick cms-diff-tick-same" style="{{ tick_geometry(old_index_by_id.map.get(block.id), loop.index0, old_total, new_total) }}" aria-hidden="true"></span>
+        {% endif %}
+        {% endfor %}
+        {% for change in removed_changes %}
+        <a class="cms-diff-tick cms-diff-tick-removed" href="#change-{{ change.block_id }}" data-diff-jump="{{ number_by_id.map[change.block_id] }}" style="{{ tick_geometry(change.before_index, none, old_total, new_total) }}" aria-label="{{ gettext("web.diff.jump_to") % {"number": number_by_id.map[change.block_id]} }} {{ block_label(change.block_type) }} {{ change.block_id }}"></a>
+        {% endfor %}
+      </div>
+      {# Side-by-side: the source series first (inline-start), then the target.
+         A block that exists only on one side appears only in that column. #}
+      <div class="cms-diff-minimap-column cms-diff-minimap-column-old" data-diff-minimap-column="old">
+        {% for block in old_blocks %}
+        {% set change = change_by_id.map.get(block.id) %}
+        {% if change and change.before_index is not none %}
+        <a class="cms-diff-tick cms-diff-tick-{{ change.kind }}" href="#change-{{ block.id }}" data-diff-jump="{{ number_by_id.map[block.id] }}" style="{{ column_geometry(loop.index0, old_total) }}" aria-label="{{ gettext("web.diff.jump_to") % {"number": number_by_id.map[block.id]} }} {{ block_label(change.block_type) }} {{ block.id }}"></a>
+        {% else %}
+        <span class="cms-diff-tick cms-diff-tick-same" style="{{ column_geometry(loop.index0, old_total) }}" aria-hidden="true"></span>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <div class="cms-diff-minimap-column cms-diff-minimap-column-new" data-diff-minimap-column="new">
+        {% for block in new_blocks %}
+        {% set change = change_by_id.map.get(block.id) %}
+        {% if change and change.after_index is not none %}
+        <a class="cms-diff-tick cms-diff-tick-{{ change.kind }}" href="#change-{{ block.id }}" data-diff-jump="{{ number_by_id.map[block.id] }}" style="{{ column_geometry(loop.index0, new_total) }}" aria-label="{{ gettext("web.diff.jump_to") % {"number": number_by_id.map[block.id]} }} {{ block_label(change.block_type) }} {{ block.id }}"></a>
+        {% else %}
+        <span class="cms-diff-tick cms-diff-tick-same" style="{{ column_geometry(loop.index0, new_total) }}" aria-hidden="true"></span>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    <span class="cms-diff-minimap-viewport" data-diff-minimap-viewport aria-hidden="true">
+      <span class="cms-diff-minimap-grip" data-diff-minimap-grip></span>
+    </span>
+  </div>
+</aside>
+{% endif %}
+</div>
 {% endblock %}

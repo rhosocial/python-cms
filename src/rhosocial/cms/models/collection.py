@@ -35,6 +35,9 @@ class CollectionModel(JsonbFieldsMixin, CmsRowModel):
     metadata_schema: dict[str, Any] = Field(default_factory=dict)
     schema_version: int = 1
     visibility: dict[str, Any] = Field(default_factory=dict)
+    numbering_scope: str = "collection"
+    toc_depth: int = 0
+    default_media_mode: str = "linked"
     created_by: str
     updated_by: str
     created_at: datetime

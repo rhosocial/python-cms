@@ -1,0 +1,2475 @@
+# rhosocial-cms: the web component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# Japanese translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 13:55+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: By %(name)s
+msgid "web.article.meta.author"
+msgstr "%(name)s 著"
+
+#. English: Author
+msgid "web.article.meta.field.author"
+msgstr "著者"
+
+#. English: Reading time
+msgid "web.article.meta.field.reading_time"
+msgstr "読了時間"
+
+#. English: Updated
+msgid "web.article.meta.field.updated"
+msgstr "更新"
+
+#. English: Version
+msgid "web.article.meta.field.version"
+msgstr "バージョン"
+
+#. English: Word count
+msgid "web.article.meta.field.words"
+msgstr "語数"
+
+#. English: Article info
+msgid "web.article.meta.info"
+msgstr "記事情報"
+
+#. English: Article metadata
+msgid "web.article.meta.info_label"
+msgstr "記事メタデータ"
+
+#. English: Reading time assumes %(rate)s words per minute.
+msgid "web.article.meta.rate_hint"
+msgstr "読了時間は 1 分あたり %(rate)s 語として計算しています。"
+
+#. English: %(minutes)s min read
+msgid "web.article.meta.reading_time"
+msgstr "%(minutes)s 分で読めます"
+
+#. English: Updated %(when)s
+msgid "web.article.meta.updated"
+msgstr "%(when)s に更新"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.article.meta.words"
+msgid_plural "web.article.meta.words.plural"
+msgstr[0] "%(count)s 語"
+
+#. English: Copilot
+msgid "web.assist.copilot"
+msgstr "コパイロット"
+
+#. English: Some context was unavailable: %(warnings)s
+msgid "web.assist.degraded"
+msgstr "一部のコンテキストを取得できませんでした: %(warnings)s"
+
+#. English: The assistant can make mistakes; verify important information.
+msgid "web.assist.disclaimer"
+msgstr "アシスタントは間違えることがあります。重要な情報は確認してください。"
+
+#. English: The copilot could not answer; the document is unchanged. Try again.
+msgid "web.assist.failed"
+msgstr "コパイロットが応答できませんでした。文書は変更されていません。もう一度お試しください。"
+
+#. English: The copilot message is invalid.
+msgid "web.assist.invalid"
+msgstr "コパイロットのメッセージは無効です。"
+
+#. English: The copilot declined this request.
+msgid "web.assist.refused"
+msgstr "コパイロットはこのリクエストを辞退しました。"
+
+#. English: The copilot is unavailable in this deployment: no completion client is configured.
+msgid "web.assist.unavailable"
+msgstr "この配備ではコパイロットを利用できません。補完クライアントが設定されていません。"
+
+#. English: The message references a block that is not in this document.
+msgid "web.assist.unknown_reference"
+msgstr "メッセージがこの文書にないブロックを参照しています。"
+
+#. English: You
+msgid "web.assist.user"
+msgstr "あなた"
+
+#. English: Named groups
+msgid "web.audience.groups"
+msgstr "指定グループ"
+
+#. English: Organization
+msgid "web.audience.organization"
+msgstr "組織"
+
+#. English: Private
+msgid "web.audience.private"
+msgstr "非公開"
+
+#. English: Public
+msgid "web.audience.public"
+msgstr "公開"
+
+#. English: Named users
+msgid "web.audience.users"
+msgstr "指定ユーザー"
+
+#. English: Alternative text
+msgid "web.blocks.alt_text"
+msgstr "代替テキスト"
+
+#. English: Attribution
+msgid "web.blocks.attribution"
+msgstr "クレジット"
+
+#. English: Caption
+msgid "web.blocks.caption"
+msgstr "キャプション"
+
+#. English: python
+msgid "web.blocks.code_language_placeholder"
+msgstr "python"
+
+#. English: Embed title
+msgid "web.blocks.embed_title"
+msgstr "埋め込みタイトル"
+
+#. English: Embed URL
+msgid "web.blocks.embed_url"
+msgstr "埋め込み URL"
+
+#. English: Display
+msgid "web.blocks.formula_display"
+msgstr "別行立て"
+
+#. English: Inline
+msgid "web.blocks.formula_inline"
+msgstr "インライン"
+
+#. English: Formula layout
+msgid "web.blocks.formula_layout"
+msgstr "数式のレイアウト"
+
+#. English: Group layout
+msgid "web.blocks.group_layout"
+msgstr "グループのレイアウト"
+
+#. English: Heading level
+msgid "web.blocks.heading_level"
+msgstr "見出しレベル"
+
+#. English: Decorative
+msgid "web.blocks.image_decorative"
+msgstr "装飾"
+
+#. English: Described
+msgid "web.blocks.image_described"
+msgstr "内容を説明"
+
+#. English: Image purpose
+msgid "web.blocks.image_purpose"
+msgstr "画像の用途"
+
+#. English: Grid
+msgid "web.blocks.layout_grid"
+msgstr "グリッド"
+
+#. English: Row
+msgid "web.blocks.layout_row"
+msgstr "横並び"
+
+#. English: Stacked
+msgid "web.blocks.layout_stack"
+msgstr "縦積み"
+
+#. English: Bulleted
+msgid "web.blocks.list_bulleted"
+msgstr "箇条書き"
+
+#. English: List items (one per line)
+msgid "web.blocks.list_items"
+msgstr "リスト項目（1 行に 1 項目）"
+
+#. English: Numbered
+msgid "web.blocks.list_numbered"
+msgstr "番号付き"
+
+#. English: List style
+msgid "web.blocks.list_style"
+msgstr "リストの種類"
+
+#. English: Media id
+msgid "web.blocks.media_id"
+msgstr "メディア ID"
+
+#. English: Header cells (separated by |)
+msgid "web.blocks.table_header"
+msgstr "ヘッダーセル（| で区切る）"
+
+#. English: Rows (one per line, cells separated by |)
+msgid "web.blocks.table_rows"
+msgstr "行（1 行に 1 行、セルは | で区切る）"
+
+#. English: Code
+msgid "web.blocks.type_code"
+msgstr "コード"
+
+#. English: Divider
+msgid "web.blocks.type_divider"
+msgstr "区切り線"
+
+#. English: Embed
+msgid "web.blocks.type_embed"
+msgstr "埋め込み"
+
+#. English: Group
+msgid "web.blocks.type_group"
+msgstr "グループ"
+
+#. English: Heading
+msgid "web.blocks.type_heading"
+msgstr "見出し"
+
+#. English: Image
+msgid "web.blocks.type_image"
+msgstr "画像"
+
+#. English: Math (LaTeX)
+msgid "web.blocks.type_latex"
+msgstr "数式 (LaTeX)"
+
+#. English: List
+msgid "web.blocks.type_list"
+msgstr "リスト"
+
+#. English: Markdown
+msgid "web.blocks.type_markdown"
+msgstr "Markdown"
+
+#. English: Mermaid diagram
+msgid "web.blocks.type_mermaid"
+msgstr "Mermaid 図"
+
+#. English: Paragraph
+msgid "web.blocks.type_paragraph"
+msgstr "段落"
+
+#. English: Quote
+msgid "web.blocks.type_quote"
+msgstr "引用"
+
+#. English: Table
+msgid "web.blocks.type_table"
+msgstr "表"
+
+#. English: It can read this document and the blocks you reference.
+msgid "web.chat.empty_hint"
+msgstr "この文書と、参照したブロックを読むことができます。"
+
+#. English: Ask the copilot
+msgid "web.chat.empty_title"
+msgstr "コパイロットに質問する"
+
+#. English: Copilot conversation
+msgid "web.chat.messages"
+msgstr "コパイロットとの会話"
+
+#. English: CMS copilot
+msgid "web.chat.model"
+msgstr "CMS コパイロット"
+
+#. English: Copilot
+msgid "web.chat.title"
+msgstr "コパイロット"
+
+#. English: Add member
+msgid "web.collections.add_member"
+msgstr "メンバーを追加"
+
+#. English: Back to the collection
+msgid "web.collections.back"
+msgstr "コレクションに戻る"
+
+#. English: Collection %(title)s
+msgid "web.collections.detail_title"
+msgstr "コレクション %(title)s"
+
+#. English: Document
+msgid "web.collections.document"
+msgstr "文書"
+
+#. English: Document id or slug
+msgid "web.collections.document_hint"
+msgstr "文書 ID またはスラッグ"
+
+#. English: Download as JSON
+msgid "web.collections.download_manifest"
+msgstr "JSON としてダウンロード"
+
+#. English: There are no collections yet.
+msgid "web.collections.empty"
+msgstr "まだコレクションがありません。"
+
+#. English: Excluded
+msgid "web.collections.excluded"
+msgstr "除外"
+
+#. English: In compilation
+msgid "web.collections.exclusion"
+msgstr "編成に含める"
+
+#. English: Included
+msgid "web.collections.included"
+msgstr "組み入れ"
+
+#. English: Collections group articles and state how to combine them.
+msgid "web.collections.index_hint"
+msgstr "コレクションは記事をまとめ、組み合わせ方を指定します。"
+
+#. English: Compilation manifest
+msgid "web.collections.manifest"
+msgstr "編成マニフェスト"
+
+#. English: Compilation id %(id)s
+msgid "web.collections.manifest_compilation"
+msgstr "編成 ID %(id)s"
+
+#. English: Digest %(digest)s
+msgid "web.collections.manifest_digest"
+msgstr "ダイジェスト %(digest)s"
+
+#. English: Manifest of %(title)s
+msgid "web.collections.manifest_of"
+msgstr "%(title)s のマニフェスト"
+
+#. English: This collection cannot be compiled yet.
+msgid "web.collections.manifest_refused"
+msgstr "このコレクションはまだ編成できません。"
+
+#. English: %(document)s has no pinned version; pin it or exclude it.
+msgid "web.collections.manifest_unpinned"
+msgstr "%(document)s に固定バージョンがありません。固定するか除外してください。"
+
+#. English: inline
+msgid "web.collections.media_inline"
+msgstr "インライン"
+
+#. English: linked
+msgid "web.collections.media_linked"
+msgstr "リンク"
+
+#. English: Media %(mode)s
+msgid "web.collections.media_mode"
+msgstr "メディア %(mode)s"
+
+#. English: omitted
+msgid "web.collections.media_omit"
+msgstr "省略"
+
+#. English: %(count)s member | %(count)s members
+msgid "web.collections.member_count"
+msgid_plural "web.collections.member_count.plural"
+msgstr[0] "%(count)s 人のメンバー"
+
+#. English: Members
+msgid "web.collections.members"
+msgstr "メンバー"
+
+#. English: This collection has no members yet.
+msgid "web.collections.members_empty"
+msgstr "このコレクションにはまだメンバーがありません。"
+
+#. English: Numbering %(scope)s
+msgid "web.collections.numbering_scope"
+msgstr "番号付け %(scope)s"
+
+#. English: Open the manifest
+msgid "web.collections.open_manifest"
+msgstr "マニフェストを開く"
+
+#. English: Pinned to version %(number)s
+msgid "web.collections.pinned_version"
+msgstr "バージョン %(number)s に固定"
+
+#. English: Pinned version
+msgid "web.collections.pinned_version_label"
+msgstr "固定バージョン"
+
+#. English: Role
+msgid "web.collections.role"
+msgstr "役割"
+
+#. English: Appendix
+msgid "web.collections.role_appendix"
+msgstr "付録"
+
+#. English: Back matter
+msgid "web.collections.role_back_matter"
+msgstr "後付"
+
+#. English: Chapter
+msgid "web.collections.role_chapter"
+msgstr "章"
+
+#. English: Cover
+msgid "web.collections.role_cover"
+msgstr "表紙"
+
+#. English: Custom
+msgid "web.collections.role_custom"
+msgstr "カスタム"
+
+#. English: Front matter
+msgid "web.collections.role_front_matter"
+msgstr "前付"
+
+#. English: References
+msgid "web.collections.role_references"
+msgstr "参考文献"
+
+#. English: Collection
+msgid "web.collections.scope_collection"
+msgstr "コレクション"
+
+#. English: Document
+msgid "web.collections.scope_document"
+msgstr "文書"
+
+#. English: Local
+msgid "web.collections.scope_local"
+msgstr "ローカル"
+
+#. English: Set role
+msgid "web.collections.set_role"
+msgstr "役割を設定"
+
+#. English: Move %(title)s up
+msgid "web.collections.member_move_up"
+msgstr "%(title)s を上へ移動"
+
+#. English: Move %(title)s down
+msgid "web.collections.member_move_down"
+msgstr "%(title)s を下へ移動"
+
+#. English: Save role for %(title)s
+msgid "web.collections.member_save_role"
+msgstr "%(title)s の役割を保存"
+
+#. English: Save pinned version for %(title)s
+msgid "web.collections.member_save_pin"
+msgstr "%(title)s の固定バージョンを保存"
+
+#. English: Save exclusion for %(title)s
+msgid "web.collections.member_save_exclusion"
+msgstr "%(title)s の除外設定を保存"
+
+#. English: Remove %(title)s
+msgid "web.collections.member_remove"
+msgstr "%(title)s を削除"
+
+#. English: Collections
+msgid "web.collections.title"
+msgstr "コレクション"
+
+#. English: TOC depth %(depth)s
+msgid "web.collections.toc_depth"
+msgstr "目次の深さ %(depth)s"
+
+#. English: Not pinned
+msgid "web.collections.unpinned"
+msgstr "未固定"
+
+#. English: Not readable
+msgid "web.collections.unreadable"
+msgstr "読み取り不可"
+
+#. English: Content
+msgid "web.common.content"
+msgstr "内容"
+
+#. English: Drag to reorder
+msgid "web.common.drag_to_reorder"
+msgstr "ドラッグして並べ替え"
+
+#. English: Duplicate
+msgid "web.common.duplicate"
+msgstr "複製"
+
+#. English: Edit
+msgid "web.common.edit"
+msgstr "編集"
+
+#. English: File
+msgid "web.common.file"
+msgstr "ファイル"
+
+#. English: Language
+msgid "web.common.language"
+msgstr "言語"
+
+#. English: Media
+msgid "web.common.media"
+msgstr "メディア"
+
+#. English: Move down
+msgid "web.common.move_down"
+msgstr "下へ移動"
+
+#. English: Move up
+msgid "web.common.move_up"
+msgstr "上へ移動"
+
+#. English: Note
+msgid "web.common.note"
+msgstr "メモ"
+
+#. English: Redo
+msgid "web.common.redo"
+msgstr "やり直す"
+
+#. English: Remove
+msgid "web.common.remove"
+msgstr "削除"
+
+#. English: Save
+msgid "web.common.save"
+msgstr "保存"
+
+#. English: Title
+msgid "web.common.title"
+msgstr "タイトル"
+
+#. English: Undo
+msgid "web.common.undo"
+msgstr "元に戻す"
+
+#. English: Message the copilot
+msgid "web.composer.label"
+msgstr "コパイロットへのメッセージ"
+
+#. English: Ask about this document…
+msgid "web.composer.placeholder"
+msgstr "この文書について質問…"
+
+#. English: Remove reference %(id)s
+msgid "web.composer.reference_remove"
+msgstr "参照 %(id)s を削除"
+
+#. English: Type @block-id to reference a block, or press Mod+J.
+msgid "web.composer.references_hint"
+msgstr "@block-id と入力するとブロックを参照できます。または Mod+J を押します。"
+
+#. English: inserts the current block reference
+msgid "web.composer.selection_hint"
+msgstr "現在のブロック参照を挿入します"
+
+#. English: Send
+msgid "web.composer.send"
+msgstr "送信"
+
+#. English: Mod+J
+msgid "web.composer.shortcut"
+msgstr "Mod+J"
+
+#. English: Added
+msgid "web.diff.added"
+msgstr "追加"
+
+#. English: After
+msgid "web.diff.after"
+msgstr "変更後"
+
+#. English: Back to the timeline
+msgid "web.diff.back"
+msgstr "タイムラインに戻る"
+
+#. English: Before
+msgid "web.diff.before"
+msgstr "変更前"
+
+#. English: Changed
+msgid "web.diff.changed"
+msgstr "変更"
+
+#. English: %(current)s / %(total)s
+msgid "web.diff.counter"
+msgstr "%(current)s / %(total)s"
+
+#. English: Word-level changes
+msgid "web.diff.inline_words"
+msgstr "語単位の変更"
+
+#. English: Changed blocks
+msgid "web.diff.jump_list"
+msgstr "変更されたブロック"
+
+#. English: Jump to change %(number)s
+msgid "web.diff.jump_to"
+msgstr "変更 %(number)s へ移動"
+
+#. English: Change navigation
+msgid "web.diff.navigation"
+msgstr "変更の移動"
+
+#. English: Next change
+msgid "web.diff.next_change"
+msgstr "次の変更"
+
+#. English: Previous change
+msgid "web.diff.previous_change"
+msgstr "前の変更"
+
+#. English: Removed
+msgid "web.diff.removed"
+msgstr "削除"
+
+#. English: The two versions have the same blocks.
+msgid "web.diff.same"
+msgstr "2 つのバージョンのブロックは同じです。"
+
+#. English: Added %(added)s, removed %(removed)s, changed %(changed)s
+msgid "web.diff.summary"
+msgstr "追加 %(added)s、削除 %(removed)s、変更 %(changed)s"
+
+#. English: Swap versions
+msgid "web.diff.swap"
+msgstr "バージョンを入れ替え"
+
+#. English: Difference from version %(from)s to %(to)s
+msgid "web.diff.title"
+msgstr "バージョン %(from)s から %(to)s への差分"
+
+#. English: Unchanged blocks (%(count)s)
+msgid "web.diff.unchanged"
+msgstr "変更のないブロック (%(count)s)"
+
+#. English: Expand up
+msgid "web.diff.expand_up"
+msgstr "上に展開"
+
+#. English: Expand down
+msgid "web.diff.expand_down"
+msgstr "下に展開"
+
+#. English: Show all
+msgid "web.diff.expand_all"
+msgstr "すべて表示"
+
+#. English: Search the changes
+msgid "web.diff.search_label"
+msgstr "変更を検索"
+
+#. English: Search this diff
+msgid "web.diff.search_placeholder"
+msgstr "この差分を検索"
+
+#. English: %(total)s: both %(both)s · new %(new)s · old %(old)s
+msgid "web.diff.search_counter"
+msgstr "%(total)s 件：両側 %(both)s · 新規 %(new)s · 旧 %(old)s"
+
+#. English: No matches
+msgid "web.diff.search_none"
+msgstr "一致なし"
+
+#. English: Wrapped around
+msgid "web.diff.search_wrap"
+msgstr "反対側へ循環しました"
+
+#. English: Previous match
+msgid "web.diff.match_previous"
+msgstr "前の一致"
+
+#. English: Next match
+msgid "web.diff.match_next"
+msgstr "次の一致"
+
+#. English: Shortcuts
+msgid "web.diff.shortcuts_open"
+msgstr "ショートカット"
+
+#. English: Keyboard shortcuts
+msgid "web.diff.shortcuts_title"
+msgstr "キーボードショートカット"
+
+#. English: First change / last change
+msgid "web.diff.shortcut_first_last"
+msgstr "最初 / 最後の変更"
+
+#. English: Next match / previous match
+msgid "web.diff.shortcut_matches"
+msgstr "次の一致 / 前の一致"
+
+#. English: Clear the search or close this sheet
+msgid "web.diff.shortcut_escape"
+msgstr "検索を消去、またはパネルを閉じる"
+
+#. English: This sheet
+msgid "web.diff.shortcut_sheet"
+msgstr "このパネル"
+
+#. English: The browser's own find stays available: Ctrl/⌘+F.
+msgid "web.diff.shortcuts_native_find"
+msgstr "ブラウザ標準の検索も使えます：Ctrl/⌘+F。"
+
+#. English: “Change N” and “match N” are two different counters.
+msgid "web.diff.shortcuts_counters"
+msgstr "「変更 N」と「一致 N」は別々のカウンターです。"
+
+#. English: Close
+msgid "web.diff.shortcuts_close"
+msgstr "閉じる"
+
+#. English: View
+msgid "web.diff.view"
+msgstr "表示"
+
+#. English: Inline
+msgid "web.diff.view_inline"
+msgstr "インライン"
+
+#. English: Side by side
+msgid "web.diff.view_side_by_side"
+msgstr "左右並列"
+
+#. English: Collections
+msgid "web.document.collections"
+msgstr "コレクション"
+
+#. English: Edit this document
+msgid "web.document.edit"
+msgstr "この文書を編集"
+
+#. English: Not published
+msgid "web.document.not_published"
+msgstr "未公開"
+
+#. English: Published
+msgid "web.document.published"
+msgstr "公開済み"
+
+#. English: Version %(number)s
+msgid "web.document.version"
+msgstr "バージョン %(number)s"
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.documents.count"
+msgid_plural "web.documents.count.plural"
+msgstr[0] "%(count)s 件の文書"
+
+#. English: No documents are visible to you.
+msgid "web.documents.empty"
+msgstr "閲覧できる文書がありません。"
+
+#. English: More documents exist than this page shows.
+msgid "web.documents.more"
+msgstr "このページに表示されるより多くの文書があります。"
+
+#. English: Autosave
+msgid "web.editor.autosave"
+msgstr "自動保存"
+
+#. English: Autosave first: there is no working copy to commit.
+msgid "web.editor.autosave_first"
+msgstr "先に自動保存してください。確定できる作業コピーがありません。"
+
+#. English: Back to the editor
+msgid "web.editor.back"
+msgstr "エディタに戻る"
+
+#. English: Block palette
+msgid "web.editor.block_palette"
+msgstr "ブロックパレット"
+
+#. English: Block settings
+msgid "web.editor.block_settings"
+msgstr "ブロック設定"
+
+#. English: %(count)s blocks
+msgid "web.editor.block_summary"
+msgstr "%(count)s 個のブロック"
+
+#. English: Block actions
+msgid "web.editor.block_toolbar"
+msgstr "ブロックの操作"
+
+#. English: Block type
+msgid "web.editor.block_type"
+msgstr "ブロックの種類"
+
+#. English: Rendered block
+msgid "web.editor.block_view"
+msgstr "描画されたブロック"
+
+#. English: Click a block to edit it in place; Escape finishes editing.
+msgid "web.editor.canvas_hint"
+msgstr "ブロックをクリックするとその場で編集できます。Escape で編集を終了します。"
+
+#. English: Document canvas
+msgid "web.editor.canvas_label"
+msgstr "文書キャンバス"
+
+#. English: Copied to the clipboard.
+msgid "web.editor.conflict_copied"
+msgstr "クリップボードにコピーしました。"
+
+#. English: Copy my changes
+msgid "web.editor.conflict_copy"
+msgstr "自分の変更をコピー"
+
+#. English: Could not copy; download the file instead.
+msgid "web.editor.conflict_copy_failed"
+msgstr "コピーできませんでした。代わりにファイルをダウンロードしてください。"
+
+#. English: Download my changes
+msgid "web.editor.conflict_download"
+msgstr "自分の変更をダウンロード"
+
+#. English: Your edits are kept in this page; reload to see the latest working copy before saving
+#. again.
+msgid "web.editor.conflict_help"
+msgstr "編集内容はこのページに保持されます。再度保存する前に再読み込みして最新の作業コピーを確認してください。"
+
+#. English: Your edits stay in this page until you reload.
+msgid "web.editor.conflict_keep"
+msgstr "編集内容は再読み込みするまでこのページに残ります。"
+
+#. English: Reload the server copy
+msgid "web.editor.conflict_reload"
+msgstr "サーバーのコピーを再読み込み"
+
+#. English: Reload and discard your local edits?
+msgid "web.editor.conflict_reload_confirm"
+msgstr "再読み込みしてローカルの編集内容を破棄しますか？"
+
+#. English: The server working copy is at revision %(revision)s.
+msgid "web.editor.conflict_revision"
+msgstr "サーバーの作業コピーはリビジョン %(revision)s です。"
+
+#. English: Document revision %(revision)s
+msgid "web.editor.document_revision"
+msgstr "文書リビジョン %(revision)s"
+
+#. English: Domain metadata (read-only)
+msgid "web.editor.domain_metadata"
+msgstr "ドメインメタデータ（読み取り専用）"
+
+#. English: Done editing
+msgid "web.editor.done_editing"
+msgstr "編集を終了"
+
+#. English: Working copy revision %(revision)s, based on %(base)s
+msgid "web.editor.draft_revision"
+msgstr "作業コピーのリビジョン %(revision)s（%(base)s に基づく）"
+
+#. English: Edit block
+msgid "web.editor.edit_block"
+msgstr "ブロックを編集"
+
+#. English: Working copy
+msgid "web.editor.eyebrow"
+msgstr "作業コピー"
+
+#. English: Head version %(number)s
+msgid "web.editor.head_version"
+msgstr "最新バージョン %(number)s"
+
+#. English: Undo and redo apply to this editing session only; they create no version.
+msgid "web.editor.history_hint"
+msgstr "元に戻す・やり直すはこの編集セッションだけに適用され、バージョンは作成しません。"
+
+#. English: Insert block
+msgid "web.editor.insert_block"
+msgstr "ブロックを挿入"
+
+#. English: Insert through the form (works without JavaScript)
+msgid "web.editor.insert_form_hint"
+msgstr "フォームから挿入（JavaScript なしでも動作）"
+
+#. English: Insert block here
+msgid "web.editor.insert_here"
+msgstr "ここにブロックを挿入"
+
+#. English: Insert position
+msgid "web.editor.insert_position"
+msgstr "挿入位置"
+
+#. English: The new block joins the parent of the block at that position.
+msgid "web.editor.insert_position_hint"
+msgstr "新しいブロックは、その位置のブロックの親に加わります。"
+
+#. English: The file is stored by the local media provider and referenced by id; the working copy is
+#. autosaved, not versioned.
+msgid "web.editor.media_hint"
+msgstr "ファイルはローカルのメディア提供元に保存され、ID で参照されます。作業コピーは自動保存され、バージョン化されません。"
+
+#. English: New block text
+msgid "web.editor.new_block_text"
+msgstr "新しいブロックのテキスト"
+
+#. English: No CSRF token is available; writes will be refused.
+msgid "web.editor.no_csrf"
+msgstr "CSRF トークンがないため、書き込みは拒否されます。"
+
+#. English: After block %(number)s
+msgid "web.editor.position_after"
+msgstr "ブロック %(number)s の後"
+
+#. English: At the end
+msgid "web.editor.position_end"
+msgstr "末尾"
+
+#. English: At the top
+msgid "web.editor.position_top"
+msgstr "先頭"
+
+#. English: Publication
+msgid "web.editor.publication"
+msgstr "公開"
+
+#. English: Publish version
+msgid "web.editor.publish"
+msgstr "バージョンを公開"
+
+#. English: Published on %(channel)s
+msgid "web.editor.published_on"
+msgstr "%(channel)s で公開"
+
+#. English: Read page
+msgid "web.editor.read_page"
+msgstr "閲覧ページ"
+
+#. English: Saving commits the autosaved working copy as a new immutable version.
+msgid "web.editor.save_hint"
+msgstr "保存すると、自動保存された作業コピーが新しい不変バージョンとして確定します。"
+
+#. English: Save version
+msgid "web.editor.save_version"
+msgstr "バージョンを保存"
+
+#. English: Type / in an empty block to insert another one.
+msgid "web.editor.slash_hint"
+msgstr "空のブロックで / と入力すると別のブロックを挿入できます。"
+
+#. English: Autosave conflict: reload before editing further.
+msgid "web.editor.status_conflict"
+msgstr "自動保存が競合しました。編集を続ける前に再読み込みしてください。"
+
+#. English: Unsaved changes…
+msgid "web.editor.status_dirty"
+msgstr "未保存の変更…"
+
+#. English: Autosave failed; your edits stay in this page.
+msgid "web.editor.status_failed"
+msgstr "自動保存に失敗しました。編集内容はこのページに残ります。"
+
+#. English: Autosave refused (%(status)s).
+msgid "web.editor.status_refused"
+msgstr "自動保存が拒否されました (%(status)s)。"
+
+#. English: Autosaved (working copy only).
+msgid "web.editor.status_saved"
+msgstr "自動保存しました（作業コピーのみ）。"
+
+#. English: Autosaving…
+msgid "web.editor.status_saving"
+msgstr "自動保存中…"
+
+#. English: Edit %(title)s
+msgid "web.editor.title"
+msgstr "%(title)s を編集"
+
+#. English: Document title
+msgid "web.editor.title_label"
+msgstr "文書タイトル"
+
+#. English: Unpublish %(channel)s
+msgid "web.editor.unpublish"
+msgstr "%(channel)s の公開を停止"
+
+#. English: Updated %(when)s
+msgid "web.editor.updated"
+msgstr "%(when)s に更新"
+
+#. English: Upload and insert media
+msgid "web.editor.upload_media"
+msgstr "メディアをアップロードして挿入"
+
+#. English: %(count)s version | %(count)s versions
+msgid "web.editor.version_count"
+msgid_plural "web.editor.version_count.plural"
+msgstr[0] "%(count)s 件のバージョン"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.editor.word_count"
+msgid_plural "web.editor.word_count.plural"
+msgstr[0] "%(count)s 語"
+
+#. English: Back to documents
+msgid "web.errors.back_to_documents"
+msgstr "文書一覧に戻る"
+
+#. English: The CSRF token is missing or does not match the session.
+msgid "web.errors.csrf_invalid"
+msgstr "CSRF トークンがないか、セッションと一致しません。"
+
+#. English: Forbidden
+msgid "web.errors.forbidden"
+msgstr "権限がありません"
+
+#. English: The submitted form is invalid.
+msgid "web.errors.invalid_form"
+msgstr "送信されたフォームは無効です。"
+
+#. English: Request refused
+msgid "web.errors.refused"
+msgstr "リクエストは拒否されました"
+
+#. English: The request could not be completed.
+msgid "web.errors.unexpected"
+msgstr "リクエストを完了できませんでした。"
+
+#. English: Atom
+msgid "web.feed.atom"
+msgstr "Atom"
+
+#. English: RSS
+msgid "web.feed.rss"
+msgstr "RSS"
+
+#. English: Compare with previous
+msgid "web.history.compare"
+msgstr "前のバージョンと比較"
+
+#. English: No versions yet.
+msgid "web.history.empty"
+msgstr "まだバージョンがありません。"
+
+#. English: Open the timeline
+msgid "web.history.timeline"
+msgstr "タイムラインを開く"
+
+#. English: Version history
+msgid "web.history.title"
+msgstr "バージョン履歴"
+
+#. English: There is no block to inspect.
+msgid "web.inspector.empty"
+msgstr "検査するブロックがありません。"
+
+#. English: Jump to block
+msgid "web.inspector.jump"
+msgstr "ブロックへ移動"
+
+#. English: This block carries no x-* metadata.
+msgid "web.inspector.no_metadata"
+msgstr "このブロックには x-* メタデータがありません。"
+
+#. English: Title and content are edited in the canvas.
+msgid "web.meta.readonly_hint"
+msgstr "タイトルと内容はキャンバスで編集します。"
+
+#. English: Manage sharing
+msgid "web.meta.share"
+msgstr "共有を管理"
+
+#. English: Slug
+msgid "web.meta.slug"
+msgstr "スラッグ"
+
+#. English: Summary
+msgid "web.meta.summary"
+msgstr "概要"
+
+#. English: Tags
+msgid "web.meta.tags"
+msgstr "タグ"
+
+#. English: No tags.
+msgid "web.meta.tags_empty"
+msgstr "タグはありません。"
+
+#. English: Document metadata
+msgid "web.meta.title"
+msgstr "文書メタデータ"
+
+#. English: Collections
+msgid "web.nav.collections"
+msgstr "コレクション"
+
+#. English: Documents
+msgid "web.nav.documents"
+msgstr "文書"
+
+#. English: Preview
+msgid "web.nav.preview"
+msgstr "プレビュー"
+
+#. English: Sharing
+msgid "web.nav.sharing"
+msgstr "共有"
+
+#. English: Suggestions
+msgid "web.nav.suggestions"
+msgstr "提案"
+
+#. English: Versions
+msgid "web.nav.versions"
+msgstr "バージョン"
+
+#. English: Member compilation flag updated.
+msgid "web.notices.exclusion_changed"
+msgstr "メンバーの編成フラグを更新しました。"
+
+#. English: Media stored and inserted into the working copy.
+msgid "web.notices.media_inserted"
+msgstr "メディアを保存し、作業コピーに挿入しました。"
+
+#. English: Member added to the collection.
+msgid "web.notices.member_added"
+msgstr "メンバーをコレクションに追加しました。"
+
+#. English: Member order updated.
+msgid "web.notices.member_moved"
+msgstr "メンバーの順序を更新しました。"
+
+#. English: Member removed from the collection.
+msgid "web.notices.member_removed"
+msgstr "メンバーをコレクションから削除しました。"
+
+#. English: Publication pointer deactivated.
+msgid "web.notices.publication_deactivated"
+msgstr "公開ポインタを無効にしました。"
+
+#. English: Publication pointer moved.
+msgid "web.notices.publication_moved"
+msgstr "公開ポインタを移動しました。"
+
+#. English: Member role updated.
+msgid "web.notices.role_changed"
+msgstr "メンバーの役割を更新しました。"
+
+#. English: Sharing updated.
+msgid "web.notices.sharing_updated"
+msgstr "共有設定を更新しました。"
+
+#. English: Suggestion accepted and committed as a new version.
+msgid "web.notices.suggestion_accepted"
+msgstr "提案を承認し、新しいバージョンとして確定しました。"
+
+#. English: Suggestion rejected; the document is unchanged.
+msgid "web.notices.suggestion_rejected"
+msgstr "提案を却下しました。文書は変更されていません。"
+
+#. English: Member pinned to a version.
+msgid "web.notices.version_pinned"
+msgstr "メンバーをバージョンに固定しました。"
+
+#. English: An old version was restored as a new version.
+msgid "web.notices.version_restored"
+msgstr "古いバージョンを新しいバージョンとして復元しました。"
+
+#. English: Saved as a new immutable version.
+msgid "web.notices.version_saved"
+msgstr "新しい不変バージョンとして保存しました。"
+
+#. English: Member unpinned.
+msgid "web.notices.version_unpinned"
+msgstr "メンバーの固定を解除しました。"
+
+#. English: Working copy autosaved (no version was created).
+msgid "web.notices.working_copy_autosaved"
+msgstr "作業コピーを自動保存しました（バージョンは作成していません）。"
+
+#. English: Headings in this document appear here.
+msgid "web.outline.empty"
+msgstr "この文書の見出しがここに表示されます。"
+
+#. English: Select a heading to jump to its block.
+msgid "web.outline.hint"
+msgstr "見出しを選ぶと、そのブロックに移動します。"
+
+#. English: Outline
+msgid "web.outline.title"
+msgstr "アウトライン"
+
+#. English: Working copy revision %(revision)s, based on version %(number)s
+msgid "web.preview.draft_base_version"
+msgstr "作業コピーのリビジョン %(revision)s（バージョン %(number)s に基づく）"
+
+#. English: Showing version %(number)s
+msgid "web.preview.showing_version"
+msgstr "バージョン %(number)s を表示中"
+
+#. English: Preview of %(title)s
+msgid "web.preview.title"
+msgstr "%(title)s のプレビュー"
+
+#. English: This rendering is not published; only signed-in readers who may see the document can open
+#. it.
+msgid "web.preview.unpublished"
+msgstr "この表示版は未公開です。文書を閲覧できるサインイン済みの読者だけが開けます。"
+
+#. English: Editor panels
+msgid "web.rail.label"
+msgstr "エディタパネル"
+
+#. English: Audience
+msgid "web.sharing.audience"
+msgstr "公開範囲"
+
+#. English: Choose a valid audience.
+msgid "web.sharing.audience_invalid"
+msgstr "有効な公開範囲を選んでください。"
+
+#. English: Expires at (UTC)
+msgid "web.sharing.expires_at"
+msgstr "有効期限 (UTC)"
+
+#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+msgid "web.sharing.expiry_hint"
+msgstr "期限を過ぎると文書は非公開として扱われます。期限なしにするには空欄にします。"
+
+#. English: Expiry must be a valid date and time.
+msgid "web.sharing.expiry_invalid"
+msgstr "有効期限は有効な日時である必要があります。"
+
+#. English: Save sharing
+msgid "web.sharing.save"
+msgstr "共有設定を保存"
+
+#. English: Subjects
+msgid "web.sharing.subjects"
+msgstr "対象"
+
+#. English: One user or group id per line; only the named users and named groups audiences read them.
+msgid "web.sharing.subjects_hint"
+msgstr "1 行につき 1 つのユーザーまたはグループ ID。指定ユーザーと指定グループの公開範囲だけがこれを読みます。"
+
+#. English: The subjects do not match the chosen audience: give unique ids for named users or groups,
+#. and none for the other audiences.
+msgid "web.sharing.subjects_invalid"
+msgstr "対象が選択した公開範囲と一致しません。指定ユーザーまたは指定グループには一意な ID を、その他の公開範囲には ID を指定しないでください。"
+
+#. English: Sharing of %(title)s
+msgid "web.sharing.title"
+msgstr "%(title)s の共有"
+
+#. English: No catalogue for this language; the interface falls back to %(language)s.
+msgid "web.shell.fallback"
+msgstr "この言語のカタログはまだありません。インターフェースは%(language)sで表示されます。"
+
+#. English: Font
+msgid "web.shell.font"
+msgstr "フォント"
+
+#. English: Humanist
+msgid "web.shell.font_humanist"
+msgstr "ヒューマニスト"
+
+#. English: Mono
+msgid "web.shell.font_mono"
+msgstr "等幅"
+
+#. English: Sans
+msgid "web.shell.font_sans"
+msgstr "サンセリフ"
+
+#. English: Serif
+msgid "web.shell.font_serif"
+msgstr "セリフ"
+
+#. English: Interface preferences
+msgid "web.shell.preferences"
+msgstr "表示設定"
+
+#. English: Color scheme
+msgid "web.shell.scheme"
+msgstr "カラースキーム"
+
+#. English: Auto
+msgid "web.shell.scheme_auto"
+msgstr "自動"
+
+#. English: Dark
+msgid "web.shell.scheme_dark"
+msgstr "ダーク"
+
+#. English: Light
+msgid "web.shell.scheme_light"
+msgstr "ライト"
+
+#. English: Theme
+msgid "web.shell.theme"
+msgstr "テーマ"
+
+#. English: Default
+msgid "web.shell.theme_default"
+msgstr "既定"
+
+#. English: Accept suggestion
+msgid "web.suggestions.accept"
+msgstr "提案を承認"
+
+#. English: Based on version %(number)s
+msgid "web.suggestions.based_on"
+msgstr "バージョン %(number)s に基づく"
+
+#. English: There are no pending suggestions.
+msgid "web.suggestions.empty"
+msgstr "保留中の提案はありません。"
+
+#. English: Reject suggestion
+msgid "web.suggestions.reject"
+msgstr "提案を却下"
+
+#. English: stale
+msgid "web.suggestions.stale"
+msgstr "古い"
+
+#. English: Suggestions of %(title)s
+msgid "web.suggestions.title"
+msgstr "%(title)s への提案"
+
+#. English: Chat
+msgid "web.tabs.chat"
+msgstr "チャット"
+
+#. English: History
+msgid "web.tabs.history"
+msgstr "履歴"
+
+#. English: Inspector
+msgid "web.tabs.inspector"
+msgstr "インスペクター"
+
+#. English: Meta
+msgid "web.tabs.meta"
+msgstr "メタ"
+
+#. English: Compare two versions
+msgid "web.versions.compare"
+msgstr "2 つのバージョンを比較"
+
+#. English: Version difference
+msgid "web.versions.difference_title"
+msgstr "バージョン間の差分"
+
+#. English: From version
+msgid "web.versions.from"
+msgstr "開始バージョン"
+
+#. English: head
+msgid "web.versions.head"
+msgstr "最新"
+
+#. English: Restore as new version
+msgid "web.versions.restore"
+msgstr "新しいバージョンとして復元"
+
+#. English: Restore note
+msgid "web.versions.restore_note"
+msgstr "復元メモ"
+
+#. English: Pick a start and a target version; the compare controls follow your choice.
+msgid "web.versions.selection_hint"
+msgstr "開始バージョンと終了バージョンを選ぶと、比較コントロールが選択に従います。"
+
+#. English: Show difference
+msgid "web.versions.show_difference"
+msgstr "差分を表示"
+
+#. English: Versions of %(title)s
+msgid "web.versions.title"
+msgstr "%(title)s のバージョン"
+
+#. English: To version
+msgid "web.versions.to"
+msgstr "終了バージョン"
+
+#. English: Audio
+msgid "web.blocks.type_audio"
+msgstr "音声"
+
+#. English: Video
+msgid "web.blocks.type_video"
+msgstr "動画"
+
+#. English: File
+msgid "web.blocks.type_file"
+msgstr "ファイル"
+
+#. English: PDF
+msgid "web.blocks.type_document"
+msgstr "PDF"
+
+#. English: Chemistry
+msgid "web.blocks.type_chemistry"
+msgstr "化学"
+
+#. English: Card
+msgid "web.blocks.type_card"
+msgstr "カード"
+
+#. English: Display name
+msgid "web.blocks.display_name"
+msgstr "表示名"
+
+#. English: Transcript
+msgid "web.blocks.transcript"
+msgstr "文字起こし"
+
+#. English: Duration (seconds)
+msgid "web.blocks.duration"
+msgstr "再生時間（秒）"
+
+#. English: Poster media id
+msgid "web.blocks.poster_media_id"
+msgstr "ポスターのメディア ID"
+
+#. English: Captions language
+msgid "web.blocks.captions_language"
+msgstr "字幕の言語"
+
+#. English: Captions label
+msgid "web.blocks.captions_label"
+msgstr "字幕のラベル"
+
+#. English: MIME type
+msgid "web.blocks.mime_type"
+msgstr "MIME タイプ"
+
+#. English: Size (bytes)
+msgid "web.blocks.byte_size"
+msgstr "サイズ（バイト）"
+
+#. English: Description
+msgid "web.blocks.description"
+msgstr "説明"
+
+#. English: Page count
+msgid "web.blocks.page_count"
+msgstr "ページ数"
+
+#. English: Chemistry kind
+msgid "web.blocks.chemistry_kind"
+msgstr "化学の種類"
+
+#. English: Reaction
+msgid "web.blocks.chemistry_reaction"
+msgstr "反応式"
+
+#. English: Molecular formula
+msgid "web.blocks.chemistry_formula"
+msgstr "分子式"
+
+#. English: Structure
+msgid "web.blocks.chemistry_structure"
+msgstr "構造式"
+
+#. English: Source (mhchem or structure notation)
+msgid "web.blocks.chemistry_source"
+msgstr "ソース（mhchem または構造記法）"
+
+#. English: Structure notation
+msgid "web.blocks.structure_notation"
+msgstr "構造記法"
+
+#. English: SMILES
+msgid "web.blocks.notation_smiles"
+msgstr "SMILES"
+
+#. English: InChI
+msgid "web.blocks.notation_inchi"
+msgstr "InChI"
+
+#. English: Molfile
+msgid "web.blocks.notation_molfile"
+msgstr "Molfile"
+
+#. English: Compound name
+msgid "web.blocks.compound_name"
+msgstr "化合物名"
+
+#. English: Conditions
+msgid "web.blocks.conditions"
+msgstr "条件"
+
+#. English: Eyebrow
+msgid "web.blocks.eyebrow"
+msgstr "アイブロウ"
+
+#. English: Link URL
+msgid "web.blocks.card_link_url"
+msgstr "リンク URL"
+
+#. English: Link label
+msgid "web.blocks.card_link_label"
+msgstr "リンクのラベル"
+
+#. English: Width (relative weight)
+msgid "web.blocks.width"
+msgstr "幅（相対的な重み）"
+
+#. English: Alignment
+msgid "web.blocks.align"
+msgstr "配置"
+
+#. English: Default
+msgid "web.blocks.align_default"
+msgstr "既定"
+
+#. English: Start
+msgid "web.blocks.align_start"
+msgstr "先頭"
+
+#. English: Center
+msgid "web.blocks.align_center"
+msgstr "中央"
+
+#. English: End
+msgid "web.blocks.align_end"
+msgstr "末尾"
+
+#. English: Stretch
+msgid "web.blocks.align_stretch"
+msgstr "伸長"
+
+#. English: Column alignment (start, center, end)
+msgid "web.blocks.table_column_align"
+msgstr "列の配置（先頭、中央、末尾）"
+
+#. English: Emphasis rows (comma separated)
+msgid "web.blocks.table_emphasis_rows"
+msgstr "強調する行（カンマ区切り）"
+
+#. English: Style
+msgid "web.blocks.style"
+msgstr "スタイル"
+
+#. English: Colours come from the reader's theme; an override names a role, never a colour.
+msgid "web.blocks.style_hint"
+msgstr "色は読者のテーマから決まります。上書きは色ではなく役割を指定します。"
+
+#. English: Text colour
+msgid "web.blocks.style_foreground"
+msgstr "文字色"
+
+#. English: Background
+msgid "web.blocks.style_background"
+msgstr "背景"
+
+#. English: Gradient direction
+msgid "web.blocks.style_gradient_direction"
+msgstr "グラデーションの方向"
+
+#. English: Gradient from
+msgid "web.blocks.style_gradient_start"
+msgstr "グラデーション開始"
+
+#. English: Gradient to
+msgid "web.blocks.style_gradient_end"
+msgstr "グラデーション終了"
+
+#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+msgid "web.blocks.style_gradient_hint"
+msgstr "グラデーションは停止点の間で一つの文字色を保つため、面の間でのみ使えます。"
+
+#. English: Border colour
+msgid "web.blocks.style_border_color"
+msgstr "枠線の色"
+
+#. English: Border weight
+msgid "web.blocks.style_border_weight"
+msgstr "枠線の太さ"
+
+#. English: Corner radius
+msgid "web.blocks.style_radius"
+msgstr "角の丸み"
+
+#. English: Text alignment
+msgid "web.blocks.style_align"
+msgstr "文字揃え"
+
+#. English: Default (theme)
+msgid "web.blocks.style_default"
+msgstr "既定（テーマ）"
+
+#. English: Body text
+msgid "web.blocks.role_ink"
+msgstr "本文"
+
+#. English: Muted text
+msgid "web.blocks.role_ink_muted"
+msgstr "控えめな文字"
+
+#. English: Accent
+msgid "web.blocks.role_accent"
+msgstr "アクセント"
+
+#. English: Success
+msgid "web.blocks.role_ok"
+msgstr "成功"
+
+#. English: Warning
+msgid "web.blocks.role_warn"
+msgstr "警告"
+
+#. English: Danger
+msgid "web.blocks.role_danger"
+msgstr "危険"
+
+#. English: On accent
+msgid "web.blocks.role_on_accent"
+msgstr "アクセント上"
+
+#. English: On danger
+msgid "web.blocks.role_on_danger"
+msgstr "危険色上"
+
+#. English: Page background
+msgid "web.blocks.role_canvas"
+msgstr "ページ背景"
+
+#. English: Panel background
+msgid "web.blocks.role_surface"
+msgstr "パネル背景"
+
+#. English: Border
+msgid "web.blocks.role_border"
+msgstr "枠線"
+
+#. English: Square
+msgid "web.blocks.style_radius_none"
+msgstr "角なし"
+
+#. English: Small
+msgid "web.blocks.style_radius_sm"
+msgstr "小"
+
+#. English: Medium
+msgid "web.blocks.style_radius_md"
+msgstr "中"
+
+#. English: Pill
+msgid "web.blocks.style_radius_pill"
+msgstr "カプセル"
+
+#. English: Hairline
+msgid "web.blocks.style_weight_hairline"
+msgstr "細線"
+
+#. English: Thick
+msgid "web.blocks.style_weight_thick"
+msgstr "太線"
+
+#. English: To the end
+msgid "web.blocks.style_direction_to_end"
+msgstr "終端へ"
+
+#. English: To the start
+msgid "web.blocks.style_direction_to_start"
+msgstr "始端へ"
+
+#. English: Down
+msgid "web.blocks.style_direction_to_bottom"
+msgstr "下へ"
+
+#. English: Up
+msgid "web.blocks.style_direction_to_top"
+msgstr "上へ"
+
+#. English: Start
+msgid "web.blocks.style_align_start"
+msgstr "先頭"
+
+#. English: Center
+msgid "web.blocks.style_align_center"
+msgstr "中央"
+
+#. English: End
+msgid "web.blocks.style_align_end"
+msgstr "末尾"
+
+# --- non-prose differences ---
+
+#. English: Source difference
+msgid "web.diff.source_diff"
+msgstr "ソースの差分"
+
+#. English: CSV
+msgid "web.diff.source_kind_csv"
+msgstr "CSV"
+
+#. English: JSON
+msgid "web.diff.source_kind_json"
+msgstr "JSON"
+
+#. English: XML
+msgid "web.diff.source_kind_xml"
+msgstr "XML"
+
+#. English: YAML
+msgid "web.diff.source_kind_yaml"
+msgstr "YAML"
+
+#. English: HTML
+msgid "web.diff.source_kind_html"
+msgstr "HTML"
+
+#. English: Changed nodes: %(count)s
+msgid "web.diff.node_summary"
+msgstr "変更されたノード: %(count)s"
+
+#. English: element
+msgid "web.diff.node_element"
+msgstr "要素"
+
+#. English: attribute
+msgid "web.diff.node_attribute"
+msgstr "属性"
+
+#. English: text
+msgid "web.diff.node_text"
+msgstr "テキスト"
+
+#. English: Showing the first %(count)s changed nodes.
+msgid "web.diff.node_truncated"
+msgstr "変更されたノードの先頭 %(count)s 件を表示しています。"
+
+#. English: %(kind)s could not be parsed; showing the plain-text difference.
+msgid "web.diff.parse_warning"
+msgstr "%(kind)s を解析できませんでした。テキストの差分を表示します。"
+
+#. English: Table cells
+msgid "web.diff.table_summary"
+msgstr "表のセル"
+
+#. English: %(before)s → %(after)s columns
+msgid "web.diff.table_columns"
+msgstr "%(before)s → %(after)s 列"
+
+#. English: %(added)s rows added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_rows"
+msgstr "%(added)s 行を追加 · %(removed)s 行を削除 · %(changed)s 行を変更"
+
+#. English: %(added)s cells added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_cells"
+msgstr "%(added)s セルを追加 · %(removed)s セルを削除 · %(changed)s セルを変更"
+
+#. English: Header
+msgid "web.diff.table_header"
+msgstr "見出し"
+
+#. English: header changed
+msgid "web.diff.table_header_changed"
+msgstr "見出しを変更"
+
+#. English: Row %(index)s
+msgid "web.diff.table_row"
+msgstr "%(index)s 行目"
+
+#. English: Column %(index)s
+msgid "web.diff.table_column"
+msgstr "%(index)s 列目"
+
+#. English: %(count)s unchanged rows
+msgid "web.diff.table_unchanged_rows"
+msgstr "未変更の行 %(count)s 件"
+
+#. English: Show more rows
+msgid "web.diff.table_expand"
+msgstr "さらに行を表示"
+
+#. English: Media fields
+msgid "web.diff.media_summary"
+msgstr "メディアの項目"
+
+#. English: Media replaced
+msgid "web.diff.media_replaced"
+msgstr "メディアを差し替え"
+
+#. English: Group members
+msgid "web.diff.group_membership"
+msgstr "グループのメンバー"
+
+#. English: %(count)s added
+msgid "web.diff.group_added"
+msgstr "%(count)s 件追加"
+
+#. English: %(count)s removed
+msgid "web.diff.group_removed"
+msgstr "%(count)s 件削除"
+
+#. English: Changed fields
+msgid "web.diff.field_summary"
+msgstr "変更された項目"
+
+#. English: (empty)
+msgid "web.diff.field_empty"
+msgstr "（空）"
+
+#. English: Body
+msgid "web.diff.field_body"
+msgstr "本文"
+
+#. English: Text %(count)s
+msgid "web.diff.category_text"
+msgstr "テキスト %(count)s"
+
+#. English: Structure %(count)s
+msgid "web.diff.category_structure"
+msgstr "構造 %(count)s"
+
+#. English: Media %(count)s
+msgid "web.diff.category_media"
+msgstr "メディア %(count)s"
+
+#. English: タグ
+msgid "web.nav.tags"
+msgstr "タグ"
+
+#. English: タグ
+msgid "web.tags.title"
+msgstr "タグ"
+
+#. English: すべてのタグ
+msgid "web.tags.index_title"
+msgstr "すべてのタグ"
+
+#. English: タグはまだありません。
+msgid "web.tags.empty"
+msgstr "タグはまだありません。"
+
+#. English: 絞り込みを解除
+msgid "web.tags.filter_clear"
+msgstr "絞り込みを解除"
+
+#. English: 1行に1つのタグ、カンマ区切りも可。
+msgid "web.tags.editor.placeholder"
+msgstr "1行に1つのタグ、カンマ区切りも可。"
+
+#. English: 名前は正規化されます。大文字小文字や空白の違いで別のタグは作られません。
+msgid "web.tags.editor.hint"
+msgstr "名前は正規化されます。大文字小文字や空白の違いで別のタグは作られません。"
+
+#. English: タグを保存
+msgid "web.tags.editor.save"
+msgstr "タグを保存"
+
+#. English: タグを読み取れませんでした。名前は最大32件、各50文字以内、重複なしです。
+msgid "web.tags.error.invalid"
+msgstr "タグを読み取れませんでした。名前は最大32件、各50文字以内、重複なしです。"
+
+#. English: 前のページ
+msgid "web.tags.page_previous"
+msgstr "前のページ"
+
+#. English: 次のページ
+msgid "web.tags.page_next"
+msgstr "次のページ"
+
+#. English: 「%(name)s」タグの付いた文書
+msgid "web.documents.filtered_by_tag"
+msgstr "「%(name)s」タグの付いた文書"
+
+#. English: タグを更新しました。
+msgid "web.notices.tags_changed"
+msgstr "タグを更新しました。"
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.tags.count"
+msgid_plural "web.tags.count.plural"
+msgstr[0] "%(count)s 件の文書"
+
+#. English: Skip to content
+msgid "web.a11y.skip"
+msgstr "本文へスキップ"
+
+#. English: %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_view_name"
+msgstr "%(type)sブロック %(number)s／%(total)s"
+
+#. English: Toolbar for %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_toolbar_of"
+msgstr "%(type)sブロック %(number)s／%(total)s のツールバー"
+
+#. English: Move %(type)s block %(number)s up
+msgid "web.editor.block_action_move_up"
+msgstr "%(type)sブロック %(number)s を上へ移動"
+
+#. English: Move %(type)s block %(number)s down
+msgid "web.editor.block_action_move_down"
+msgstr "%(type)sブロック %(number)s を下へ移動"
+
+#. English: Duplicate %(type)s block %(number)s
+msgid "web.editor.block_action_duplicate"
+msgstr "%(type)sブロック %(number)s を複製"
+
+#. English: Remove %(type)s block %(number)s
+msgid "web.editor.block_action_remove"
+msgstr "%(type)sブロック %(number)s を削除"
+
+#. English: Inspect %(type)s block %(number)s
+msgid "web.editor.block_action_inspect"
+msgstr "%(type)sブロック %(number)s を検査"
+
+#. English: Finish editing %(type)s block %(number)s
+msgid "web.editor.block_action_done"
+msgstr "%(type)sブロック %(number)s の編集を終了"
+
+#. English: Insert a block after %(type)s block %(number)s
+msgid "web.editor.insert_after_block"
+msgstr "%(type)sブロック %(number)s の後にブロックを挿入"
+
+#. English: Block language (BCP 47)
+msgid "web.blocks.block_lang"
+msgstr "ブロックの言語（BCP 47）"
+
+#. English: Table caption
+msgid "web.blocks.table_caption"
+msgstr "表のキャプション"
+
+#. English: The copilot answered.
+msgid "web.assist.answered"
+msgstr "コパイロットが回答しました。"
+
+#. English: Accessibility
+msgid "web.tabs.a11y"
+msgstr "アクセシビリティ"
+
+#. English: Accessibility
+msgid "web.a11y.title"
+msgstr "アクセシビリティ"
+
+#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+msgid "web.a11y.hint"
+msgstr "公開する版が持つ警告です。警告のみの設定では公開を止めません。ブロック設定では各警告に理由の記入が必要です。"
+
+#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+msgid "web.a11y.ack_hint"
+msgstr "この警告を承知で公開してよい理由を記入してください。理由は版とともに記録されます。"
+
+#. English: Why this is acceptable
+msgid "web.a11y.ack_placeholder"
+msgstr "許容できる理由"
+
+#. English: Publish with these reasons
+msgid "web.a11y.ack_publish"
+msgstr "この理由で公開"
+
+#. English: Publish a version first: acknowledgements are recorded per version.
+msgid "web.a11y.ack_needs_version"
+msgstr "先に版を公開してください。承認は版ごとに記録されます。"
+
+#. English: No accessibility warnings in this version.
+msgid "web.a11y.empty"
+msgstr "この版にアクセシビリティの警告はありません。"
+
+#. English: A heading skips a level
+msgid "web.a11y.finding_heading_level_skipped"
+msgstr "見出しのレベルが飛んでいます"
+
+#. English: A content heading uses level 1
+msgid "web.a11y.finding_heading_level_one_in_content"
+msgstr "本文の見出しがレベル 1 です"
+
+#. English: A table has no header row
+msgid "web.a11y.finding_table_no_header"
+msgstr "表にヘッダー行がありません"
+
+#. English: A numbered table has no caption
+msgid "web.a11y.finding_table_no_caption"
+msgstr "番号付きの表にキャプションがありません"
+
+#. English: Audio has no transcript
+msgid "web.a11y.finding_audio_no_transcript"
+msgstr "音声に文字起こしがありません"
+
+#. English: Video has no transcript
+msgid "web.a11y.finding_video_no_transcript"
+msgstr "動画に文字起こしがありません"
+
+#. English: The PDF has no description
+msgid "web.a11y.finding_pdf_no_description"
+msgstr "PDF に説明がありません"
+
+#. English: Jumps from level %(from)s to level %(to)s.
+msgid "web.a11y.detail_heading_level_skipped"
+msgstr "レベル %(from)s からレベル %(to)s へ飛んでいます。"
+
+#. English: %(rows)s data rows with no header.
+msgid "web.a11y.detail_table_no_header"
+msgstr "ヘッダーのないデータ行が %(rows)s 行あります。"
+
+#. English: A numbered formula has no spoken text
+msgid "web.a11y.finding_math_no_speech"
+msgstr "番号付きの数式に読み上げ用テキストがありません"
+
+#. English: Chemical content has no spoken text
+msgid "web.a11y.finding_chem_no_speech"
+msgstr "化学コンテンツに読み上げ用テキストがありません"
+
+#. English: The diagram has no description
+msgid "web.a11y.finding_diagram_no_description"
+msgstr "図に説明がありません"
+
+#. English: Long alt text: consider a description
+msgid "web.a11y.finding_image_no_description"
+msgstr "代替テキストが長すぎます。説明の追加を検討してください"
+
+#. English: A large table has no summary
+msgid "web.a11y.finding_table_large_no_summary"
+msgstr "大きな表に要約がありません"
+
+#. English: Video has no captions file
+msgid "web.a11y.finding_video_no_captions"
+msgstr "動画に字幕ファイルがありません"
+
+#. English: %(rows)s rows and %(columns)s columns; add a one-line summary.
+msgid "web.a11y.detail_table_large_no_summary"
+msgstr "%(rows)s 行 %(columns)s 列。一行の要約を追加してください。"
+
+msgid "web.blocks.speech"
+msgstr "読み上げ用テキスト"
+
+msgid "web.blocks.alternative_id"
+msgstr "同等のブロック ID"
+
+msgid "web.blocks.captions_media_id"
+msgstr "字幕ファイルのメディア ID"
+
+msgid "web.shell.reading"
+msgstr "読書"
+
+msgid "web.shell.reading_size"
+msgstr "文字サイズ"
+
+msgid "web.shell.reading_size_md"
+msgstr "標準"
+
+msgid "web.shell.reading_size_sm"
+msgstr "小"
+
+msgid "web.shell.reading_size_lg"
+msgstr "大"
+
+msgid "web.shell.reading_size_xl"
+msgstr "特大"
+
+msgid "web.shell.reading_spacing"
+msgstr "行間"
+
+msgid "web.shell.reading_spacing_normal"
+msgstr "標準"
+
+msgid "web.shell.reading_spacing_relaxed"
+msgstr "広め"
+
+msgid "web.shell.reading_spacing_loose"
+msgstr "とても広い"
+
+msgid "web.shell.reading_letters"
+msgstr "文字間隔"
+
+msgid "web.shell.reading_letters_normal"
+msgstr "標準"
+
+msgid "web.shell.reading_letters_wide"
+msgstr "広い"
+
+msgid "web.shell.reading_measure"
+msgstr "行幅"
+
+msgid "web.shell.reading_measure_normal"
+msgstr "標準"
+
+msgid "web.shell.reading_measure_narrow"
+msgstr "狭い"
+
+msgid "web.shell.reading_reset"
+msgstr "読書設定をリセット"
+
+msgid "web.shell.theme_high_contrast"
+msgstr "ハイコントラスト"
+
+msgid "web.shell.font_dyslexic"
+msgstr "読みやすいフォント"
+
+#. English: Visibility
+msgid "web.collections.visibility"
+msgstr "公開範囲"
+
+#. English: Audience decides who may see this collection; write access is decided separately by scope.
+msgid "web.collections.visibility_hint"
+msgstr "閲覧できる相手はオーディエンスで決まり、書き込み権限はスコープで別に決まります。"
+
+#. English: Collection visibility updated.
+msgid "web.notices.collection_visibility_changed"
+msgstr "コレクションの公開範囲を更新しました。"
+
+#. English: Search
+msgid "web.search.title"
+msgstr "検索"
+
+#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+msgid "web.search.hint"
+msgstr "語は組み合わされます。引用符で囲んだ語句はそのまま、OR は選択肢、先頭の - は除外です。"
+
+#. English: Query
+msgid "web.search.query"
+msgstr "検索語"
+
+#. English: Mode
+msgid "web.search.mode"
+msgstr "モード"
+
+#. English: Lexical
+msgid "web.search.mode_lexical"
+msgstr "語彙検索"
+
+#. English: Hybrid
+msgid "web.search.mode_hybrid"
+msgstr "ハイブリッド"
+
+#. English: Language
+msgid "web.search.locale"
+msgstr "言語"
+
+#. English: Tag
+msgid "web.search.tag"
+msgstr "タグ"
+
+#. English: Collection
+msgid "web.search.collection"
+msgstr "コレクション"
+
+#. English: Block type
+msgid "web.search.block_type"
+msgstr "ブロック種別"
+
+#. English: Sort
+msgid "web.search.sort"
+msgstr "並び順"
+
+#. English: Relevance
+msgid "web.search.sort_relevance"
+msgstr "関連度"
+
+#. English: Recently changed
+msgid "web.search.sort_recent"
+msgstr "最近の更新"
+
+#. English: Title
+msgid "web.search.sort_title"
+msgstr "タイトル"
+
+#. English: Results per page
+msgid "web.search.limit"
+msgstr "1 ページの件数"
+
+#. English: Any
+msgid "web.search.any"
+msgstr "指定なし"
+
+#. English: Search
+msgid "web.search.submit"
+msgstr "検索"
+
+#. English: Clear filters
+msgid "web.search.clear"
+msgstr "フィルターを解除"
+
+#. English: Results
+msgid "web.search.results"
+msgstr "結果"
+
+#. English: No documents matched. Search only reads documents you are allowed to see.
+msgid "web.search.empty"
+msgstr "一致する文書はありません。検索は閲覧が許可されている文書だけを読みます。"
+
+#. English: Vector search is not available here; these results are lexical.
+msgid "web.search.degraded"
+msgstr "この環境ではベクトル検索を利用できないため、語彙検索の結果を表示しています。"
+
+#. English: Ran: %(mode)s
+msgid "web.search.mode_ran"
+msgstr "実行モード: %(mode)s"
+
+#. English: Score
+msgid "web.search.score"
+msgstr "スコア"
+
+#. English: Lexical
+msgid "web.search.signal_lexical"
+msgstr "語彙"
+
+#. English: Vector
+msgid "web.search.signal_vector"
+msgstr "ベクトル"
+
+#. English: Version history
+msgid "web.search.version_history"
+msgstr "バージョン履歴"
+
+#. English: Previous page
+msgid "web.search.previous"
+msgstr "前のページ"
+
+#. English: Next page
+msgid "web.search.next"
+msgstr "次のページ"
+
+#. English: Result pages
+msgid "web.search.pagination"
+msgstr "結果のページ"
+
+#. English: Natural language
+msgid "web.search.natural"
+msgstr "自然言語"
+
+#. English: Ask a question; the planner turns it into filters and keywords.
+msgid "web.search.natural_hint"
+msgstr "質問を入力してください。プランナーがフィルターとキーワードに変換します。"
+
+#. English: Natural-language search is not enabled in this deployment.
+msgid "web.search.natural_unavailable"
+msgstr "この環境では自然言語検索は有効になっていません。"
+
+#. English: Ask
+msgid "web.search.natural_submit"
+msgstr "質問する"
+
+#. English: Generate an answer
+msgid "web.search.answer_generate"
+msgstr "回答を生成"
+
+#. English: Answer
+msgid "web.search.answer_title"
+msgstr "回答"
+
+#. English: Sources
+msgid "web.search.answer_citations"
+msgstr "出典"
+
+#. English: Assumptions
+msgid "web.search.answer_assumptions"
+msgstr "前提"
+
+#. English: No documents matched, so no answer was written.
+msgid "web.search.answer_refused_no_results"
+msgstr "一致する文書がなかったため、回答は作成されませんでした。"
+
+#. English: The sources do not support a confident answer.
+msgid "web.search.answer_refused_low_confidence"
+msgstr "出典だけでは確かな回答を示せません。"
+
+#. English: The answer budget was used up before an answer was written.
+msgid "web.search.answer_refused_budget"
+msgstr "回答を作成する前に回答の予算を使い切りました。"
+
+#. English: Answer generation is not enabled in this deployment.
+msgid "web.search.answer_refused_unavailable"
+msgstr "この配備では回答の生成が有効になっていません。"
+
+#. English: The answer could not be generated; the results below are unchanged.
+msgid "web.search.answer_refused_failed"
+msgstr "回答を生成できませんでした。以下の結果は変わりません。"
+
+#. English: No tag is named %(name)s.
+msgid "web.search.tag_unknown"
+msgstr "%(name)s というタグはありません。"
+
+#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+msgid "web.search.invalid"
+msgstr "検索パラメーターを読み取れませんでした。言語・状態・コレクション ID・ページカーソルを確認してください。"
+
+#. English: Draft
+msgid "web.status.draft"
+msgstr "下書き"
+
+#. English: In review
+msgid "web.status.review"
+msgstr "レビュー中"
+
+#. English: Scheduled
+msgid "web.status.scheduled"
+msgstr "予約公開"
+
+#. English: Published
+msgid "web.status.published"
+msgstr "公開済み"
+
+#. English: Archived
+msgid "web.status.archived"
+msgstr "アーカイブ済み"
+
+
+#. English: Status
+msgid "web.search.status"
+msgstr "状態"
+
+
+msgid "web.search.plan_title"
+msgstr "質問の理解内容"
+
+msgid "web.search.plan_text"
+msgstr "検索テキスト: %(text)s"
+
+msgid "web.search.plan_degraded"
+msgstr "質問を完全には理解できませんでした。この結果は元のテキストで検索しています。"
+
+msgid "web.search.plan_assumptions"
+msgstr "前提"
+
+msgid "web.search.plan_issues"
+msgstr "解決できなかったフィルター"
+
+msgid "web.search.plan_candidates"
+msgstr "候補: %(labels)s"
+
+msgid "web.search.assume_locale_all"
+msgstr "すべての言語"
+
+msgid "web.search.assume_scope_head"
+msgstr "現在のバージョン"
+
+msgid "web.search.assume_limit_20"
+msgstr "最初の 20 件"
+
+msgid "web.search.issue_unknown"
+msgstr "一致する値がありません"
+
+msgid "web.search.issue_ambiguous"
+msgstr "複数の値が一致します"
+
+msgid "web.search.issue_conflicts"
+msgstr "値が矛盾しています"
+
+msgid "web.search.issue_unsupported"
+msgstr "未対応"
+
+msgid "web.search.updated"
+msgstr "更新日時"
+
+#. English: Context
+msgid "web.context.title"
+msgstr "コンテキスト"
+
+#. English: Budget: %(tokens)s tokens
+msgid "web.context.budget"
+msgstr "予算: %(tokens)s トークン"
+
+#. English: from the current model
+msgid "web.context.budget_model"
+msgstr "現在のモデルから"
+
+#. English: deployment default
+msgid "web.context.budget_deployment"
+msgstr "デプロイの既定値"
+
+#. English: %(percent)s cached
+msgid "web.context.cache_hit"
+msgstr "%(percent)s キャッシュ済み"
+
+#. English: Cache data unavailable
+msgid "web.context.cache_unavailable"
+msgstr "キャッシュデータは利用できません"
+
+#. English: System instruction
+msgid "web.context.source.system"
+msgstr "システム指示"
+
+#. English: Tool catalogue
+msgid "web.context.source.tool_catalogue"
+msgstr "ツールカタログ"
+
+#. English: Summary
+msgid "web.context.source.summary"
+msgstr "要約"
+
+#. English: Recent turns
+msgid "web.context.source.recent_turns"
+msgstr "最近のターン"
+
+#. English: Referenced content
+msgid "web.context.source.references"
+msgstr "参照コンテンツ"
+
+#. English: Current message
+msgid "web.context.source.current_message"
+msgstr "現在のメッセージ"
+
+#. English: Stable
+msgid "web.context.stable"
+msgstr "安定"
+
+#. English: Stable prefix: %(tokens)s tokens
+msgid "web.context.stable_tokens"
+msgstr "安定プレフィックス: %(tokens)s トークン"
+
+#. English: Context composition: %(used)s of %(budget)s tokens
+msgid "web.context.bar_label"
+msgstr "コンテキスト構成: %(used)s / %(budget)s トークン"
+
+#. English: Context per turn
+msgid "web.context.chart_label"
+msgstr "ターンごとのコンテキスト"
+
+#. English: Previous
+msgid "web.context.previous_turn"
+msgstr "前回"
+
+#. English: Current
+msgid "web.context.current_turn"
+msgstr "今回"
+
+#. English: Change since the previous turn: %(delta)s tokens
+msgid "web.context.delta"
+msgstr "前回のターンからの変化: %(delta)s トークン"
+
+#. English: No previous turn to compare
+msgid "web.context.delta_none"
+msgstr "比較する前回のターンがありません"
+
+#. English: Token counts are estimates.
+msgid "web.context.estimate_hint"
+msgstr "トークン数は推定値です。"
+
+#. English: No context has been assembled yet.
+msgid "web.context.empty"
+msgstr "コンテキストはまだ組み立てられていません。"
+
+#. English: Saving…
+msgid "web.busy.saving"
+msgstr "保存中…"
+
+#. English: Editing block %(number)s…
+msgid "web.busy.editing_block"
+msgstr "ブロック %(number)s を編集中…"
+
+#. English: Stop
+msgid "web.assist.stop"
+msgstr "停止"
+
+#. English: The answer was stopped.
+msgid "web.assist.cancelled"
+msgstr "回答を停止しました。"
+
+#. English: Connection lost; reconnecting…
+msgid "web.assist.reconnecting"
+msgstr "接続が切れました。再接続しています…"
+
+#. English: The copilot is answering…
+msgid "web.assist.streaming"
+msgstr "コパイロットが回答しています…"

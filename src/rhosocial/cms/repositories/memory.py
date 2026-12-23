@@ -9,13 +9,14 @@ same pointer uniqueness the database index does.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from uuid import UUID
 
 from pydantic import AwareDatetime
 
 from ..domain import (
     Collection,
+    CollectionMember,
     Document,
     DocumentEditor,
     DocumentVersion,
@@ -26,14 +27,26 @@ from ..domain import (
     Suggestion,
     SuggestionAcceptance,
     SuggestionStatus,
+    Tag,
+    TagAssignment,
     VersionHistory,
 )
-from ..errors import DocumentNotFoundError, PublicationConflictError, PublicationNotFoundError
+from ..errors import (
+    CollectionMemberNotFoundError,
+    CollectionNotFoundError,
+    DocumentNotFoundError,
+    DuplicateCollectionMemberError,
+    PublicationConflictError,
+    PublicationNotFoundError,
+    TagNotFoundError,
+)
+from .collection_members import CollectionMemberRepository
 from .collections import CollectionRepository
 from .documents import DocumentDetail, DocumentRepository
 from .drafts import DraftRepository
 from .publications import PublicationRepository
 from .suggestions import SuggestionRepository
+from .tags import TagRepository
 
 
 class InMemoryDocumentRepository(DocumentRepository):
@@ -61,7 +74,13 @@ class InMemoryDocumentRepository(DocumentRepository):
     async def editor(self, document_id: UUID) -> DocumentEditor | None:
         return self._editors.get(document_id)
 
-    async def create(self, document: Document, version: DocumentVersion) -> DocumentDetail:
+    async def create(
+        self,
+        document: Document,
+        version: DocumentVersion,
+        *,
+        tags: Sequence[Tag] = (),
+    ) -> DocumentDetail:
         detail = DocumentDetail(document=document, head=version)
         self._details[document.id] = detail
         self._editors[document.id] = DocumentEditor(
@@ -125,12 +144,110 @@ class InMemoryCollectionRepository(CollectionRepository):
     async def get(self, collection_id: UUID) -> Collection | None:
         return self._collections.get(collection_id)
 
+    async def get_by_slug(self, slug: str) -> Collection | None:
+        for collection in self._collections.values():
+            if collection.slug == slug and collection.parent_id is None:
+                return collection
+        return None
+
+    async def get_many(self, collection_ids: Sequence[UUID]) -> tuple[Collection, ...]:
+        wanted = set(collection_ids)
+        return tuple(
+            collection for collection in self._collections.values() if collection.id in wanted
+        )
+
     async def list_all(self) -> tuple[Collection, ...]:
         return tuple(self._collections.values())
 
     async def add(self, collection: Collection) -> Collection:
         self._collections[collection.id] = collection
         return collection
+
+    async def update(self, collection: Collection) -> Collection:
+        if collection.id not in self._collections:
+            raise CollectionNotFoundError(collection.id)
+        self._collections[collection.id] = collection
+        return collection
+
+
+class InMemoryCollectionMemberRepository(CollectionMemberRepository):
+    """A dictionary-backed :class:`CollectionMemberRepository`.
+
+    It enforces the same natural key and position uniqueness as the table, so a
+    service test observes the database's refusals without a database.
+    """
+
+    def __init__(self, members: Iterable[CollectionMember] = ()) -> None:
+        self._members: dict[tuple[UUID, UUID], CollectionMember] = {}
+        for member in members:
+            self._members[(member.collection_id, member.document_id)] = member
+
+    def _check_positions(self, members: Iterable[CollectionMember]) -> None:
+        seen: set[tuple[UUID, int]] = set()
+        for member in members:
+            key = (member.collection_id, member.position)
+            if key in seen:
+                raise ValueError(
+                    f"collection {member.collection_id}: position {member.position} is used twice"
+                )
+            seen.add(key)
+
+    async def list_for(self, collection_id: UUID) -> tuple[CollectionMember, ...]:
+        matching = [
+            member for member in self._members.values() if member.collection_id == collection_id
+        ]
+        return tuple(sorted(matching, key=lambda member: member.position))
+
+    async def list_for_document(self, document_id: UUID) -> tuple[CollectionMember, ...]:
+        matching = [
+            member for member in self._members.values() if member.document_id == document_id
+        ]
+        return tuple(sorted(matching, key=lambda member: (member.collection_id, member.position)))
+
+    async def get(self, collection_id: UUID, document_id: UUID) -> CollectionMember | None:
+        return self._members.get((collection_id, document_id))
+
+    async def add(self, member: CollectionMember) -> CollectionMember:
+        key = (member.collection_id, member.document_id)
+        if key in self._members:
+            raise DuplicateCollectionMemberError(member.collection_id, member.document_id)
+        self._check_positions([*self._members.values(), member])
+        self._members[key] = member
+        return member
+
+    async def update(self, member: CollectionMember) -> CollectionMember:
+        key = (member.collection_id, member.document_id)
+        if key not in self._members:
+            raise CollectionMemberNotFoundError(member.collection_id, member.document_id)
+        current = self._members[key]
+        others = [item for item in self._members.values() if item is not current]
+        self._check_positions([*others, member])
+        self._members[key] = member
+        return member
+
+    async def remove(self, collection_id: UUID, document_id: UUID) -> None:
+        if self._members.pop((collection_id, document_id), None) is None:
+            raise CollectionMemberNotFoundError(collection_id, document_id)
+
+    async def replace(
+        self,
+        collection_id: UUID,
+        members: Sequence[CollectionMember],
+    ) -> tuple[CollectionMember, ...]:
+        for member in members:
+            if member.collection_id != collection_id:
+                raise CollectionMemberNotFoundError(collection_id, member.document_id)
+        self._check_positions(members)
+        documents: set[UUID] = set()
+        for member in members:
+            if member.document_id in documents:
+                raise DuplicateCollectionMemberError(collection_id, member.document_id)
+            documents.add(member.document_id)
+        for key in [key for key in self._members if key[0] == collection_id]:
+            del self._members[key]
+        for member in members:
+            self._members[(member.collection_id, member.document_id)] = member
+        return tuple(sorted(members, key=lambda member: member.position))
 
 
 class InMemoryDraftRepository(DraftRepository):
@@ -183,6 +300,157 @@ class InMemorySuggestionRepository(SuggestionRepository):
     async def save(self, suggestion: Suggestion) -> Suggestion:
         self._suggestions[suggestion.id] = suggestion
         return suggestion
+
+
+class InMemoryTagRepository(TagRepository):
+    """A dictionary-backed vocabulary and membership store.
+
+    It enforces the same natural key and folded-name uniqueness the table does,
+    so a service contract can be tested without a database. It cannot write a
+    document's JSONB mirror (it owns no documents), so it is only a test double
+    for the vocabulary side; the mirror and the transactional bond are covered
+    by the SQLite/PostgreSQL repository tests.
+    """
+
+    def __init__(
+        self,
+        tags: Iterable[Tag] = (),
+        memberships: Iterable[TagAssignment] = (),
+    ) -> None:
+        self._tags: dict[UUID, Tag] = {tag.id: tag for tag in tags}
+        self._memberships: dict[tuple[UUID, UUID], TagAssignment] = {
+            (item.document_id, item.tag_id): item for item in memberships
+        }
+
+    @staticmethod
+    def _by_key(tags: Iterable[Tag]) -> tuple[Tag, ...]:
+        """Deterministic order: folded name, then id."""
+        return tuple(sorted(tags, key=lambda tag: (tag.normalized_name, str(tag.id))))
+
+    async def get(self, tag_id: UUID) -> Tag | None:
+        return self._tags.get(tag_id)
+
+    async def get_by_key(self, normalized_name: str) -> Tag | None:
+        for tag in self._tags.values():
+            if tag.normalized_name == normalized_name:
+                return tag
+        return None
+
+    async def list(
+        self,
+        *,
+        prefix: str | None = None,
+        limit: int = 100,
+    ) -> tuple[Tag, ...]:
+        matching = [
+            tag
+            for tag in self._tags.values()
+            if prefix is None or tag.normalized_name.startswith(prefix)
+        ]
+        return self._by_key(matching)[:limit]
+
+    async def add(self, tag: Tag) -> Tag:
+        if tag.id in self._tags or await self.get_by_key(tag.normalized_name) is not None:
+            raise ValueError(f"tag {tag.name!r} already exists")
+        self._tags[tag.id] = tag
+        return tag
+
+    async def save(self, tag: Tag) -> Tag:
+        if tag.id not in self._tags:
+            raise TagNotFoundError(tag.id)
+        self._tags[tag.id] = tag
+        return tag
+
+    async def rename(self, tag: Tag, *, actor: str, at: AwareDatetime) -> Tag:
+        return await self.save(tag)
+
+    async def resolve(self, tag_id: UUID) -> Tag | None:
+        tag = self._tags.get(tag_id)
+        if tag is None:
+            return None
+        if tag.merged_into_id is None:
+            return tag
+        target = self._tags.get(tag.merged_into_id)
+        if target is None:
+            raise TagNotFoundError(tag.merged_into_id)
+        return target
+
+    async def merge(
+        self,
+        source_id: UUID,
+        target_id: UUID,
+        *,
+        actor: str,
+        at: AwareDatetime,
+    ) -> Tag:
+        source = self._tags.get(source_id)
+        target = self._tags.get(target_id)
+        if source is None:
+            raise TagNotFoundError(source_id)
+        if target is None:
+            raise TagNotFoundError(target_id)
+        affected: list[UUID] = []
+        for key in [key for key in self._memberships if key[1] == source_id]:
+            document_id = key[0]
+            affected.append(document_id)
+            member = self._memberships.pop(key)
+            existing = (document_id, target_id)
+            if existing not in self._memberships:
+                self._memberships[existing] = member.model_copy(update={"tag_id": target_id})
+        self._tags[source_id] = source.merged_into(target_id, actor=actor, at=at)
+        return target
+
+    async def replace(
+        self,
+        document_id: UUID,
+        tags: Sequence[Tag],
+        *,
+        actor: str,
+        at: AwareDatetime,
+    ) -> tuple[Tag, ...]:
+        wanted = {tag.id for tag in tags}
+        for key in [key for key in self._memberships if key[0] == document_id]:
+            if key[1] not in wanted:
+                del self._memberships[key]
+        for tag in tags:
+            key = (document_id, tag.id)
+            if key in self._memberships:
+                continue
+            self._memberships[key] = TagAssignment(
+                document_id=document_id,
+                tag_id=tag.id,
+                assigned_by=actor,
+                assigned_at=at,
+            )
+        return self._by_key(tags)
+
+    async def for_document(self, document_id: UUID) -> tuple[Tag, ...]:
+        known = {
+            tag_id
+            for (owner, tag_id) in self._memberships
+            if owner == document_id and tag_id in self._tags
+        }
+        return self._by_key(self._tags[tag_id] for tag_id in known)
+
+    async def documents_for(self, tag_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
+        wanted = set(tag_ids)
+        grouped: dict[UUID, list[UUID]] = {tag_id: [] for tag_id in wanted}
+        for document_id, tag_id in self._memberships:
+            if tag_id in wanted:
+                grouped[tag_id].append(document_id)
+        return {tag_id: tuple(sorted(values, key=str)) for tag_id, values in grouped.items()}
+
+    async def cleanup(self, *, dry_run: bool = False) -> tuple[UUID, ...]:
+        used = {tag_id for (_, tag_id) in self._memberships}
+        unused = [
+            tag_id
+            for tag_id, tag in self._tags.items()
+            if tag_id not in used and tag.merged_into_id is None
+        ]
+        if not dry_run:
+            for tag_id in unused:
+                del self._tags[tag_id]
+        return tuple(sorted(unused, key=str))
 
 
 class InMemoryPublicationRepository(PublicationRepository):

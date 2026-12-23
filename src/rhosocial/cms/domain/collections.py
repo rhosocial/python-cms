@@ -1,18 +1,33 @@
 # src/rhosocial/cms/domain/collections.py
-"""Collections, their metadata schema and the collection tree.
+"""Collections: their settings, members, compilation manifest and metadata schema.
 
-A collection is a nestable grouping of articles that may declare its own
-article-metadata schema. The schema is a typed, forward-compatible subset of
-JSON Schema: within one version line changes are additive only, and every
-article records the schema version it was written against, so an old article
-stays readable after the collection schema grows.
+A collection is an independent entity that groups articles and states how to
+combine them (decisions D4/D7): an ordered, bounded member list where every
+member carries a role, an optional pinned version and an exclusion flag. A
+collection is never an article and never a member of another collection; the
+``cms.documents`` foreign key of the membership table makes nesting structurally
+impossible, and :meth:`CollectionAggregate.check_not_nested` covers the
+in-process check before a row exists.
+
+Compiling a collection turns its included members into an immutable
+:class:`CompilationManifest`: ordered, pinned versions only. An unpinned
+included member is refused, never silently resolved to the document head, and
+the manifest's digest makes equal inputs produce equal output.
+
+The collection also keeps its article-metadata schema (a typed,
+forward-compatible subset of JSON Schema): within one version line changes are
+additive only, and every article records the schema version it was written
+against, so an old article stays readable after the collection schema grows.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any, ClassVar, Self
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import (
     AwareDatetime,
@@ -22,9 +37,26 @@ from pydantic import (
     model_validator,
 )
 
-from ..errors import CollectionNotFoundError, MetadataError, MetadataSchemaError
+from ..errors import (
+    CollectionMemberError,
+    CollectionMemberLimitError,
+    CollectionMemberNotFoundError,
+    CollectionNotFoundError,
+    CollectionPositionError,
+    CollectionRoleConflictError,
+    DuplicateCollectionMemberError,
+    MetadataError,
+    MetadataSchemaError,
+    NestedCollectionError,
+    UnpinnedCollectionMemberError,
+)
 from .documents import Slug
-from .visibility import Visibility
+from .rendering import MediaMode, NumberingScope
+from .tags import Tag, TagAssignment
+from .visibility import Viewer, Visibility
+
+# Re-exported for callers that still import the tag values from this module.
+__all__ = ["Tag", "TagAssignment"]
 
 
 class MetadataType(StrEnum):
@@ -259,17 +291,22 @@ class CollectionSchema(BaseModel):
 
 
 class Collection(BaseModel):
-    """One node of the collection tree.
+    """A collection: an independent grouping of articles, never an article.
 
-    ``parent_id`` makes the tree: a collection with no parent is a root. The
-    cycle and sibling-uniqueness rules need the whole tree and live in
-    :class:`CollectionTree`.
+    ``parent_id`` is the legacy tree link of the collection-metadata feature;
+    the compilation aggregate never uses it and a collection that holds
+    members is flat by construction (members are documents, not collections).
+    ``numbering_scope``, ``toc_depth`` and ``default_media_mode`` are the
+    compilation defaults a manifest records. ``name`` is the stored display
+    string; :attr:`title` exposes it under the plan's vocabulary.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     MAX_NAME_LENGTH: ClassVar[int] = 200
     MAX_DESCRIPTION_LENGTH: ClassVar[int] = 2_000
+    MAX_MEMBERS: ClassVar[int] = 500
+    MAX_TOC_DEPTH: ClassVar[int] = 6
 
     id: UUID
     parent_id: UUID | None = None
@@ -278,11 +315,33 @@ class Collection(BaseModel):
     description: str | None = Field(default=None, max_length=MAX_DESCRIPTION_LENGTH)
     metadata_schema: CollectionSchema = Field(default_factory=CollectionSchema)
     visibility: Visibility = Field(default_factory=Visibility)
+    numbering_scope: NumberingScope = NumberingScope.COLLECTION
+    toc_depth: int = Field(default=0, ge=0, le=MAX_TOC_DEPTH)
+    default_media_mode: MediaMode = MediaMode.LINKED
     created_by: str = Field(min_length=1, max_length=255)
     updated_by: str = Field(min_length=1, max_length=255)
     created_at: AwareDatetime
     updated_at: AwareDatetime
     deleted_at: AwareDatetime | None = None
+
+    @property
+    def title(self) -> str:
+        """The display title, stored in the ``name`` column."""
+        return self.name
+
+    def is_visible_to(self, viewer: Viewer | None, at: AwareDatetime | None = None) -> bool:
+        """Whether this collection's audience admits ``viewer``.
+
+        ``None`` is the anonymous reader: only a public, unexpired audience
+        admits it, because ``organization`` is a deployment-internal audience
+        that needs a verified principal. This answers the audience question
+        only, never an authorization decision (project rule 8): the
+        credential's scope decides what a caller may do with a collection it
+        can see.
+        """
+        if viewer is None:
+            return self.visibility.is_public_at(at)
+        return self.visibility.grants(viewer, owner=self.created_by, at=at)
 
     @model_validator(mode="after")
     def enforce_consistency(self) -> Self:
@@ -314,6 +373,330 @@ class Collection(BaseModel):
             created_at=at,
             updated_at=at,
         )
+
+
+class CollectionRole(StrEnum):
+    """What one member contributes to the composed collection.
+
+    The declaration order is the canonical reading order used when a role
+    sequence is displayed; member order itself always comes from ``position``.
+    """
+
+    COVER = "cover"
+    FRONT_MATTER = "front_matter"
+    CHAPTER = "chapter"
+    APPENDIX = "appendix"
+    REFERENCES = "references"
+    BACK_MATTER = "back_matter"
+    CUSTOM = "custom"
+
+    @property
+    def rank(self) -> int:
+        """Position of this role in the canonical reading order."""
+        return tuple(CollectionRole).index(self)
+
+    @property
+    def is_singleton(self) -> bool:
+        """Whether a collection holds at most one member with this role."""
+        return self in (
+            CollectionRole.COVER,
+            CollectionRole.FRONT_MATTER,
+            CollectionRole.REFERENCES,
+            CollectionRole.BACK_MATTER,
+        )
+
+
+class CollectionMember(BaseModel):
+    """One document's place in one collection.
+
+    ``position`` is the 0-based order inside the collection and is contiguous
+    across the whole member list (excluded members keep a slot, they are not
+    removed). ``pinned_version_id`` names the immutable version compiled for
+    this member; it is never resolved implicitly. ``excluded`` keeps a member
+    out of the compilation without losing its place or its pin.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection_id: UUID
+    document_id: UUID
+    position: int = Field(ge=0)
+    role: CollectionRole = CollectionRole.CHAPTER
+    pinned_version_id: UUID | None = None
+    excluded: bool = False
+
+    def revised(self, **changes: object) -> Self:
+        """A validated copy with ``changes`` applied (frozen models never mutate)."""
+        return type(self).model_validate({**self.model_dump(), **changes})
+
+    def at(self, position: int) -> Self:
+        """The same member at another position."""
+        return self.revised(position=position)
+
+    def as_role(self, role: CollectionRole) -> Self:
+        """The same member under another role."""
+        return self.revised(role=role)
+
+    def pinned_to(self, version_id: UUID | None) -> Self:
+        """The same member pinned to ``version_id`` (``None`` unpins it)."""
+        return self.revised(pinned_version_id=version_id)
+
+    def with_exclusion(self, excluded: bool) -> Self:
+        """The same member included or excluded from compilation."""
+        return self.revised(excluded=excluded)
+
+
+class CollectionAggregate(BaseModel):
+    """One collection together with its whole member list.
+
+    Invariants, validated whenever the value is built:
+
+    - every member belongs to this collection;
+    - one document appears at most once;
+    - positions are exactly ``0 .. len(members) - 1`` (contiguous);
+    - at most :attr:`MAX_MEMBERS` members;
+    - singleton roles (cover, front matter, references, back matter) appear
+      at most once.
+
+    Member transitions return a new aggregate, so a caller can validate a
+    change before persisting any part of it.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection: Collection
+    members: tuple[CollectionMember, ...] = ()
+
+    @model_validator(mode="after")
+    def enforce_members(self) -> Self:
+        if len(self.members) > self.collection.MAX_MEMBERS:
+            raise CollectionMemberLimitError(self.collection.id, self.collection.MAX_MEMBERS)
+        documents: set[UUID] = set()
+        positions: set[int] = set()
+        singletons: set[CollectionRole] = set()
+        for member in self.members:
+            if member.collection_id != self.collection.id:
+                raise CollectionMemberError(
+                    self.collection.id,
+                    f"member {member.document_id} belongs to collection {member.collection_id}",
+                )
+            if member.document_id in documents:
+                raise DuplicateCollectionMemberError(self.collection.id, member.document_id)
+            documents.add(member.document_id)
+            if member.position in positions:
+                raise CollectionPositionError(
+                    self.collection.id,
+                    f"position {member.position} is used twice",
+                )
+            positions.add(member.position)
+            if member.role.is_singleton:
+                if member.role in singletons:
+                    raise CollectionRoleConflictError(self.collection.id, member.role)
+                singletons.add(member.role)
+        if positions != set(range(len(self.members))):
+            raise CollectionPositionError(
+                self.collection.id,
+                f"positions must be contiguous from 0, got {sorted(positions)}",
+            )
+        return self
+
+    def ordered(self) -> tuple[CollectionMember, ...]:
+        """Every member in reading order (excluded ones included)."""
+        return tuple(sorted(self.members, key=lambda member: member.position))
+
+    def included(self) -> tuple[CollectionMember, ...]:
+        """The members a compilation covers, in reading order."""
+        return tuple(member for member in self.ordered() if not member.excluded)
+
+    def find(self, document_id: UUID) -> CollectionMember:
+        """One member by document id, or :class:`CollectionMemberNotFoundError`."""
+        for member in self.members:
+            if member.document_id == document_id:
+                return member
+        raise CollectionMemberNotFoundError(self.collection.id, document_id)
+
+    def appended(self, member: CollectionMember) -> CollectionAggregate:
+        """The aggregate with ``member`` added after the last member."""
+        return self.inserted(member, len(self.members))
+
+    def inserted(self, member: CollectionMember, at: int) -> CollectionAggregate:
+        """The aggregate with ``member`` inserted at ``at``; positions renumber."""
+        ordered = list(self.ordered())
+        if not 0 <= at <= len(ordered):
+            raise CollectionPositionError(
+                self.collection.id,
+                f"cannot insert at {at}; the list holds {len(ordered)} members",
+            )
+        if any(existing.document_id == member.document_id for existing in ordered):
+            raise DuplicateCollectionMemberError(self.collection.id, member.document_id)
+        ordered.insert(at, member)
+        return type(self)(
+            collection=self.collection,
+            members=tuple(item.at(position) for position, item in enumerate(ordered)),
+        )
+
+    def removed(self, document_id: UUID) -> CollectionAggregate:
+        """The aggregate without one member; the remaining positions close up."""
+        self.find(document_id)
+        remaining = [member for member in self.ordered() if member.document_id != document_id]
+        return type(self)(
+            collection=self.collection,
+            members=tuple(item.at(position) for position, item in enumerate(remaining)),
+        )
+
+    def replaced(self, member: CollectionMember) -> CollectionAggregate:
+        """The aggregate with one member's fields replaced (same document)."""
+        ordered = list(self.ordered())
+        index = next(
+            (
+                position
+                for position, item in enumerate(ordered)
+                if item.document_id == member.document_id
+            ),
+            None,
+        )
+        if index is None:
+            raise CollectionMemberNotFoundError(self.collection.id, member.document_id)
+        ordered[index] = member.at(index)
+        return type(self)(collection=self.collection, members=tuple(ordered))
+
+    def reordered(self, document_ids: Iterable[UUID]) -> CollectionAggregate:
+        """The aggregate with members in the caller's exact order.
+
+        The ids must be a permutation of the current members: reordering never
+        adds or drops one, and every position is reassigned from 0.
+        """
+        requested = tuple(document_ids)
+        current = {member.document_id for member in self.members}
+        if len(set(requested)) != len(requested):
+            raise CollectionPositionError(self.collection.id, "the order repeats a document")
+        if set(requested) != current:
+            missing = current - set(requested)
+            unknown = set(requested) - current
+            raise CollectionPositionError(
+                self.collection.id,
+                f"the order must list every member once; missing {sorted(missing)}, "
+                f"unknown {sorted(unknown)}",
+            )
+        by_document = {member.document_id: member for member in self.members}
+        return type(self)(
+            collection=self.collection,
+            members=tuple(
+                by_document[document_id].at(position)
+                for position, document_id in enumerate(requested)
+            ),
+        )
+
+    def check_not_nested(self, collection_ids: Iterable[UUID]) -> None:
+        """Refuse a member that is itself a collection (D4: collections never nest).
+
+        The membership table's foreign key to ``cms.documents`` already makes
+        this impossible in the database; this covers the check before a row
+        exists and in the in-memory ports.
+        """
+        known = set(collection_ids)
+        for member in self.members:
+            if member.document_id in known:
+                raise NestedCollectionError(self.collection.id, member.document_id)
+
+    def compilation(self) -> CompilationManifest:
+        """The immutable manifest of this aggregate.
+
+        Every included member must be pinned: an unpinned member is refused
+        with :class:`UnpinnedCollectionMemberError` instead of following the
+        document head. Excluded members are skipped entirely.
+        """
+        entries = []
+        for member in self.included():
+            if member.pinned_version_id is None:
+                raise UnpinnedCollectionMemberError(self.collection.id, member.document_id)
+            entries.append(
+                CompilationEntry(
+                    position=member.position,
+                    document_id=member.document_id,
+                    version_id=member.pinned_version_id,
+                    role=member.role,
+                )
+            )
+        return CompilationManifest(
+            collection_id=self.collection.id,
+            collection_slug=self.collection.slug,
+            numbering_scope=self.collection.numbering_scope,
+            toc_depth=self.collection.toc_depth,
+            media_mode=self.collection.default_media_mode,
+            entries=tuple(entries),
+        )
+
+
+class CompilationEntry(BaseModel):
+    """One pinned document version inside a compilation manifest."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    position: int = Field(ge=0)
+    document_id: UUID
+    version_id: UUID
+    role: CollectionRole = CollectionRole.CHAPTER
+
+
+class CompilationManifest(BaseModel):
+    """A collection compiled to fixed member versions and render parameters.
+
+    The manifest is the unit later published and cached: it names versions,
+    never heads, so advancing a document never changes it. Entries keep the
+    member positions in increasing order; excluded members leave gaps, which
+    are meaningful (the position is the member's stable slot).
+
+    :meth:`material` is canonical JSON and :attr:`digest` hashes it, so equal
+    inputs produce equal manifests; :attr:`compilation_id` is the stable UUID
+    a render scope addresses.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection_id: UUID
+    collection_slug: Slug
+    numbering_scope: NumberingScope = NumberingScope.COLLECTION
+    toc_depth: int = Field(default=0, ge=0, le=Collection.MAX_TOC_DEPTH)
+    media_mode: MediaMode = MediaMode.LINKED
+    entries: tuple[CompilationEntry, ...] = ()
+
+    @model_validator(mode="after")
+    def enforce_order(self) -> Self:
+        positions = [entry.position for entry in self.entries]
+        if positions != sorted(positions) or len(set(positions)) != len(positions):
+            raise ValueError("manifest entries are ordered by unique position")
+        documents = [entry.document_id for entry in self.entries]
+        if len(set(documents)) != len(documents):
+            raise ValueError("a manifest lists each document once")
+        return self
+
+    def material(self) -> str:
+        """The canonical JSON the digest is computed over."""
+        return json.dumps(
+            self.model_dump(mode="json"),
+            ensure_ascii=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+
+    @property
+    def digest(self) -> str:
+        """Stable SHA-256 of :meth:`material`."""
+        return hashlib.sha256(self.material().encode("utf-8")).hexdigest()
+
+    @property
+    def compilation_id(self) -> UUID:
+        """Deterministic id of this manifest, usable as a render scope."""
+        return uuid5(NAMESPACE_URL, f"cms:compilation:{self.collection_id}:{self.digest}")
+
+    def document_ids(self) -> tuple[UUID, ...]:
+        """The compiled documents in reading order."""
+        return tuple(entry.document_id for entry in self.entries)
+
+    def roles(self) -> tuple[CollectionRole, ...]:
+        """The compiled roles in reading order."""
+        return tuple(entry.role for entry in self.entries)
 
 
 class CollectionTree(BaseModel):
@@ -373,32 +756,3 @@ class CollectionTree(BaseModel):
             chain.append(parent)
             parent_id = parent.parent_id
         return tuple(reversed(chain))
-
-
-class Tag(BaseModel):
-    """A cross-collection classification word.
-
-    The name is the vocabulary entry; an article joins it through
-    :class:`TagAssignment` (the ``cms.document_tags`` membership row).
-    """
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    MAX_NAME_LENGTH: ClassVar[int] = 100
-
-    id: UUID
-    name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
-    created_by: str = Field(min_length=1, max_length=255)
-    created_at: AwareDatetime
-
-
-class TagAssignment(BaseModel):
-    """One article's membership in one tag."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    id: UUID
-    document_id: UUID
-    tag_id: UUID
-    assigned_by: str = Field(min_length=1, max_length=255)
-    assigned_at: AwareDatetime

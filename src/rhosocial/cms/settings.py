@@ -12,13 +12,17 @@ request may choose its identity system.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import ClassVar
 from urllib.parse import urlsplit
 
+from .domain.accessibility import AccessibilityGate
+from .tables import SCHEMA
+
 __all__ = [
+    "ArticleMetaField",
     "ConfigurationError",
     "DatabaseSettings",
     "Environment",
@@ -112,6 +116,56 @@ class Environment:
         return tuple(part.strip() for part in raw.split(",") if part.strip())
 
 
+class ArticleMetaField(StrEnum):
+    """One field of the reading page's article metadata row.
+
+    A deployment's ``CMS_ARTICLE_META`` names the fields a reader sees before
+    choosing anything; the reader's own choice is kept in the browser. The
+    vocabulary is closed: an unknown name is a deployment mistake, refused when
+    the settings are read rather than silently ignored.
+    """
+
+    UPDATED = "updated"
+    WORDS = "words"
+    READING_TIME = "reading_time"
+    VERSION = "version"
+    AUTHOR = "author"
+
+    @classmethod
+    def parse(cls, value: str) -> ArticleMetaField:
+        """One field name, refused unless it is in the vocabulary."""
+        try:
+            return cls(value.strip().lower())
+        except ValueError as exc:
+            allowed = ", ".join(member.value for member in cls)
+            raise ConfigurationError(
+                f"CMS_ARTICLE_META names an unknown field {value!r}; choose from: {allowed}"
+            ) from exc
+
+    @classmethod
+    def parse_list(
+        cls,
+        values: Iterable[str | ArticleMetaField],
+    ) -> tuple[ArticleMetaField, ...]:
+        """A validated, de-duplicated field list in the caller's order."""
+        fields: list[ArticleMetaField] = []
+        for value in values:
+            field = value if isinstance(value, cls) else cls.parse(str(value))
+            if field not in fields:
+                fields.append(field)
+        return tuple(fields)
+
+
+#: The fields a reader sees before choosing: every kind the page can offer.
+DEFAULT_ARTICLE_META: tuple[ArticleMetaField, ...] = (
+    ArticleMetaField.UPDATED,
+    ArticleMetaField.WORDS,
+    ArticleMetaField.READING_TIME,
+    ArticleMetaField.VERSION,
+    ArticleMetaField.AUTHOR,
+)
+
+
 @dataclass(frozen=True)
 class DatabaseSettings:
     """One PostgreSQL database this process may connect to."""
@@ -121,7 +175,7 @@ class DatabaseSettings:
     name: str
     user: str
     password: str = ""
-    schema: str = "public"
+    schema: str = SCHEMA
 
     label: ClassVar[str] = "database"
 
@@ -317,6 +371,53 @@ class SurfaceSettings:
 
 
 @dataclass(frozen=True)
+class EmbeddingSettings:
+    """The embeddings endpoint a deployment may provide.
+
+    ``url`` empty means no provider: the embedding service then degrades
+    explicitly (the outbox is drained later, never on a reader's request).
+    ``dims`` must equal the width the vector column was created with, and
+    ``version`` names the engine build, because both are part of the cache
+    identity of every stored vector.
+    """
+
+    url: str = ""
+    model: str = ""
+    dims: int = 1024
+    version: str = ""
+    token: str | None = None
+    timeout: float = 30.0
+
+    @property
+    def enabled(self) -> bool:
+        """Whether a provider can be built from these values."""
+        return bool(self.url.strip() and self.model.strip() and self.version.strip())
+
+    def __post_init__(self) -> None:
+        if self.dims < 1 or self.dims > 16_000:
+            raise ConfigurationError(f"CMS_SEARCH_EMBEDDING_DIMS must be 1..16000, got {self.dims}")
+        if self.timeout <= 0:
+            raise ConfigurationError("CMS_SEARCH_EMBEDDING_TIMEOUT must be positive")
+        if self.url.strip() and not self.enabled:
+            raise ConfigurationError(
+                "CMS_SEARCH_EMBEDDING_URL needs CMS_SEARCH_EMBEDDING_MODEL and "
+                "CMS_SEARCH_EMBEDDING_VERSION"
+            )
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, str]) -> EmbeddingSettings:
+        env = Environment(values)
+        return cls(
+            url=env.text("CMS_SEARCH_EMBEDDING_URL").strip(),
+            model=env.text("CMS_SEARCH_EMBEDDING_MODEL").strip(),
+            dims=env.integer("CMS_SEARCH_EMBEDDING_DIMS", 1024),
+            version=env.text("CMS_SEARCH_EMBEDDING_VERSION").strip(),
+            token=env.optional("CMS_SEARCH_EMBEDDING_TOKEN"),
+            timeout=env.number("CMS_SEARCH_EMBEDDING_TIMEOUT", 30.0),
+        )
+
+
+@dataclass(frozen=True)
 class MediaSettings:
     """The media providers a deployment enables, and their coordinates.
 
@@ -378,6 +479,7 @@ class Settings:
     database: DatabaseSettings
     surfaces: SurfaceSettings = field(default_factory=SurfaceSettings)
     media: MediaSettings = field(default_factory=MediaSettings)
+    embeddings: EmbeddingSettings = field(default_factory=EmbeddingSettings)
     public_url: str = "http://localhost:8000"
     bind_host: str = "127.0.0.1"
     bind_port: int = 8000
@@ -391,6 +493,9 @@ class Settings:
     web_login_url: str = "/auth/login"
     web_access_cookie: str = "RHOSOCIAL_ACCESS"
     web_csrf_cookie: str = "csrf_token"
+    article_meta: tuple[ArticleMetaField, ...] = DEFAULT_ARTICLE_META
+    a11y_gate: AccessibilityGate = AccessibilityGate.WARN
+    copilot_context_window: int = 32_000
 
     def __post_init__(self) -> None:
         if not self.public_url or not self.public_url.strip():
@@ -418,6 +523,16 @@ class Settings:
             raise ConfigurationError("CMS_WEB_ACCESS_COOKIE must not be empty")
         if not self.web_csrf_cookie.strip():
             raise ConfigurationError("CMS_WEB_CSRF_COOKIE must not be empty")
+        if self.copilot_context_window <= 0:
+            raise ConfigurationError(
+                f"CMS_COPILOT_CONTEXT_WINDOW must be positive, got {self.copilot_context_window}"
+            )
+        object.__setattr__(self, "article_meta", ArticleMetaField.parse_list(self.article_meta))
+        if not isinstance(self.a11y_gate, AccessibilityGate):
+            try:
+                object.__setattr__(self, "a11y_gate", AccessibilityGate.parse(str(self.a11y_gate)))
+            except ValueError as exc:
+                raise ConfigurationError(str(exc)) from exc
 
     @property
     def base_path(self) -> str:
@@ -442,10 +557,11 @@ class Settings:
                 name=env.text("CMS_DB_NAME", "cms_db"),
                 user=env.text("CMS_DB_USER", "postgres"),
                 password=env.text("CMS_DB_PASSWORD"),
-                schema=env.text("CMS_DB_SCHEMA", "cms"),
+                schema=env.text("CMS_DB_SCHEMA", SCHEMA),
             ),
             surfaces=SurfaceSettings.from_values(source),
             media=MediaSettings.from_values(source),
+            embeddings=EmbeddingSettings.from_values(source),
             public_url=env.text("CMS_PUBLIC_URL", "http://localhost:8000").rstrip("/"),
             bind_host=env.text("CMS_BIND_HOST", "127.0.0.1"),
             bind_port=env.integer("CMS_BIND_PORT", 8000),
@@ -459,4 +575,12 @@ class Settings:
             web_login_url=env.text("CMS_WEB_LOGIN_URL", "/auth/login"),
             web_access_cookie=env.text("CMS_WEB_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
             web_csrf_cookie=env.text("CMS_WEB_CSRF_COOKIE", "csrf_token"),
+            article_meta=ArticleMetaField.parse_list(
+                env.csv(
+                    "CMS_ARTICLE_META",
+                    tuple(field.value for field in DEFAULT_ARTICLE_META),
+                )
+            ),
+            a11y_gate=env.text("CMS_A11Y_GATE", "warn"),  # type: ignore[arg-type]
+            copilot_context_window=env.integer("CMS_COPILOT_CONTEXT_WINDOW", 32_000),
         )

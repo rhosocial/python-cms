@@ -1,0 +1,149 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "存在更新的自动保存；编辑前请重新加载。"
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "已存在另一个活动发布。"
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "文档自你上次查看后已变更。"
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "未找到文档。"
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "元数据不符合其模式。"
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "发布指针无法执行该变更。"
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "未找到该版本。"
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "工作副本基于较旧的版本。"
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "没有活动的发布指针。"
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "没有可提交的自动保存工作副本。"
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "未找到该建议。"
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "建议基于较旧的版本；请拒绝它或显式变基。"
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "该建议已作出决定。"
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "媒体文件被拒绝（类型、大小或路径）。"
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "媒体文件超过允许的大小上限。"
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "媒体提供方当前不可用。"
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "未找到该媒体对象。"
+
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "未找到集合。"
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "未找到集合成员。"
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "另一个集合已使用该 slug。"
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "该文档已经是成员。"
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "该角色已被另一个成员占用。"
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "成员顺序无法做出该更改。"
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "集合不能包含另一个集合。"
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "有成员没有钉住的版本；请钉住它或排除它。"
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "集合成员数已达上限。"
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "集合成员的更改被拒绝。"
+
+#. English: 未找到该标签。
+msgid "domain.tag.not_found"
+msgstr "未找到该标签。"
+
+#. English: 另一个标签已使用该名称。
+msgid "domain.tag.name_conflict"
+msgstr "另一个标签已使用该名称。"
+
+#. English: 该标签无法进行此更改。
+msgid "domain.tag.state"
+msgstr "该标签无法进行此更改。"
+
+#. English: 文档的标签数量超过上限。
+msgid "domain.tag.limit"
+msgstr "文档的标签数量超过上限。"
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "存在未确认的无障碍提示，发布被阻止。"
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "确认项指向本版本并不存在的提示。"
