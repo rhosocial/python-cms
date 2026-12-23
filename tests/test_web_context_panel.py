@@ -37,6 +37,9 @@ CONTEXT_KEYS: tuple[str, ...] = (
     "web.context.cache_hit",
     "web.context.cache_unavailable",
     "web.context.source.system",
+    "web.context.source.document",
+    "web.context.document_body",
+    "web.context.document_truncated",
     "web.context.source.tool_catalogue",
     "web.context.source.summary",
     "web.context.source.recent_turns",
@@ -59,6 +62,7 @@ CONTEXT_KEYS: tuple[str, ...] = (
 #: One source name per row, in the panel's display order.
 SOURCES: tuple[str, ...] = (
     "system",
+    "document",
     "tool_catalogue",
     "summary",
     "recent_turns",
@@ -117,6 +121,24 @@ class Seeded:
                     {"id": "h1", "type": "heading", "level": 2, "text": "A section"},
                     {"id": "b1", "type": "paragraph", "text": "First body text."},
                     {"id": "b2", "type": "paragraph", "text": "Second body text."},
+                ],
+            },
+            headers=shell.bearer,
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    @staticmethod
+    async def create_long(shell: WebShell, client: httpx.AsyncClient) -> dict[str, Any]:
+        """A document whose body is longer than the prompt budget."""
+        response = await client.post(
+            f"{shell.base}/api/v1/documents",
+            json={
+                "slug": f"long-{uuid4().hex[:8]}",
+                "title": "A very long article",
+                "visibility": {},
+                "blocks": [
+                    {"id": "p1", "type": "paragraph", "text": "word " * 4_000},
                 ],
             },
             headers=shell.bearer,
@@ -188,6 +210,57 @@ class TestContextPanel:
         percentages = re.findall(r"assist-context__percent numeric\">(\d+)%<", page.text)
         assert len(percentages) == len(SOURCES)
         assert sum(int(value) for value in percentages) in range(97, 104)
+
+    async def test_the_document_source_carries_the_body_without_a_reference(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        completion = Completion()
+        async with sqlite_shell(tmp_path, monkeypatch, completion=completion) as shell:
+            async with shell.client() as client:
+                created = await Seeded.create(shell, client)
+                page = await Turns.ask(shell, client, created["document"]["id"])
+
+        assert (Rendered.source_tokens(page.text, "document") or 0) > 0
+        # "Summarize the article" has no reference to point at: the body
+        # reaches the model because the document context carries it.
+        assert "Context notes" in completion.prompts[0]
+        assert "First body text." in completion.prompts[0]
+        assert "Second body text." in completion.prompts[0]
+
+    async def test_the_panel_shows_the_document_context_without_a_turn(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Seeded.create(shell, client)
+                page = await client.get(
+                    f"{shell.base}/edit/{created['document']['id']}",
+                    cookies=shell.cookies(),
+                )
+
+        assert page.status_code == 200
+        assert "data-copilot-document" in page.text
+        assert re.search(r"data-copilot-document-title>Context notes<", page.text)
+        assert re.search(r"data-copilot-document-locale>en<", page.text)
+        assert re.search(r"Body: [\d,]+ of [\d,]+ characters", page.text)
+        assert "data-copilot-document-truncated" not in page.text
+        assert 'data-source="schedule"' not in page.text
+        assert 'data-source="contact"' not in page.text
+
+    async def test_a_long_document_is_flagged_as_truncated_in_the_panel(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Seeded.create_long(shell, client)
+                page = await client.get(
+                    f"{shell.base}/edit/{created['document']['id']}",
+                    cookies=shell.cookies(),
+                )
+
+        assert page.status_code == 200
+        assert "data-copilot-document-truncated" in page.text
+        assert "Truncated:" in page.text
 
     async def test_the_budget_is_the_model_window_when_one_is_reported(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

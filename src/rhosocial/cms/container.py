@@ -38,7 +38,6 @@ from .adapters.web.base import BrowserAuthenticator
 from .adapters.web.identity import AgentplaneBrowserIdentity, LocalBrowserIdentity
 from .copilot import (
     AsyncCompletionClient,
-    AsyncCopilotContextService,
     AsyncCopilotService,
     CopilotTurnService,
 )
@@ -430,11 +429,13 @@ class Container:
 
         The completion client is :meth:`completion_from` over the deployment's
         copilot settings, or one a host / test injects. Without one the editor
-        answers with an explicit capability message instead of failing.
+        answers with an explicit capability message instead of failing. The
+        service fetches nothing itself: the editor hands it the document
+        context it already loaded.
         """
         if completion is None:
             return None
-        return AsyncCopilotService(AsyncCopilotContextService({}), completion)
+        return AsyncCopilotService(completion)
 
     @classmethod
     def turns_from(
