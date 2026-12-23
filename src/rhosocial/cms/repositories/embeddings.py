@@ -86,7 +86,7 @@ from ..models.search_embedding import (
     SearchEmbeddingModel,
 )
 from ..storage import ConnectionSource
-from .search import SqlParameters, VisibilitySql
+from .search import BindParameters, VisibilityPredicate
 
 __all__ = [
     "ActiveRecordEmbeddingRepository",
@@ -519,17 +519,17 @@ class EmbeddingSql:
         expression vocabulary, exactly like ``tsvector @@ tsquery`` in the
         search repository. Every value is a placeholder; identifiers and the
         operator are fixed text. The audience predicate is the same
-        :class:`VisibilitySql` the lexical query uses and is part of this
+        :class:`VisibilityPredicate` the lexical query uses and is part of this
         statement -- filtering afterwards would page over invisible documents
         -- and ``model``/``dims`` keep the scan to vectors the query can be
         compared with.
         """
-        parameters = SqlParameters()
+        parameters = BindParameters()
         distance = parameters.add(query.to_text())
         model = parameters.add(query.model)
         dims = parameters.add(query.dims)
         wanted = parameters.add([int(part) for part in parts])
-        visibility = VisibilitySql.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
         order = parameters.add(query.to_text())
         bound = parameters.add(limit)
         sql = (
