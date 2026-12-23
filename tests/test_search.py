@@ -81,11 +81,11 @@ DIALECT = PostgresDialect((17, 0, 0))
 
 
 def _lexical(*args: Any, **kwargs: Any) -> Any:
-    return LexicalSearchQuery.of(*args, dialect=DIALECT, **kwargs).to_sql()
+    return LexicalSearchQuery.build(*args, dialect=DIALECT, **kwargs).to_sql()
 
 
 def _suggest(*args: Any, **kwargs: Any) -> Any:
-    return SuggestionQuery.of(*args, dialect=DIALECT, **kwargs).to_sql()
+    return SuggestionQuery.build(*args, dialect=DIALECT, **kwargs).to_sql()
 
 
 OWNER = Viewer(subject="author")
