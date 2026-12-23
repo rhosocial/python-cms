@@ -7,6 +7,7 @@ are a different category: the Pydantic models raise ``ValidationError`` before
 any domain transition runs.
 """
 
+from enum import StrEnum
 from uuid import UUID
 
 
@@ -481,3 +482,54 @@ class EmbeddingProviderError(DomainError):
         self.detail = detail
         suffix = f" ({detail})" if detail else ""
         super().__init__(f"the embeddings provider at {url} answered {status}{suffix}")
+
+
+class CompletionFailure(StrEnum):
+    """Why one completion turn produced no answer.
+
+    The vocabulary is closed and local: it is what the CMS can act on, not
+    llm-center's own error codes. ``provider_code`` on the error keeps the
+    upstream token (``quota_exceeded``, ``upstream_timeout``...) for the log,
+    and the endpoint's status keeps the one number every deployment shares.
+    """
+
+    UNAUTHORIZED = "unauthorized"
+    FORBIDDEN = "forbidden"
+    RATE_LIMITED = "rate_limited"
+    TIMEOUT = "timeout"
+    UNAVAILABLE = "unavailable"
+    REJECTED = "rejected"
+    MALFORMED = "malformed"
+
+
+class CopilotCompletionError(DomainError):
+    """One completion turn failed, in a category the caller can act on.
+
+    ``status`` is the HTTP status the endpoint answered with, or ``0`` when
+    there was no answer at all (a timeout, a refused connection). The message
+    names the endpoint and the category, never the credential: the service
+    account's secret and the bearer token stay on the client.
+    """
+
+    code = "copilot_completion"
+
+    def __init__(
+        self,
+        url: str,
+        failure: CompletionFailure,
+        *,
+        status: int = 0,
+        provider_code: str = "",
+        detail: str = "",
+    ) -> None:
+        self.url = url
+        self.failure = failure
+        self.status = status
+        self.provider_code = provider_code
+        self.detail = detail
+        named = f" {provider_code}" if provider_code else ""
+        suffix = f": {detail}" if detail else ""
+        super().__init__(
+            f"the completion endpoint at {url} answered {failure.value}"
+            f"{named} ({status}){suffix}"
+        )

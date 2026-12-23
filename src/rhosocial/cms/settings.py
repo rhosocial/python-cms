@@ -24,6 +24,7 @@ from .tables import SCHEMA
 __all__ = [
     "ArticleMetaField",
     "ConfigurationError",
+    "CopilotSettings",
     "DatabaseSettings",
     "Environment",
     "IdentityDatabaseSettings",
@@ -418,6 +419,91 @@ class EmbeddingSettings:
 
 
 @dataclass(frozen=True)
+class CopilotSettings:
+    """The llm-center chat endpoint the copilot runs its turns on.
+
+    ``base_url`` empty means no completion client: the editor answers with its
+    explicit capability message and the completion-backed search keeps its own
+    "unavailable" answer. The client authenticates as a Keycloak service
+    account, so it needs the client credentials and a token endpoint;
+    ``token_url`` defaults to the identity issuer's token endpoint, which means
+    an ``agentplane`` deployment never repeats the realm's address. ``model``
+    empty leaves model selection to llm-center's capability rules.
+    """
+
+    base_url: str = ""
+    model: str = ""
+    client_id: str = ""
+    client_secret: str | None = None
+    token_url: str = ""
+    timeout: float = 60.0
+    max_output_tokens: int = 1024
+
+    @property
+    def chat_url(self) -> str:
+        """The chat endpoint: the configured base plus llm-center's path."""
+        return f"{self.base_url.rstrip('/')}/v1/chat"
+
+    @property
+    def enabled(self) -> bool:
+        """Whether every coordinate a service-account call needs is present."""
+        return bool(
+            self.base_url.strip()
+            and self.client_id.strip()
+            and (self.client_secret or "").strip()
+            and self.token_url.strip()
+        )
+
+    def __post_init__(self) -> None:
+        if self.timeout <= 0:
+            raise ConfigurationError("CMS_COPILOT_TIMEOUT must be positive")
+        if self.timeout > 3600:
+            raise ConfigurationError("CMS_COPILOT_TIMEOUT must stay within one hour")
+        if not 1 <= self.max_output_tokens <= 1_000_000:
+            raise ConfigurationError(
+                f"CMS_COPILOT_MAX_OUTPUT_TOKENS must be 1..1000000, got {self.max_output_tokens}"
+            )
+        for name, value in (
+            ("CMS_COPILOT_BASE_URL", self.base_url),
+            ("CMS_COPILOT_TOKEN_URL", self.token_url),
+        ):
+            if not value.strip():
+                continue
+            parsed = urlsplit(value)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ConfigurationError(f"{name} must be an absolute http(s) URL, got {value!r}")
+        if self.base_url.strip() and not self.enabled:
+            raise ConfigurationError(
+                "CMS_COPILOT_BASE_URL needs CMS_COPILOT_CLIENT_ID, "
+                "CMS_COPILOT_CLIENT_SECRET and a token endpoint "
+                "(CMS_COPILOT_TOKEN_URL, or the agentplane CMS_IDENTITY_OAUTH_ISSUER)"
+            )
+
+    @classmethod
+    def from_values(
+        cls, values: Mapping[str, str], *, issuer: str | None = None
+    ) -> CopilotSettings:
+        """Read the copilot block; the identity issuer supplies the token endpoint."""
+        env = Environment(values)
+        return cls(
+            base_url=env.text("CMS_COPILOT_BASE_URL").strip(),
+            model=env.text("CMS_COPILOT_MODEL").strip(),
+            client_id=env.text("CMS_COPILOT_CLIENT_ID").strip(),
+            client_secret=env.optional("CMS_COPILOT_CLIENT_SECRET"),
+            token_url=env.optional("CMS_COPILOT_TOKEN_URL") or cls.token_endpoint(issuer),
+            timeout=env.number("CMS_COPILOT_TIMEOUT", 60.0),
+            max_output_tokens=env.integer("CMS_COPILOT_MAX_OUTPUT_TOKENS", 1024),
+        )
+
+    @classmethod
+    def token_endpoint(cls, issuer: str | None) -> str:
+        """Keycloak's token endpoint below *issuer*, or ``""`` without one."""
+        if not issuer or not issuer.strip():
+            return ""
+        return f"{issuer.rstrip('/')}/protocol/openid-connect/token"
+
+
+@dataclass(frozen=True)
 class MediaSettings:
     """The media providers a deployment enables, and their coordinates.
 
@@ -480,6 +566,7 @@ class Settings:
     surfaces: SurfaceSettings = field(default_factory=SurfaceSettings)
     media: MediaSettings = field(default_factory=MediaSettings)
     embeddings: EmbeddingSettings = field(default_factory=EmbeddingSettings)
+    copilot: CopilotSettings = field(default_factory=CopilotSettings)
     public_url: str = "http://localhost:8000"
     bind_host: str = "127.0.0.1"
     bind_port: int = 8000
@@ -549,8 +636,10 @@ class Settings:
         """Read and validate one deployment's configuration."""
         source = os.environ if environ is None else environ
         env = Environment(source)
+        identity = IdentitySettings.from_values(source)
+        oauth = identity.oauth
         return cls(
-            identity=IdentitySettings.from_values(source),
+            identity=identity,
             database=DatabaseSettings(
                 host=env.text("CMS_DB_HOST", "127.0.0.1"),
                 port=env.integer("CMS_DB_PORT", 5432),
@@ -562,6 +651,10 @@ class Settings:
             surfaces=SurfaceSettings.from_values(source),
             media=MediaSettings.from_values(source),
             embeddings=EmbeddingSettings.from_values(source),
+            copilot=CopilotSettings.from_values(
+                source,
+                issuer=oauth.issuer if oauth is not None else None,
+            ),
             public_url=env.text("CMS_PUBLIC_URL", "http://localhost:8000").rstrip("/"),
             bind_host=env.text("CMS_BIND_HOST", "127.0.0.1"),
             bind_port=env.integer("CMS_BIND_PORT", 8000),
