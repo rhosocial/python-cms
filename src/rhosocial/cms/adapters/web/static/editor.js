@@ -513,6 +513,16 @@
       if (this.editing === row) this.editing = null;
     }
 
+    // A pointer outside the open row dismisses its floating editor. The
+    // layer is not modal: it never traps focus, and the page stays usable.
+    dismissOutside(target) {
+      const row = this.editing;
+      if (!row || row.contains(target)) return;
+      const wasEditing = row.classList.contains("is-editing");
+      this.finish(row);
+      if (wasEditing) this.changed();
+    }
+
     contentField(row) {
       return row.querySelector('[name="block_content"]');
     }
@@ -672,6 +682,14 @@
       if (wasEditing) canvas.changed();
     }, 0);
   });
+
+  // A click anywhere else (the rail, the title, another block) dismisses the
+  // floating editor; the capture phase sees it before the target reacts.
+  document.addEventListener(
+    "pointerdown",
+    (event) => canvas.dismissOutside(event.target),
+    true
+  );
 
   form.addEventListener("submit", (event) => {
     canvas.syncAll();
@@ -1004,6 +1022,8 @@
     });
     const label = item.querySelector("[data-block-label]");
     if (label) label.textContent = id;
+    const edit = item.querySelector("[data-block-edit]");
+    if (edit) edit.id = `block-edit-${id}`;
   };
   // A new row joins the parent of the row it is inserted before: inserting
   // after a child keeps the new block inside the same container.

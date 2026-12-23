@@ -437,8 +437,15 @@ class TestEditTypography:
         sheet = Stylesheet(CSS.read_text(encoding="utf-8"))
         resting = sheet.declarations('[data-enhanced="true"] .cms-block-edit')
         assert resting.get("display") == "none", resting
-        editing = sheet.declarations('[data-enhanced="true"] .cms-block.is-editing .cms-block-edit')
+        editing = sheet.declarations(
+            '[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit'
+        )
         assert editing.get("display") == "grid", editing
+        # The layer floats over the following blocks instead of lengthening
+        # the row, and its geometry is logical so Arabic mirrors it.
+        assert editing.get("position") == "absolute", editing
+        assert editing.get("inset-block-start") == "100%", editing
+        assert editing.get("inset-inline") == "0", editing
 
         settings = sheet.declarations(".cms-block-settings")
         assert "background" not in settings, settings
