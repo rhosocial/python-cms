@@ -1314,15 +1314,28 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery(
-                document,
-                version,
-                extractor_version=1,
-                dialect=backend.dialect,
-                schema=backend.get_default_schema(),
-            )
-            sql, params = statement.to_sql()
-            await backend.execute(sql, params)
+            await self.project_in(backend, document, version)
+
+    async def project_in(
+        self,
+        backend: Any,
+        document: Document,
+        version: DocumentVersion,
+    ) -> None:
+        """Write one projection row through an existing backend.
+
+        The version repository calls this inside its own transaction, so the
+        projection is committed with the version it describes (or not at all).
+        """
+        statement = ProjectionQuery(
+            document,
+            version,
+            extractor_version=1,
+            dialect=backend.dialect,
+            schema=backend.get_default_schema(),
+        )
+        sql, params = statement.to_sql()
+        await backend.execute(sql, params)
 
     @staticmethod
     async def trigram_available(backend: Any) -> bool:
@@ -1531,6 +1544,15 @@ class InMemorySearchRepository(SearchRepository):
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         self._projections[version.id] = SearchTextProjector.project(version.blocks)
+
+    async def project_in(
+        self,
+        backend: Any,
+        document: Document,
+        version: DocumentVersion,
+    ) -> None:
+        """The in-memory twin: there is no backend to write through."""
+        await self.project(document, version)
 
     def projection_of(self, version: DocumentVersion) -> SearchProjection:
         """The stored projection of ``version``, or one computed now."""

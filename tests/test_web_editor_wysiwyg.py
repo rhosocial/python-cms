@@ -352,6 +352,24 @@ class TestFloatingEditor:
         assert len(ids) == 2
         assert len(set(ids)) == 2
 
+    async def test_every_language_renders_the_edit_layer(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = Samples.texts("A")
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                _, document_id, _ = await Pages.editor(shell, client, blocks)
+                for language in ("en", "zh_CN", "ar", "fr", "ru", "es"):
+                    response = await client.get(
+                        f"{shell.base}/edit/{document_id}",
+                        cookies={**shell.cookies(), "RHOSOCIAL_LOCALE": language},
+                    )
+                    assert response.status_code == 200, language
+                    assert 'id="block-edit-' in response.text, language
+                    assert "data-enhanced" not in response.text, language
+                    if language == "ar":
+                        assert 'dir="rtl"' in response.text
+
     def test_the_edit_layer_is_anchored_capped_and_logical(self) -> None:
         css = (SCRIPT.parent / "cms.css").read_text(encoding="utf-8")
         rule = css[css.index('[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {') :]
