@@ -34,9 +34,11 @@ from pydantic import BaseModel, ConfigDict
 from rhosocial.activerecord.backend.expression import (
     AnyPredicate,
     ComparisonPredicate,
+    ConcatenationOperation,
     CTEClause,
     ExistsPredicate,
     GroupByHavingClause,
+    InsertStatement,
     IsNullPredicate,
     JoinClause,
     LateralExpression,
@@ -66,6 +68,7 @@ from rhosocial.activerecord.backend.expression.types.string import TextType
 from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
 from rhosocial.activerecord.backend.impl.postgres.expression.types import (
     PostgresRegconfigType,
+    PostgresTSVectorType,
 )
 from rhosocial.activerecord.backend.impl.postgres.functions.array import unnest
 from rhosocial.activerecord.backend.impl.postgres.functions.json import (
@@ -76,9 +79,11 @@ from rhosocial.activerecord.backend.impl.postgres.functions.json import (
 )
 from rhosocial.activerecord.backend.impl.postgres.functions.pg_trgm import word_similarity
 from rhosocial.activerecord.backend.impl.postgres.functions.text_search import (
+    to_tsvector,
     ts_headline,
     ts_matches,
     ts_rank_cd,
+    tsvector_setweight,
     websearch_to_tsquery,
 )
 
@@ -829,6 +834,20 @@ class ProjectionQuery:
     functions the trigger uses), and a duplicate version is a no-op.
     """
 
+    COLUMNS = (
+        "version_id",
+        "document_id",
+        "locale",
+        "lang",
+        "title",
+        "body",
+        "tsv",
+        "tsv_cjk",
+        "block_count",
+        "extractor_version",
+        "created_at",
+    )
+
     @classmethod
     def compile(
         cls,
@@ -836,43 +855,78 @@ class ProjectionQuery:
         version: DocumentVersion,
         *,
         extractor_version: int,
+        dialect: Any,
+        schema: str | None = None,
     ) -> SearchStatement:
         """Render the insert for one (document, version) pair."""
-        parameters = BindParameters()
-        projection = SearchTextProjector.project(version.blocks)
-        values = [
-            parameters.add(version.id),
-            parameters.add(document.id),
-            parameters.add(document.locale.root),
-            parameters.add(document.locale.root),
-            parameters.add(version.title),
-            parameters.add(projection.body),
-            parameters.add(document.locale.root),
-            parameters.add(version.title),
-            parameters.add(document.locale.root),
-            parameters.add(version.summary or ""),
-            parameters.add(document.locale.root),
-            parameters.add(projection.body),
-            parameters.add(projection.body),
-            parameters.add(projection.block_count),
-            parameters.add(extractor_version),
-        ]
-        sql = (
-            'INSERT INTO "document_search"\n'
-            '    ("version_id", "document_id", "locale", "lang", "title", "body",'
-            ' "tsv", "tsv_cjk", "block_count", "extractor_version", "created_at")\n'
-            f'VALUES ({values[0]}, {values[1]}, {values[2]}, "search_lang"({values[3]}),'
-            f" {values[4]}, {values[5]},\n"
-            f"        setweight(to_tsvector(\"search_lang\"({values[6]}), {values[7]}), 'A')\n"
-            f'     || setweight(to_tsvector("search_lang"({values[8]}),'
-            f" coalesce({values[9]}, '')), 'B')\n"
-            f"     || setweight(to_tsvector(\"search_lang\"({values[10]}), {values[11]}), 'C'),\n"
-            f"        nullif(\"search_cjk\"({values[12]}), ''::tsvector),"
-            f" {values[13]}, {values[14]}, now())\n"
-            'ON CONFLICT ("version_id") DO NOTHING'
+        statement = InsertStatement(
+            dialect,
+            into=Table(dialect, "document_search", schema_name=schema),
+            columns=list(cls.COLUMNS),
+            source=QueryStatement(
+                dialect,
+                select=cls.values(
+                    document, version, extractor_version, dialect, schema
+                ),
+            ),
+            or_ignore=True,
         )
-        return SearchStatement(sql=sql, params=parameters.values)
+        sql, params = statement.to_sql()
+        return SearchStatement(sql=sql, params=tuple(params))
 
+    @classmethod
+    def values(
+        cls,
+        document: Document,
+        version: DocumentVersion,
+        extractor_version: int,
+        dialect: Any,
+        schema: str | None,
+    ) -> list[Any]:
+        """The eleven projected values, in column order."""
+        projection = SearchTextProjector.project(version.blocks)
+        locale = document.locale.root
+
+        def lang() -> Any:
+            return FunctionCall(
+                dialect, "search_lang", Parameter(dialect, locale), schema_name=schema
+            )
+
+        def weighted(text: Any, weight: str) -> Any:
+            return tsvector_setweight(dialect, to_tsvector(dialect, text, config=lang()), weight)
+
+        summary = FunctionCall(
+            dialect, "COALESCE", Parameter(dialect, version.summary or ""), Parameter(dialect, "")
+        )
+        tsv = ConcatenationOperation(
+            dialect,
+            ConcatenationOperation(
+                dialect,
+                weighted(Parameter(dialect, version.title), "A"),
+                weighted(summary, "B"),
+            ),
+            weighted(Parameter(dialect, projection.body), "C"),
+        )
+        return [
+            Parameter(dialect, version.id),
+            Parameter(dialect, document.id),
+            Parameter(dialect, locale),
+            lang(),
+            Parameter(dialect, version.title),
+            Parameter(dialect, projection.body),
+            tsv,
+            FunctionCall(
+                dialect,
+                "NULLIF",
+                FunctionCall(
+                    dialect, "search_cjk", Parameter(dialect, projection.body), schema_name=schema
+                ),
+                CastExpression(dialect, Parameter(dialect, ""), PostgresTSVectorType(dialect)),
+            ),
+            Parameter(dialect, projection.block_count),
+            Parameter(dialect, extractor_version),
+            FunctionCall(dialect, "now"),
+        ]
 
 class SuggestionQuery:
     """Builds title/tag completion as an expression tree.
@@ -1202,12 +1256,14 @@ class ActiveRecordSearchRepository(SearchRepository):
         return tuple(self.suggestion(row) for row in rows)
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
-        statement = ProjectionQuery.compile(
-            document,
-            version,
-            extractor_version=1,
-        )
         async with self._scope() as backend:
+            statement = ProjectionQuery.compile(
+                document,
+                version,
+                extractor_version=1,
+                dialect=backend.dialect,
+                schema=backend.get_default_schema(),
+            )
             await backend.execute(statement.sql, statement.params)
 
     @staticmethod
