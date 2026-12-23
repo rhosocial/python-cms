@@ -585,9 +585,13 @@
 }
 
 .article-shell {
+  /* Fixed track widths: the canvas/rail boundary never depends on the
+     content or the interface language. The shell stacks below 60rem. */
+  --editor-outline-width: 15rem;
+  --editor-rail-width: 23rem;
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(17rem, 23rem);
+  grid-template-columns: var(--editor-outline-width) minmax(0, 1fr) var(--editor-rail-width);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     "outline canvas rail"
@@ -653,6 +657,7 @@
 .editor-canvas {
   grid-area: canvas;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: var(--space-5) var(--space-5) var(--space-6);
   min-inline-size: 0;
 }
@@ -763,6 +768,9 @@
 
 .editor-rail .tabs {
   flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
   padding-inline: var(--space-2);
 }
 
@@ -774,6 +782,7 @@
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: var(--space-3);
 }
 
@@ -870,12 +879,49 @@
   resize: vertical;
 }
 
+/* The composer is one fixed structure in every language: a first row with
+   the model chip and the actions, and a full-width hint row below. The hint
+   is the only element allowed to wrap, so the send button never changes
+   line or side when the translation gets longer. */
 .composer__bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "model actions"
+    "hint hint";
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
+}
+
+.composer__model {
+  grid-area: model;
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer__actions {
+  grid-area: actions;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.composer__hint {
+  grid-area: hint;
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The composer keeps its place at the bottom of the scrolling rail. */
+.rail-panel--chat .composer {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  background: var(--surface);
 }
 
 /* The one-line reminder under the composer, like the other chat surfaces:
@@ -887,13 +933,6 @@
   font-size: 0.8rem;
   line-height: 1.4;
   text-align: start;
-}
-
-.composer__group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .inspector-block {
@@ -1049,12 +1088,20 @@
 }
 
 .cms-block-toolbar__type {
+  min-inline-size: 0;
+  overflow: hidden;
   font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cms-block-toolbar__id {
+  min-inline-size: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cms-block-toolbar__actions {
@@ -1102,9 +1149,25 @@
   display: none;
 }
 
-[data-enhanced="true"] .cms-block.is-editing .cms-block-edit {
+/* The enhanced edit form is an anchored layer: it overlays the blocks below
+   instead of lengthening the row, so opening a block never reflows the
+   document. Logical insets mirror it for right-to-left; the no-JavaScript
+   form stays in flow because every rule is scoped to data-enhanced. */
+[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  z-index: 4;
   display: grid;
   gap: var(--space-2);
+  max-block-size: min(60vh, 32rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  border: var(--border-width) solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
 /* Inline prose is edited on the rendered view itself; the textarea stays in

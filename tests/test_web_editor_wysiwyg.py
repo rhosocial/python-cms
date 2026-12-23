@@ -334,3 +334,58 @@ class TestLanguages:
         assert "إجراءات الكتلة" in html
         assert "إعدادات الكتلة" in html
         assert "تحرير الكتلة" in html
+
+
+class TestFloatingEditor:
+    """The enhanced edit form overlays the canvas instead of reflowing it."""
+
+    async def test_each_row_edit_region_has_its_own_id(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = Samples.texts("A", "B")
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                _, _, html = await Pages.editor(shell, client, blocks)
+
+        canvas = Canvas.blocks(html)
+        ids = re.findall(r'<div class="cms-block-edit[^"]*" id="(block-edit-[^"]+)"', canvas)
+        assert len(ids) == 2
+        assert len(set(ids)) == 2
+
+    def test_the_edit_layer_is_anchored_capped_and_logical(self) -> None:
+        css = (SCRIPT.parent / "cms.css").read_text(encoding="utf-8")
+        rule = css[
+            css.index('[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {') :
+        ]
+        rule = rule[: rule.index("}")]
+
+        assert "position: absolute" in rule
+        assert "inset-block-start: 100%" in rule
+        assert "inset-inline: 0" in rule
+        assert "z-index: 4" in rule
+        assert "max-block-size" in rule
+        assert "overflow: auto" in rule
+        for physical in ("top:", "left:", "right:", "bottom:"):
+            assert physical not in rule, physical
+
+    def test_the_no_script_form_is_never_taken_out_of_flow(self) -> None:
+        css = (SCRIPT.parent / "cms.css").read_text(encoding="utf-8")
+        for rule in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            selector, body = rule
+            if ".cms-block-edit" not in selector or "position: absolute" not in body:
+                continue
+            assert '[data-enhanced="true"]' in selector, selector
+
+    def test_clicking_outside_finishes_the_block_without_trapping_focus(self) -> None:
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert '"pointerdown"' in script
+        assert "dismissOutside(event.target)" in script
+        dismissal = script[script.index("dismissOutside(target) {") :]
+        dismissal = dismissal[: dismissal.index("\n    }")]
+        assert "row.contains(target)" in dismissal
+        assert "this.finish(row)" in dismissal
+        # The keyboard path stays: Escape closes and returns focus to the view.
+        assert 'event.key === "Escape"' in script
+        assert "view.focus()" in script
+        assert "setAttribute(\"inert\"" not in dismissal
