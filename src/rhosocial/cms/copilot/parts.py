@@ -159,7 +159,14 @@ class CopilotUIParts:
     #: Codes a retry cannot fix: the request itself, the deployment or the
     #: scope is the problem, not a transient failure.
     NOT_RETRYABLE: ClassVar[frozenset[str]] = frozenset(
-        {"unknown_reference", "copilot_unavailable", "refused"}
+        {
+            "unknown_reference",
+            "copilot_unavailable",
+            "refused",
+            "copilot_unauthorized",
+            "copilot_forbidden",
+            "copilot_rejected",
+        }
     )
 
     catalog: UICatalog = CATALOG
