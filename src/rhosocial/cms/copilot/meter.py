@@ -49,6 +49,7 @@ class ContextSource(StrEnum):
     """
 
     SYSTEM = "system"
+    DOCUMENT = "document"
     TOOL_CATALOGUE = "tool_catalogue"
     SUMMARY = "summary"
     RECENT_TURNS = "recent_turns"
@@ -69,6 +70,7 @@ class ContextSource(StrEnum):
         """The assist-context tone of this source (a small semantic set)."""
         return {
             ContextSource.SYSTEM: "muted",
+            ContextSource.DOCUMENT: "text",
             ContextSource.TOOL_CATALOGUE: "text",
             ContextSource.SUMMARY: "ok",
             ContextSource.RECENT_TURNS: "accent",

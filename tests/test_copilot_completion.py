@@ -24,6 +24,7 @@ from rhosocial.cms.adapters.llm.completion import (
     LlmCenterCompletionSettings,
 )
 from rhosocial.cms.container import Container
+from rhosocial.cms.copilot import CopilotContext, CopilotPrompt
 from rhosocial.cms.errors import CompletionFailure, CopilotCompletionError
 from rhosocial.cms.settings import ConfigurationError, Settings
 
@@ -482,8 +483,12 @@ class TestOneTurn:
         )
         assert container.copilot is not None
 
-        answer = await container.copilot.answer("What does the cache do?")
+        answer = await container.copilot.answer(CopilotPrompt(question="What does the cache do?"))
 
         assert answer.answer == "Use the cache."
         assert answer.usage == UsageReport(input_tokens=11, output_tokens=7, cached_tokens=0)
         assert "What does the cache do?" in prompts[0]
+        # The caller supplied no document: the prompt says so instead of
+        # pretending the turn is grounded on one.
+        assert "Document: (none was provided)" in prompts[0]
+        assert answer.context == CopilotContext()

@@ -2432,6 +2432,18 @@ msgstr "Conteúdo referenciado"
 msgid "web.context.source.current_message"
 msgstr "Mensagem atual"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "Documento"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "Corpo: %(chars)s de %(limit)s caracteres"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "Truncado: o copiloto vê apenas os primeiros %(chars)s caracteres do corpo."
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "Estável"

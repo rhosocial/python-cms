@@ -515,6 +515,7 @@
       {% endif %}
       {%- set context_source_labels = {
         'system': gettext("web.context.source.system"),
+        'document': gettext("web.context.source.document"),
         'tool_catalogue': gettext("web.context.source.tool_catalogue"),
         'summary': gettext("web.context.source.summary"),
         'recent_turns': gettext("web.context.source.recent_turns"),
@@ -528,6 +529,19 @@
           <span class="assist-context__total numeric">{{ format_number(assist.meter.used_tokens) }} / {{ format_number(assist.meter.budget) }}</span>
           {% endif %}
         </summary>
+        {% if copilot_context %}
+        <section class="assist-context__document" data-copilot-document aria-labelledby="context-document-title">
+          <h4 class="assist-context__title" id="context-document-title">{{ gettext("web.context.source.document") }}: <span data-copilot-document-title>{{ copilot_context.title }}</span></h4>
+          <p class="small muted">
+            <span class="mono" data-copilot-document-locale>{{ copilot_context.locale }}</span>
+            {% if copilot_context.tags %} · <span data-copilot-document-tags>{{ copilot_context.tags | join(", ") }}</span>{% endif %}
+          </p>
+          <p class="small muted">{{ gettext("web.context.document_body") % {"chars": format_number(copilot_context.body_chars), "limit": format_number(copilot_context.body_limit)} }}</p>
+          {% if copilot_context.truncated %}
+          <p class="small" data-copilot-document-truncated>{{ gettext("web.context.document_truncated") % {"chars": format_number(copilot_context.body_limit)} }}</p>
+          {% endif %}
+        </section>
+        {% endif %}
         {% if assist and assist.meter %}
         {% set meter = assist.meter %}
         <section class="assist-context__body" aria-labelledby="context-meter-title">

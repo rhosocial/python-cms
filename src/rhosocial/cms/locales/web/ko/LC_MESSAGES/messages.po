@@ -2410,6 +2410,18 @@ msgstr "참조된 콘텐츠"
 msgid "web.context.source.current_message"
 msgstr "현재 메시지"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "문서"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "본문: %(chars)s / %(limit)s자"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "잘림: 코파일럿은 본문의 처음 %(chars)s자만 봅니다."
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "안정"
