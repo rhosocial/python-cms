@@ -294,7 +294,7 @@ class LexicalSearchQuery:
     CJK_PRIMARIES = ("zh", "ja", "ko")
 
     @classmethod
-    def compile(
+    def to_sql(
         cls,
         request: SearchRequest,
         viewer: Viewer,
@@ -459,7 +459,14 @@ class LexicalSearchQuery:
             select=[
                 CastExpression(
                     dialect,
-                    unnest(dialect, Parameter(dialect, list(languages))),
+                    unnest(
+                        dialect,
+                        CastExpression(
+                            dialect,
+                            Parameter(dialect, list(languages)),
+                            ArrayType(dialect, element_type=TextType(dialect)),
+                        ),
+                    ),
                     PostgresRegconfigType(dialect),
                 ).as_("lang")
             ],
@@ -849,7 +856,7 @@ class ProjectionQuery:
     )
 
     @classmethod
-    def compile(
+    def to_sql(
         cls,
         document: Document,
         version: DocumentVersion,
@@ -941,7 +948,7 @@ class SuggestionQuery:
     FUZZY_TAG_THRESHOLD = 0.3
 
     @classmethod
-    def compile(
+    def to_sql(
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
@@ -1232,7 +1239,9 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
-            statement = LexicalSearchQuery.compile(request, viewer, backend.dialect)
+            statement = LexicalSearchQuery.to_sql(
+                request, viewer, backend.dialect, backend.get_default_schema()
+            )
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         page = rows[: request.limit]
@@ -1248,8 +1257,12 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.compile(
-                request, viewer, backend.dialect, trigram=available
+            statement = SuggestionQuery.to_sql(
+                request,
+                viewer,
+                backend.dialect,
+                trigram=available,
+                schema=backend.get_default_schema(),
             )
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
@@ -1257,7 +1270,7 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery.compile(
+            statement = ProjectionQuery.to_sql(
                 document,
                 version,
                 extractor_version=1,
