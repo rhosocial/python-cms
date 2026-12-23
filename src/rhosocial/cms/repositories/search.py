@@ -284,7 +284,7 @@ class LexicalSearchQuery:
     CJK_PRIMARIES = ("zh", "ja", "ko")
 
     @classmethod
-    def of(
+    def build(
         cls,
         request: SearchRequest,
         viewer: Viewer,
@@ -834,7 +834,7 @@ class ProjectionQuery:
     )
 
     @classmethod
-    def of(
+    def build(
         cls,
         document: Document,
         version: DocumentVersion,
@@ -924,7 +924,7 @@ class SuggestionQuery:
     FUZZY_TAG_THRESHOLD = 0.3
 
     @classmethod
-    def of(
+    def build(
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
@@ -1213,7 +1213,7 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
-            statement = LexicalSearchQuery.of(
+            statement = LexicalSearchQuery.build(
                 request, viewer, backend.dialect, backend.get_default_schema()
             )
             sql, params = statement.to_sql()
@@ -1232,7 +1232,7 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.of(
+            statement = SuggestionQuery.build(
                 request,
                 viewer,
                 backend.dialect,
@@ -1246,7 +1246,7 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery.of(
+            statement = ProjectionQuery.build(
                 document,
                 version,
                 extractor_version=1,
