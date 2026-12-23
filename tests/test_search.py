@@ -77,8 +77,8 @@ from rhosocial.cms.tables import DROP_ORDER
 
 VIEWER = Viewer(subject="bob")
 DIALECT = PostgresDialect((17, 0, 0))
-_lexical = partial(LexicalSearchQuery.compile, dialect=DIALECT)
-_suggest = partial(SuggestionQuery.compile, dialect=DIALECT)
+_lexical = partial(LexicalSearchQuery.to_sql, dialect=DIALECT)
+_suggest = partial(SuggestionQuery.to_sql, dialect=DIALECT)
 OWNER = Viewer(subject="author")
 
 
