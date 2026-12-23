@@ -10,7 +10,7 @@ it never parses a JWT itself.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal, Protocol
+from typing import Any, Protocol
 
 from ...settings import OAuthSettings
 from .base import Credentials, Principal
@@ -21,18 +21,15 @@ __all__ = ["AgentplaneIdentityResolver", "TokenVerifier", "VerifiedToken"]
 class VerifiedToken(Protocol):
     """The half of agentplane's ``Principal`` this adapter reads.
 
-    ``kind`` and ``effective_subject`` are part of the framework's principal
-    since service credentials were distinguished from users; an older verifier
-    may lack them, so the projection reads them defensively.
+    ``Principal`` is a frozen dataclass: every field below is always present,
+    so the projection reads them directly. ``claims`` is the token's own open
+    mapping -- a claim such as ``groups`` or ``name`` is optional by nature,
+    which is the one place a lookup is the honest operation.
     """
 
     subject: str
     scopes: frozenset[str]
-    client_id: str
-    kind: str
-
-    @property
-    def effective_subject(self) -> str: ...
+    claims: Mapping[str, Any]
 
 
 class TokenVerifier(Protocol):
@@ -96,35 +93,17 @@ class AgentplaneIdentityResolver:
             return None
         if verified is None:
             return None
-        # A service credential is keyed by the client that acts, not by the
-        # service-account user its ``sub`` names. ``effective_subject`` is the
-        # framework's projection; the client id is the fallback for an older
-        # principal shape. A user credential keeps ``subject`` unchanged.
-        raw_kind = getattr(verified, "kind", "user")
-        kind: Literal["user", "service"] = "service" if raw_kind == "service" else "user"
-        subject = str(verified.subject)
-        if kind == "service":
-            subject = str(
-                getattr(verified, "effective_subject", None)
-                or getattr(verified, "client_id", None)
-                or subject
-            )
-        claims = dict(getattr(verified, "claims", {}) or {})
+        claims = verified.claims
         raw_groups = claims.get("groups", ())
         if isinstance(raw_groups, str):
             raw_groups = (raw_groups,)
         # The token's own name claims, in decreasing specificity; the subject
         # (an opaque UUID) is never a display name.
-        raw_name = (
-            claims.get("name")
-            or claims.get("preferred_username")
-            or claims.get("email")
-        )
+        raw_name = claims.get("name") or claims.get("preferred_username") or claims.get("email")
         return Principal(
-            subject=subject,
+            subject=str(verified.subject),
             scopes=frozenset(verified.scopes),
             display_name=str(raw_name) if raw_name else None,
-            kind=kind,
             groups=frozenset(str(group) for group in raw_groups),
         )
 

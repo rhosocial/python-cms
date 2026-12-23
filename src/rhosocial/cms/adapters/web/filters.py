@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import html
 import re
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from markupsafe import Markup
 
+from ...domain.blocks import BaseBlock
 from ...domain.inline_diff import InlineDiff
 
 __all__ = ["HeadlineMarkup", "InlineDiffFilter"]
@@ -29,7 +30,7 @@ class InlineDiffFilter:
 
     __slots__ = ()
 
-    def __call__(self, before: Any, after: Any) -> Markup:
+    def __call__(self, before: BaseBlock | None, after: BaseBlock | None) -> Markup:
         """The merged diff of two blocks' plain text, or nothing when it does not apply.
 
         Only text-bearing blocks have a ``plain_text`` projection. A table,
@@ -39,7 +40,7 @@ class InlineDiffFilter:
         """
         if before is None or after is None:
             return Markup("")
-        if not hasattr(before, "plain_text") or not hasattr(after, "plain_text"):
+        if before.plain_text is None or after.plain_text is None:
             return Markup("")
         return Markup(
             InlineDiff.between(

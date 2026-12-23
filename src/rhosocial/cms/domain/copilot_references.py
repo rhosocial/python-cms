@@ -72,8 +72,8 @@ class BlockProjection:
             return cls.lines(block.alt, block.caption)
         if isinstance(block, EmbedBlock):
             return block.title or str(block.url)
-        plain = getattr(block, "plain_text", None)
-        return plain if isinstance(plain, str) else ""
+        plain = block.plain_text
+        return plain if plain is not None else ""
 
     @classmethod
     def table_text(cls, block: TableBlock) -> str:
