@@ -15,6 +15,7 @@ from .contracts import (
     ScheduleSummary,
 )
 from .meter import ContextBudgetSource, ContextMeter, ContextRow, ContextSource
+from .parts import CopilotUILabels, CopilotUIParts, ToolTablePayload
 from .service import (
     AsyncCompletionClient,
     AsyncCopilotService,
@@ -57,12 +58,15 @@ __all__ = [
     "CopilotTurnHub",
     "CopilotTurnRunner",
     "CopilotTurnService",
+    "CopilotUILabels",
+    "CopilotUIParts",
     "ScheduleSummary",
     "ToolArguments",
     "ToolAuthorizationError",
     "ToolCaller",
     "ToolError",
     "ToolResult",
+    "ToolTablePayload",
     "ToolUnavailableError",
     "TurnFeed",
     "TurnFeedItem",

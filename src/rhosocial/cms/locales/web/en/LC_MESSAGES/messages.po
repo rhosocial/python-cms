@@ -2474,3 +2474,15 @@ msgstr "Connection lost; reconnecting…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "The copilot is answering…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "Step %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "Review this suggestion."
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "Tool result"

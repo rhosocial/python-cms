@@ -2484,3 +2484,15 @@ msgstr "Connexion perdue ; reconnexion…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "Le copilote répond…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "Étape %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "Vérifiez cette suggestion."
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "Résultat de l'outil"
