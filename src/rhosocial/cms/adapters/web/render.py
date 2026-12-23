@@ -2333,7 +2333,7 @@ class BlockRenderer:
         It is ordinary prose in the document flow, not a tooltip and not a
         ``longdesc`` URL: one authored, versioned field, always reachable.
         """
-        description = getattr(block, "description", None)
+        description = block.readable_description
         if not description:
             return ""
         return (
@@ -2349,7 +2349,7 @@ class BlockRenderer:
         resolve degrades to a marked span, exactly like an unresolved
         reference; a dangling link would be worse than no link.
         """
-        target = getattr(block, "alternative_id", None)
+        target = block.alternative_block_id
         if target is None:
             return ""
         entry = self._entries.get(target)
@@ -2372,7 +2372,7 @@ class BlockRenderer:
         reaches the table, so the table points at it with ``aria-describedby``
         and the text stays out of the visual layout.
         """
-        speech = getattr(block, "speech", None)
+        speech = block.spoken_summary
         if not speech:
             return ""
         return (
