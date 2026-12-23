@@ -6,6 +6,21 @@ constructed async client, so llm-center (or any OpenAI-compatible endpoint)
 is one injected dependency rather than a hard one.
 """
 
+from .completion import (
+    ChatAssistantMessage,
+    ChatErrorBody,
+    ChatErrorEnvelope,
+    ChatTextPart,
+    ChatTurnRequest,
+    ChatTurnResponse,
+    ChatUsage,
+    ChatUserMessage,
+    CompletionHttpClient,
+    CompletionHttpResponse,
+    LlmCenterCompletion,
+    LlmCenterCompletionSettings,
+    ServiceAccountToken,
+)
 from .embeddings import AsyncHttpClient, HttpEmbeddingProvider, HttpEmbeddingSettings
 from .search_answer import (
     AnswerExcerpt,
@@ -23,8 +38,20 @@ __all__ = [
     "AnswerReply",
     "AnswerReplyDefect",
     "AsyncHttpClient",
+    "ChatAssistantMessage",
+    "ChatErrorBody",
+    "ChatErrorEnvelope",
+    "ChatTextPart",
+    "ChatTurnRequest",
+    "ChatTurnResponse",
+    "ChatUsage",
+    "ChatUserMessage",
+    "CompletionHttpClient",
+    "CompletionHttpResponse",
     "HttpEmbeddingProvider",
     "HttpEmbeddingSettings",
+    "LlmCenterCompletion",
+    "LlmCenterCompletionSettings",
     "LlmSearchAnswerer",
     "LlmSearchIntentPlanner",
     "SearchAnswerError",
@@ -32,4 +59,5 @@ __all__ = [
     "SearchAnswerPrompt",
     "SearchIntentPrompt",
     "SearchIntentReply",
+    "ServiceAccountToken",
 ]

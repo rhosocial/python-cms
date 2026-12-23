@@ -31,6 +31,7 @@ from .adapters.identity.access import BearerAccessResolver, LocalCredentialSourc
 from .adapters.identity.agentplane import AgentplaneIdentityResolver
 from .adapters.identity.base import IdentityResolver
 from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver
+from .adapters.llm.completion import LlmCenterCompletion, LlmCenterCompletionSettings
 from .adapters.llm.search_answer import LlmSearchAnswerer
 from .adapters.llm.search_intent import LlmSearchIntentPlanner
 from .adapters.web.base import BrowserAuthenticator
@@ -258,7 +259,10 @@ class Container:
             projection=ActiveRecordSearchRepository(resolved_storage),
         )
         resolved_clock = clock if clock is not None else Clock()
-        resolved_copilot = cls.copilot_from(completion)
+        resolved_completion = (
+            completion if completion is not None else cls.completion_from(settings)
+        )
+        resolved_copilot = cls.copilot_from(resolved_completion)
 
         return cls(
             settings=settings,
@@ -278,8 +282,8 @@ class Container:
                     if embedding_provider is not None
                     else cls.embedding_provider_from(settings)
                 ),
-                planner=cls.search_planner_from(completion, resolved_repositories),
-                answerer=cls.search_answerer_from(completion),
+                planner=cls.search_planner_from(resolved_completion, resolved_repositories),
+                answerer=cls.search_answerer_from(resolved_completion),
             ),
             manages_identity_backend=(
                 identity is None and settings.identity.system is IdentitySystem.LOCAL
@@ -378,14 +382,55 @@ class Container:
         return LlmSearchAnswerer(completion)
 
     @classmethod
+    def completion_from(
+        cls,
+        settings: Settings,
+        client: Any = None,
+    ) -> AsyncCompletionClient | None:
+        """The llm-center completion client, or ``None`` when none is configured.
+
+        One client serves the copilot and the completion-backed search: there
+        is one chat endpoint and one service account, so a second client would
+        mean a second credential for the same conversation. The coordinates are
+        deployment settings; the HTTP client is injected because the CMS
+        declares no HTTP dependency of its own. When none is given, ``httpx``
+        is imported lazily and the process entry point owns closing the client
+        it gets.
+        """
+        configured = settings.copilot
+        if not configured.enabled:
+            return None
+        if client is None:
+            try:
+                import httpx
+            except ImportError as exc:  # pragma: no cover - deployment choice
+                raise ConfigurationError(
+                    "CMS_COPILOT_BASE_URL needs an HTTP client: install httpx or inject one"
+                ) from exc
+            client = httpx.AsyncClient(timeout=configured.timeout)
+        return LlmCenterCompletion(
+            LlmCenterCompletionSettings(
+                chat_url=configured.chat_url,
+                token_url=configured.token_url,
+                client_id=configured.client_id,
+                client_secret=configured.client_secret or "",
+                model=configured.model,
+                timeout=configured.timeout,
+                max_output_tokens=configured.max_output_tokens,
+            ),
+            client,
+        )
+
+    @classmethod
     def copilot_from(
         cls,
         completion: AsyncCompletionClient | None,
     ) -> AsyncCopilotService | None:
         """The copilot service, or ``None`` when no completion client is wired.
 
-        The llm-center client belongs to a deployment adapter; without one the
-        editor answers with an explicit capability message instead of failing.
+        The completion client is :meth:`completion_from` over the deployment's
+        copilot settings, or one a host / test injects. Without one the editor
+        answers with an explicit capability message instead of failing.
         """
         if completion is None:
             return None
