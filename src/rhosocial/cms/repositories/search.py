@@ -39,12 +39,14 @@ from rhosocial.activerecord.backend.expression import (
     GroupByHavingClause,
     IsNullPredicate,
     JoinClause,
+    LateralExpression,
     LimitOffsetClause,
     LogicalPredicate,
     NamedRelationRef,
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
+    SetOperation,
     Subquery,
     TableFunctionExpression,
     WithStatement,
@@ -58,6 +60,8 @@ from rhosocial.activerecord.backend.expression.objects.relation import Table
 from rhosocial.activerecord.backend.expression.types import UUIDType
 from rhosocial.activerecord.backend.expression.types.array import ArrayType
 from rhosocial.activerecord.backend.expression.types.datetime_ import TimestampTzType
+from rhosocial.activerecord.backend.expression.types.integer import IntegerType
+from rhosocial.activerecord.backend.expression.types.numeric import RealType
 from rhosocial.activerecord.backend.expression.types.string import TextType
 from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
 from rhosocial.activerecord.backend.impl.postgres.expression.types import (
@@ -70,6 +74,7 @@ from rhosocial.activerecord.backend.impl.postgres.functions.json import (
     jsonb_get_text,
     jsonb_path_exists,
 )
+from rhosocial.activerecord.backend.impl.postgres.functions.pg_trgm import word_similarity
 from rhosocial.activerecord.backend.impl.postgres.functions.text_search import (
     ts_headline,
     ts_matches,
@@ -870,7 +875,7 @@ class ProjectionQuery:
 
 
 class SuggestionQuery:
-    """Compiles title/tag completion into parameterised SQL.
+    """Builds title/tag completion as an expression tree.
 
     The prefix branches use the btree range (``lower(x) >= q AND lower(x) <
     q || U+10FFFF``); the fuzzy branches are only emitted when the operator
@@ -889,51 +894,130 @@ class SuggestionQuery:
         dialect: Any,
         *,
         trigram: bool,
+        schema: str | None = None,
     ) -> SearchStatement:
-        """Compile one completion request for one caller."""
-        parameters = BindParameters()
-        branches: list[str] = []
+        """Render one completion request for one caller."""
+        branches: list[Any] = []
         if request.wants(SearchSuggestionKind.TITLE):
-            branches.append(cls.title_prefix(request, viewer, parameters, dialect))
+            branches.append(cls.title_prefix(request, viewer, dialect, schema))
             if trigram:
-                branches.append(cls.title_fuzzy(request, viewer, parameters, dialect))
+                branches.append(cls.title_fuzzy(request, viewer, dialect, schema))
         if request.wants(SearchSuggestionKind.TAG):
-            branches.append(cls.tag_prefix(request, parameters))
+            branches.append(cls.tag_prefix(request, dialect, schema))
             if trigram:
-                branches.append(cls.tag_fuzzy(request, parameters))
-        limit = parameters.add(request.limit)
-        sql = (
-            'SELECT "id", "label", "kind", "score" FROM (\n'
-            + "\nUNION ALL\n".join(f"    {branch}" for branch in branches)
-            + "\n) AS suggestions\n"
-            ' ORDER BY "bucket", "score" DESC, "label"\n'
-            f" LIMIT {limit}"
+                branches.append(cls.tag_fuzzy(request, dialect, schema))
+        statement = cls.outer(request, dialect, cls.union(dialect, branches))
+        sql, params = statement.to_sql()
+        return SearchStatement(sql=sql, params=tuple(params))
+
+    @classmethod
+    def union(cls, dialect: Any, branches: list[Any]) -> Any:
+        """The branches as one ``UNION ALL`` chain."""
+        combined = branches[0]
+        for branch in branches[1:]:
+            combined = SetOperation(dialect, left=combined, right=branch, op="union_all")
+        return combined
+
+    @classmethod
+    def outer(cls, request: SearchSuggestRequest, dialect: Any, inner: Any) -> Any:
+        """The stable order and the page limit around the union."""
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "id"),
+                Column(dialect, "label"),
+                Column(dialect, "kind"),
+                Column(dialect, "score"),
+            ],
+            from_=Subquery(dialect, inner, alias="suggestions"),
+            order_by=OrderByClause(
+                dialect,
+                expressions=[
+                    (Column(dialect, "bucket"), "ASC"),
+                    (Column(dialect, "score"), "DESC"),
+                    (Column(dialect, "label"), "ASC"),
+                ],
+            ),
+            limit_offset=LimitOffsetClause(
+                dialect, limit=Parameter(dialect, request.limit)
+            ),
         )
-        return SearchStatement(sql=sql, params=parameters.values)
+
+    @classmethod
+    def source(
+        cls,
+        dialect: Any,
+        name: str,
+        schema: str | None,
+        alias: str,
+    ) -> Any:
+        """One table as a FROM source, schema-qualified when given."""
+        return NamedRelationRef(dialect, Table(dialect, name, schema_name=schema), alias=alias)
+
+    @classmethod
+    def branch(
+        cls,
+        dialect: Any,
+        *,
+        source: Any,
+        label: Any,
+        kind: str,
+        score: Any,
+        bucket: int,
+        where: Any,
+        order: Any,
+        limit: Any,
+    ) -> Any:
+        """One completion branch with the shared projection."""
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "id").as_("id"),
+                label.as_("label"),
+                CastExpression(dialect, Parameter(dialect, kind), TextType(dialect)).as_("kind"),
+                score.as_("score"),
+                CastExpression(dialect, Parameter(dialect, bucket), IntegerType(dialect)).as_("bucket"),
+            ],
+            from_=source,
+            where=where,
+            order_by=OrderByClause(dialect, expressions=[(order, "ASC")]),
+            limit_offset=LimitOffsetClause(dialect, limit=limit),
+        )
 
     @classmethod
     def title_prefix(
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        parameters: BindParameters,
         dialect: Any,
-    ) -> str:
+        schema: str | None,
+    ) -> Any:
         """The btree range over ``lower(title)``, visibility included."""
-        lower = parameters.add(request.prefix.casefold())
-        upper = parameters.add(request.prefix.casefold() + chr(0x10FFFF))
-        visibility = VisibilityPredicate.predicate(dialect, "d", viewer, parameters)
-        limit = parameters.add(request.limit)
-        return (
-            'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
-            '           1.0::real AS "score", 0 AS "bucket"\n'
-            '      FROM "documents" d\n'
-            '     WHERE d."deleted_at" IS NULL\n'
-            f'       AND lower(d."title") >= {lower}\n'
-            f'       AND lower(d."title") < {upper}\n'
-            f"       AND {visibility}\n"
-            '     ORDER BY lower(d."title")\n'
-            f"     LIMIT {limit}"
+        prefix = FunctionCall(dialect, "lower", Column(dialect, "title", "d"))
+        return cls.branch(
+            dialect,
+            source=cls.source(dialect, "documents", schema, "d"),
+            label=Column(dialect, "title", "d"),
+            kind="title",
+            score=CastExpression(dialect, Parameter(dialect, 1.0), RealType(dialect)),
+            bucket=0,
+            where=LogicalPredicate(
+                dialect,
+                "AND",
+                IsNullPredicate(dialect, Column(dialect, "deleted_at", "d")),
+                ComparisonPredicate(
+                    dialect, ">=", prefix, Parameter(dialect, request.prefix.casefold())
+                ),
+                ComparisonPredicate(
+                    dialect,
+                    "<",
+                    prefix,
+                    Parameter(dialect, request.prefix.casefold() + chr(0x10FFFF)),
+                ),
+                VisibilityPredicate.of(dialect, "d", viewer),
+            ),
+            order=prefix,
+            limit=Parameter(dialect, request.limit),
         )
 
     @classmethod
@@ -941,60 +1025,121 @@ class SuggestionQuery:
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        parameters: BindParameters,
         dialect: Any,
-    ) -> str:
+        schema: str | None,
+    ) -> Any:
         """Trigram word similarity over ``lower(title)``, capped."""
-        needle = parameters.add(request.prefix.casefold())
-        visibility = VisibilityPredicate.predicate(dialect, "d", viewer, parameters)
-        limit = parameters.add(request.limit)
-        return (
-            'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
-            '           w."similarity" AS "score", 1 AS "bucket"\n'
-            '      FROM "documents" d\n'
-            "      CROSS JOIN LATERAL (\n"
-            f'          SELECT word_similarity({needle}, lower(d."title")) AS "similarity"\n'
-            "      ) w\n"
-            '     WHERE d."deleted_at" IS NULL\n'
-            f'       AND w."similarity" >= {cls.FUZZY_TITLE_THRESHOLD}\n'
-            f"       AND {visibility}\n"
-            '     ORDER BY w."similarity" DESC\n'
-            f"     LIMIT {limit}"
+        similarity = cls.lateral(
+            dialect,
+            word_similarity(
+                dialect,
+                Parameter(dialect, request.prefix.casefold()),
+                FunctionCall(dialect, "lower", Column(dialect, "title", "d")),
+            ),
+            "w",
+        )
+        return cls.branch(
+            dialect,
+            source=[cls.source(dialect, "documents", schema, "d"), similarity],
+            label=Column(dialect, "title", "d"),
+            kind="title",
+            score=Column(dialect, "similarity", "w"),
+            bucket=1,
+            where=LogicalPredicate(
+                dialect,
+                "AND",
+                IsNullPredicate(dialect, Column(dialect, "deleted_at", "d")),
+                ComparisonPredicate(
+                    dialect,
+                    ">=",
+                    Column(dialect, "similarity", "w"),
+                    Parameter(dialect, cls.FUZZY_TITLE_THRESHOLD),
+                ),
+                VisibilityPredicate.of(dialect, "d", viewer),
+            ),
+            order=Column(dialect, "similarity", "w"),
+            limit=Parameter(dialect, request.limit),
         )
 
     @classmethod
-    def tag_prefix(cls, request: SearchSuggestRequest, parameters: BindParameters) -> str:
+    def tag_prefix(
+        cls, request: SearchSuggestRequest, dialect: Any, schema: str | None
+    ) -> Any:
         """The btree range over ``lower(tags.name)``."""
-        lower = parameters.add(request.prefix.casefold())
-        upper = parameters.add(request.prefix.casefold() + chr(0x10FFFF))
-        limit = parameters.add(20)
-        return (
-            'SELECT t."id" AS "id", t."name" AS "label", \'tag\' AS "kind",\n'
-            '           1.0::real AS "score", 2 AS "bucket"\n'
-            '      FROM "tags" t\n'
-            f'     WHERE lower(t."name") >= {lower}\n'
-            f'       AND lower(t."name") < {upper}\n'
-            '     ORDER BY lower(t."name")\n'
-            f"     LIMIT least({limit}, 20)"
+        prefix = FunctionCall(dialect, "lower", Column(dialect, "name", "t"))
+        return cls.branch(
+            dialect,
+            source=cls.source(dialect, "tags", schema, "t"),
+            label=Column(dialect, "name", "t"),
+            kind="tag",
+            score=CastExpression(dialect, Parameter(dialect, 1.0), RealType(dialect)),
+            bucket=2,
+            where=LogicalPredicate(
+                dialect,
+                "AND",
+                ComparisonPredicate(
+                    dialect, ">=", prefix, Parameter(dialect, request.prefix.casefold())
+                ),
+                ComparisonPredicate(
+                    dialect,
+                    "<",
+                    prefix,
+                    Parameter(dialect, request.prefix.casefold() + chr(0x10FFFF)),
+                ),
+            ),
+            order=prefix,
+            limit=cls.capped_limit(dialect, 20),
         )
 
     @classmethod
-    def tag_fuzzy(cls, request: SearchSuggestRequest, parameters: BindParameters) -> str:
+    def tag_fuzzy(
+        cls, request: SearchSuggestRequest, dialect: Any, schema: str | None
+    ) -> Any:
         """Trigram similarity over ``lower(tags.name)``, capped at 20."""
-        needle = parameters.add(request.prefix.casefold())
-        limit = parameters.add(20)
-        return (
-            'SELECT t."id" AS "id", t."name" AS "label", \'tag\' AS "kind",\n'
-            '           w."similarity" AS "score", 3 AS "bucket"\n'
-            '      FROM "tags" t\n'
-            "      CROSS JOIN LATERAL (\n"
-            f'          SELECT word_similarity({needle}, lower(t."name")) AS "similarity"\n'
-            "      ) w\n"
-            f'     WHERE w."similarity" >= {cls.FUZZY_TAG_THRESHOLD}\n'
-            '     ORDER BY w."similarity" DESC\n'
-            f"     LIMIT least({limit}, 20)"
+        similarity = cls.lateral(
+            dialect,
+            word_similarity(
+                dialect,
+                Parameter(dialect, request.prefix.casefold()),
+                FunctionCall(dialect, "lower", Column(dialect, "name", "t")),
+            ),
+            "w",
+        )
+        return cls.branch(
+            dialect,
+            source=[cls.source(dialect, "tags", schema, "t"), similarity],
+            label=Column(dialect, "name", "t"),
+            kind="tag",
+            score=Column(dialect, "similarity", "w"),
+            bucket=3,
+            where=ComparisonPredicate(
+                dialect,
+                ">=",
+                Column(dialect, "similarity", "w"),
+                Parameter(dialect, cls.FUZZY_TAG_THRESHOLD),
+            ),
+            order=Column(dialect, "similarity", "w"),
+            limit=cls.capped_limit(dialect, 20),
         )
 
+    @classmethod
+    def lateral(cls, dialect: Any, value: Any, alias: str) -> Any:
+        """One scalar expression as a lateral sub-select ``w``."""
+        return LateralExpression(
+            dialect,
+            Subquery(
+                dialect,
+                QueryStatement(dialect, select=[value.as_("similarity")]),
+            ),
+            alias=alias,
+        )
+
+    @classmethod
+    def capped_limit(cls, dialect: Any, cap: int) -> Any:
+        """``LEAST(%s, cap)``: the caller's limit never exceeds the cap."""
+        return FunctionCall(
+            dialect, "LEAST", Parameter(dialect, cap), Parameter(dialect, cap)
+        )
 
 class SearchRepository(ABC):
     """Persistence port of the lexical index and the completion vocabulary."""
