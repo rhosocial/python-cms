@@ -595,14 +595,14 @@
         {% if assist and assist.meter %}<input type="hidden" name="previous_total" value="{{ assist.meter.used_tokens }}">{% endif %}
         <div class="composer-references" data-reference-list hidden></div>
         <label class="sr-only" for="composer-input">{{ gettext("web.composer.label") }}</label>
-        <textarea class="composer__input" id="composer-input" name="message" rows="3" maxlength="4000" required placeholder="{{ gettext("web.composer.placeholder") }}" data-composer-input></textarea>
+        <textarea class="composer__input" id="composer-input" name="message" rows="3" maxlength="4000" required placeholder="{{ gettext("web.composer.placeholder") }}" aria-describedby="composer-hint" data-composer-input></textarea>
         <div class="composer__bar">
-          <div class="composer__group">
-            <span class="chip">{{ gettext("web.chat.model") }}</span>
-            <span class="small muted"><kbd class="kbd">{{ gettext("web.composer.shortcut") }}</kbd> {{ gettext("web.composer.selection_hint") }}</span>
+          <span class="chip composer__model">{{ gettext("web.chat.model") }}</span>
+          <div class="composer__actions">
+            <button class="icon-button" type="button" data-assist-stop hidden aria-label="{{ gettext("web.assist.stop") }}" title="{{ gettext("web.assist.stop") }}">■</button>
+            <button class="icon-button icon-button--primary" type="submit" aria-label="{{ gettext("web.composer.send") }}" title="{{ gettext("web.composer.send") }}">↑</button>
           </div>
-          <button class="icon-button" type="button" data-assist-stop hidden aria-label="{{ gettext("web.assist.stop") }}" title="{{ gettext("web.assist.stop") }}">■</button>
-          <button class="icon-button icon-button--primary" type="submit" aria-label="{{ gettext("web.composer.send") }}" title="{{ gettext("web.composer.send") }}">↑</button>
+          <p class="composer__hint small muted" id="composer-hint"><kbd class="kbd">{{ gettext("web.composer.shortcut") }}</kbd> {{ gettext("web.composer.selection_hint") }}</p>
         </div>
       </form>
       <p class="sr-only" data-assist-status role="status" aria-live="polite"></p>

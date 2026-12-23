@@ -578,3 +578,69 @@ class TestRightToLeft:
 
         sheet = Stylesheet(source)
         assert "margin-inline-start" in sheet.declarations(".cms-block-toolbar__actions")
+
+
+class TestComposerLayout:
+    """The copilot composer keeps one structure in every interface language.
+
+    The bar is a two-row grid: the model chip and the actions share the first
+    row, the hint owns the second. Only the hint may wrap, so a longer
+    translation never moves the send button to another line or another side.
+    """
+
+    async def test_every_language_renders_the_same_composer_structure(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = Samples.texts("A")
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, blocks)
+                document_id = str(created["document"]["id"])
+                for language in LANGUAGES:
+                    cookies = {**shell.cookies(), "RHOSOCIAL_LOCALE": language}
+                    response = await client.get(
+                        f"{shell.base}/edit/{document_id}", cookies=cookies
+                    )
+                    assert response.status_code == 200, language
+                    panel = Canvas.chat_panel(response.text)
+
+                    assert 'aria-describedby="composer-hint"' in panel, language
+                    model = panel.index('<span class="chip composer__model">')
+                    actions = panel.index('<div class="composer__actions">')
+                    hint = panel.index('<p class="composer__hint small muted" id="composer-hint">')
+                    assert model < actions < hint, language
+                    # The hint is the second row and carries the key cap; the
+                    # send button is inside the fixed actions cell.
+                    assert '<kbd class="kbd">' in panel[hint:], language
+                    cell = panel[actions : panel.index("</div>", actions)]
+                    assert 'type="submit"' in cell, language
+                    assert "data-assist-stop" in cell, language
+                    if language == "ar":
+                        assert 'lang="ar" dir="rtl"' in response.text
+
+    def test_the_stylesheet_pins_the_composer_tracks(self) -> None:
+        sheet = Stylesheet(CSS.read_text(encoding="utf-8"))
+
+        bar = sheet.declarations(".composer__bar")
+        assert bar.get("display") == "grid"
+        assert bar.get("grid-template-columns") == "minmax(0, 1fr) auto"
+        assert bar.get("grid-template-areas") == '"model actions" "hint hint"'
+        assert "flex-wrap" not in bar
+
+        assert sheet.declarations(".composer__actions").get("flex") == "none"
+        hint = sheet.declarations(".composer__hint")
+        assert hint.get("min-inline-size") == "0"
+        assert hint.get("overflow-wrap") == "anywhere"
+
+    def test_the_rail_track_is_fixed_and_reserves_its_scrollbar(self) -> None:
+        source = CSS.read_text(encoding="utf-8")
+        shell = source[source.index(".article-shell {") :]
+        shell = shell[: shell.index("}")]
+        assert (
+            "grid-template-columns: var(--editor-outline-width) minmax(0, 1fr) "
+            "var(--editor-rail-width);" in shell
+        )
+
+        sheet = Stylesheet(source)
+        assert sheet.declarations(".rail-panel").get("scrollbar-gutter") == "stable"
+        assert sheet.declarations(".editor-canvas").get("scrollbar-gutter") == "stable"
