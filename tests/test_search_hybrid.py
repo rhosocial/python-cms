@@ -42,9 +42,10 @@ from rhosocial.cms.repositories import (
     InMemorySearchRepository,
     InMemoryTagRepository,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from rhosocial.cms.repositories.embeddings import (
     EmbeddingRecord,
-    EmbeddingSql,
+    EmbeddingQuery,
     EmbeddingStatement,
     EmbeddingTarget,
     InMemoryEmbeddingRepository,
@@ -231,16 +232,17 @@ class TestNearestStatement:
     """The ANN statement: pgvector operator, binds and audience inside."""
 
     def statement(self, *, limit: int = 5) -> EmbeddingStatement:
-        return EmbeddingSql.nearest(
+        return EmbeddingQuery.nearest(
             QUERY_VECTOR,
             viewer=VIEWER,
+            dialect=PostgresDialect((17, 0, 0)),
             limit=limit,
         )
 
     def test_the_statement_orders_by_cosine_distance(self) -> None:
         statement = self.statement()
-        assert 'e."embedding" <=> %s::vector' in statement.sql
-        assert 'ORDER BY e."embedding" <=> %s::vector' in statement.sql
+        assert '"e"."embedding" <=> %s::VECTOR' in statement.sql
+        assert 'ORDER BY "e"."embedding" <=> %s::VECTOR' in statement.sql
         assert "LIMIT %s" in statement.sql
 
     def test_the_query_vector_is_bound_not_interpolated(self) -> None:
@@ -250,27 +252,29 @@ class TestNearestStatement:
 
     def test_the_model_and_the_width_filter_the_scan(self) -> None:
         statement = self.statement()
-        assert 'e."model" = %s' in statement.sql
-        assert 'e."dims" = %s' in statement.sql
+        assert '"e"."model" = %s' in statement.sql
+        assert '"e"."dims" = %s' in statement.sql
         assert "fixed" in statement.params
         assert QUERY_VECTOR.dims in statement.params
 
     def test_the_parts_are_bound(self) -> None:
-        statement = EmbeddingSql.nearest(
+        statement = EmbeddingQuery.nearest(
             QUERY_VECTOR,
             viewer=VIEWER,
+            dialect=PostgresDialect((17, 0, 0)),
             parts=(EmbeddingPart.BODY,),
         )
-        assert 'e."part" = ANY(%s::smallint[])' in statement.sql
+        assert '"e"."part" = ANY%s::SMALLINT[]' in statement.sql
         assert [int(EmbeddingPart.BODY)] in statement.params
 
     def test_the_audience_predicate_is_inside_the_statement(self) -> None:
         statement = self.statement()
-        assert 'd."created_by" = %s' in statement.sql
-        assert "d.\"visibility\" ->> 'audience' = 'public'" in statement.sql
-        assert "jsonb_array_elements_text" in statement.sql
-        assert statement.sql.index('d."created_by"') < statement.sql.index("ORDER BY")
-        assert statement.sql.index('d."created_by"') < statement.sql.index("LIMIT")
+        assert '"d"."created_by" = %s' in statement.sql
+        assert '"d"."visibility" ->> %s' in statement.sql
+        assert "public" in statement.params
+        assert "JSONB_ARRAY_ELEMENTS_TEXT" in statement.sql
+        assert statement.sql.index('"d"."created_by"') < statement.sql.index("ORDER BY")
+        assert statement.sql.index('"d"."created_by"') < statement.sql.index("LIMIT")
 
     def test_the_caller_identity_is_bound_not_interpolated(self) -> None:
         statement = self.statement()
@@ -280,10 +284,10 @@ class TestNearestStatement:
         assert ["editors"] in statement.params
 
     def test_the_head_join_is_the_scope(self) -> None:
-        assert 'd."head_version_id" = e."version_id"' in self.statement().sql
+        assert '"d"."head_version_id" = "e"."version_id"' in self.statement().sql
 
     def test_the_soft_delete_is_excluded(self) -> None:
-        assert 'd."deleted_at" IS NULL' in self.statement().sql
+        assert '"d"."deleted_at" IS NULL' in self.statement().sql
 
     def test_every_placeholder_has_its_bind(self) -> None:
         statement = self.statement()

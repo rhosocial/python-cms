@@ -42,7 +42,7 @@ from rhosocial.cms.models.search_embedding import (
 from rhosocial.cms.repositories import DocumentDetail, InMemoryDocumentRepository
 from rhosocial.cms.repositories.embeddings import (
     EmbeddingRecord,
-    EmbeddingSql,
+    EmbeddingQuery,
     EmbeddingTarget,
     InMemoryEmbeddingRepository,
 )
@@ -657,7 +657,7 @@ class TestActiveRecordStatements:
 
     def test_the_claim_locks_and_skips(self) -> None:
         dialect = PostgresDialect(version=(18, 0, 0))
-        statement = EmbeddingSql.claim(
+        statement = EmbeddingQuery.claim(
             dialect,
             now=Times.START,
             limit=32,
@@ -670,13 +670,13 @@ class TestActiveRecordStatements:
 
     def test_the_enqueue_ignores_a_conflicting_target(self) -> None:
         dialect = PostgresDialect(version=(18, 0, 0))
-        statement = EmbeddingSql.enqueue(dialect, (Fixtures.job(),))
+        statement = EmbeddingQuery.enqueue(dialect, (Fixtures.job(),))
         assert 'ON CONFLICT ("version_id", "block_id", "part") DO NOTHING' in statement.sql
         assert statement.params == (Identifiers.DOCUMENT, Identifiers.VERSION_1, "", 0)
 
     def test_the_vector_insert_ignores_a_conflicting_target(self) -> None:
         dialect = PostgresDialect(version=(18, 0, 0))
-        statement = EmbeddingSql.insert_vector(dialect, Fixtures.record())
+        statement = EmbeddingQuery.insert_vector(dialect, Fixtures.record())
         assert (
             'ON CONFLICT ("version_id", "block_id", "part", "model", "dims") DO NOTHING'
             in statement.sql
@@ -687,7 +687,7 @@ class TestActiveRecordStatements:
     def test_the_finish_statement_binds_every_changed_field(self) -> None:
         dialect = PostgresDialect(version=(18, 0, 0))
         job = Fixtures.job().model_copy(update={"id": 7}).failed("boom", Times.EDIT)
-        statement = EmbeddingSql.finish(dialect, job)
+        statement = EmbeddingQuery.finish(dialect, job)
         assert statement.sql.startswith('UPDATE "search_embedding_job" SET')
         assert 7 in statement.params
         assert "boom" in statement.params

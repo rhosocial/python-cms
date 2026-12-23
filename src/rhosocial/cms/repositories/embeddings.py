@@ -21,7 +21,7 @@ expression layer: the claim is one ``UPDATE ... WHERE id IN (SELECT ... FOR
 UPDATE SKIP LOCKED) RETURNING *``, the write is an insert with ``ON CONFLICT DO
 NOTHING`` (versions are immutable, so a conflict is the same content) plus an
 update when a stale digest must be replaced. The nearest-neighbour scan is the
-one hand-written statement (:meth:`EmbeddingSql.nearest`): pgvector's cosine
+one hand-written statement (:meth:`EmbeddingQuery.nearest`): pgvector's cosine
 operator and the ``::vector`` cast are outside the expression vocabulary, so
 that statement keeps the same discipline by hand -- fixed text, every value a
 bind parameter, and the audience predicate inside the query.
@@ -45,14 +45,18 @@ from pydantic import (
 )
 from rhosocial.activerecord.backend.expression import (
     AllColumnsWildcard,
+    AnyPredicate,
     Column,
     ComparisonPredicate,
     ForUpdateClause,
     InPredicate,
     InsertStatement,
+    IsNullPredicate,
+    JoinClause,
     LimitOffsetClause,
     LockStrength,
     LogicalPredicate,
+    NamedRelationRef,
     OnConflictClause,
     OrderByClause,
     OrderByItem,
@@ -71,6 +75,19 @@ try:  # pragma: no cover - the branch is the core version, not CMS logic
 except ImportError:  # pragma: no cover
     from rhosocial.activerecord.backend.expression import Literal
 from rhosocial.activerecord.backend.expression.objects import Table
+from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
+from rhosocial.activerecord.backend.expression.functions.cast_expression import (
+    CastExpression,
+)
+from rhosocial.activerecord.backend.expression.types.array import ArrayType
+from rhosocial.activerecord.backend.expression.types.integer import SmallIntType
+from rhosocial.activerecord.backend.expression.types.numeric import DoubleType
+from rhosocial.activerecord.backend.impl.postgres.expression.types import (
+    PostgresVectorType,
+)
+from rhosocial.activerecord.backend.impl.postgres.functions.pgvector import (
+    vector_cosine_distance,
+)
 
 from ..domain import Document, Viewer
 from ..domain.embeddings import (
@@ -86,7 +103,7 @@ from ..models.search_embedding import (
     SearchEmbeddingModel,
 )
 from ..storage import ConnectionSource
-from .search import SqlParameters, VisibilitySql
+from .search import BindParameters, VisibilityPredicate
 
 __all__ = [
     "ActiveRecordEmbeddingRepository",
@@ -94,7 +111,7 @@ __all__ = [
     "EmbeddingRecord",
     "EmbeddingRepository",
     "EmbeddingRowMapper",
-    "EmbeddingSql",
+    "EmbeddingQuery",
     "EmbeddingStatement",
     "EmbeddingTarget",
     "InMemoryEmbeddingRepository",
@@ -361,7 +378,7 @@ class EmbeddingStatement(BaseModel):
     params: tuple[Any, ...] = ()
 
 
-class EmbeddingSql:
+class EmbeddingQuery:
     """Compiles the outbox, vector and nearest-neighbour statements.
 
     One statement per repository operation; every caller value is a bind
@@ -509,42 +526,97 @@ class EmbeddingSql:
         query: EmbeddingVector,
         *,
         viewer: Viewer,
+        dialect: Any,
+        schema: str | None = None,
         limit: int = NEIGHBOUR_POOL,
         parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
     ) -> EmbeddingStatement:
         """The ANN scan of one query vector, narrowed to what the caller may read.
 
-        Hand-written SQL for the pgvector half: the cosine-distance operator
-        (``<=>``) and the ``::vector`` cast of a bound text are outside the
-        expression vocabulary, exactly like ``tsvector @@ tsquery`` in the
-        search repository. Every value is a placeholder; identifiers and the
-        operator are fixed text. The audience predicate is the same
-        :class:`VisibilitySql` the lexical query uses and is part of this
+        The pgvector half is an expression too: the cosine-distance operator
+        and the ``::vector`` cast of the bound query text come from the
+        PostgreSQL function library. The audience predicate is the same
+        :class:`VisibilityPredicate` the lexical query uses and is part of this
         statement -- filtering afterwards would page over invisible documents
         -- and ``model``/``dims`` keep the scan to vectors the query can be
         compared with.
         """
-        parameters = SqlParameters()
-        distance = parameters.add(query.to_text())
-        model = parameters.add(query.model)
-        dims = parameters.add(query.dims)
-        wanted = parameters.add([int(part) for part in parts])
-        visibility = VisibilitySql.predicate("d", viewer, parameters)
-        order = parameters.add(query.to_text())
-        bound = parameters.add(limit)
-        sql = (
-            f'SELECT e."version_id", (e."embedding" <=> {distance}::vector) AS "distance"\n'
-            '  FROM "search_embedding" e\n'
-            '  JOIN "documents" d ON d."id" = e."document_id"'
-            ' AND d."head_version_id" = e."version_id"\n'
-            f' WHERE e."model" = {model} AND e."dims" = {dims}'
-            f' AND e."part" = ANY({wanted}::smallint[])\n'
-            '   AND d."deleted_at" IS NULL\n'
-            f"   AND {visibility}\n"
-            f' ORDER BY e."embedding" <=> {order}::vector\n'
-            f" LIMIT {bound}"
+        embedding = Column(dialect, "embedding", "e")
+        query_vector = CastExpression(
+            dialect,
+            Parameter(dialect, query.to_text()),
+            PostgresVectorType(dialect, dim=query.dims),
         )
-        return EmbeddingStatement(sql=sql, params=parameters.values)
+        statement = QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "version_id", "e"),
+                CastExpression(
+                    dialect,
+                    vector_cosine_distance(dialect, embedding, query_vector),
+                    DoubleType(dialect),
+                ).as_("distance"),
+            ],
+            from_=JoinClause(
+                dialect,
+                left_table=NamedRelationRef(
+                    dialect,
+                    Table(dialect, "search_embedding", schema_name=schema),
+                    alias="e",
+                ),
+                right_table=NamedRelationRef(
+                    dialect, Table(dialect, "documents", schema_name=schema), alias="d"
+                ),
+                join_type="INNER JOIN",
+                condition=LogicalPredicate(
+                    dialect,
+                    "AND",
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "id", "d"),
+                        Column(dialect, "document_id", "e"),
+                    ),
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "head_version_id", "d"),
+                        Column(dialect, "version_id", "e"),
+                    ),
+                ),
+            ),
+            where=LogicalPredicate(
+                dialect,
+                "AND",
+                ComparisonPredicate(
+                    dialect, "=", Column(dialect, "model", "e"), Parameter(dialect, query.model)
+                ),
+                ComparisonPredicate(
+                    dialect, "=", Column(dialect, "dims", "e"), Parameter(dialect, query.dims)
+                ),
+                AnyPredicate(
+                    dialect,
+                    Column(dialect, "part", "e"),
+                    "=",
+                    CastExpression(
+                        dialect,
+                        Parameter(dialect, [int(part) for part in parts]),
+                        ArrayType(dialect, element_type=SmallIntType(dialect)),
+                    ),
+                ),
+                IsNullPredicate(dialect, Column(dialect, "deleted_at", "d")),
+                VisibilityPredicate.of(dialect, "d", viewer),
+            ),
+            order_by=OrderByClause(
+                dialect,
+                expressions=[
+                    (vector_cosine_distance(dialect, embedding, query_vector), "ASC")
+                ],
+            ),
+            limit_offset=LimitOffsetClause(dialect, limit=Parameter(dialect, limit)),
+        )
+        sql, params = statement.to_sql()
+        return EmbeddingStatement(sql=sql, params=tuple(params))
 
     @classmethod
     def target_predicate(cls, dialect: Any, target: EmbeddingTarget) -> SQLPredicate:
@@ -714,7 +786,7 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         if not jobs:
             return
         async with self.scope() as backend:
-            statement = EmbeddingSql.enqueue(backend.dialect, jobs)
+            statement = EmbeddingQuery.enqueue(backend.dialect, jobs)
             await backend.execute(statement.sql, statement.params)
 
     async def claim(
@@ -725,7 +797,7 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         max_attempts: int = EmbeddingRules.MAX_ATTEMPTS,
     ) -> tuple[EmbeddingJob, ...]:
         async with self.scope() as backend:
-            statement = EmbeddingSql.claim(
+            statement = EmbeddingQuery.claim(
                 backend.dialect,
                 now=now,
                 limit=limit,
@@ -743,7 +815,7 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         dims: int,
     ) -> EmbeddingVector | None:
         async with self.scope() as backend:
-            statement = EmbeddingSql.vector_for(
+            statement = EmbeddingQuery.vector_for(
                 backend.dialect,
                 content_hash,
                 model=model,
@@ -767,13 +839,15 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         limit: int = NEIGHBOUR_POOL,
         parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
     ) -> tuple[EmbeddingNeighbour, ...]:
-        statement = EmbeddingSql.nearest(
-            query,
-            viewer=viewer,
-            limit=limit,
-            parts=parts,
-        )
         async with self.scope() as backend:
+            statement = EmbeddingQuery.nearest(
+                query,
+                viewer=viewer,
+                dialect=backend.dialect,
+                schema=backend.get_default_schema(),
+                limit=limit,
+                parts=parts,
+            )
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(EmbeddingRowMapper.neighbour(row) for row in rows)
@@ -784,21 +858,21 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
             if existing == record.target.content_hash:
                 return False
             if existing is None:
-                statement = EmbeddingSql.insert_vector(backend.dialect, record)
+                statement = EmbeddingQuery.insert_vector(backend.dialect, record)
             else:
-                statement = EmbeddingSql.update_vector(backend.dialect, record)
+                statement = EmbeddingQuery.update_vector(backend.dialect, record)
             result = await backend.execute(statement.sql, statement.params)
         return (result.affected_rows or 0) > 0
 
     @classmethod
     async def stored_hash(cls, backend: Any, target: EmbeddingTarget) -> str | None:
         """The digest an existing target holds, read before writing."""
-        statement = EmbeddingSql.stored_hash(backend.dialect, target)
+        statement = EmbeddingQuery.stored_hash(backend.dialect, target)
         result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return str(rows[0]["content_hash"]) if rows else None
 
     async def finish(self, job: EmbeddingJob) -> None:
         async with self.scope() as backend:
-            statement = EmbeddingSql.finish(backend.dialect, job)
+            statement = EmbeddingQuery.finish(backend.dialect, job)
             await backend.execute(statement.sql, statement.params)
