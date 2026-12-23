@@ -101,6 +101,54 @@ class SqliteSchema:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS blocks (
+            id TEXT PRIMARY KEY,
+            type TEXT NOT NULL,
+            content TEXT NOT NULL,
+            content_hash BLOB NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS version_blocks (
+            version_id TEXT NOT NULL,
+            block_id TEXT NOT NULL,
+            parent_block_id TEXT,
+            position INTEGER NOT NULL,
+            PRIMARY KEY (version_id, block_id),
+            UNIQUE (version_id, parent_block_id, position),
+            FOREIGN KEY (block_id) REFERENCES blocks(id)
+        )
+        """,
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_version_blocks_root_position
+            ON version_blocks (version_id, position) WHERE parent_block_id IS NULL
+        """,
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_version_blocks_child_position
+            ON version_blocks (version_id, parent_block_id, position)
+            WHERE parent_block_id IS NOT NULL
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS ix_version_blocks_block
+            ON version_blocks (block_id)
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS document_search (
+            version_id TEXT PRIMARY KEY,
+            document_id TEXT NOT NULL,
+            locale TEXT NOT NULL,
+            lang TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tsv TEXT NOT NULL,
+            tsv_cjk TEXT,
+            block_count INTEGER NOT NULL DEFAULT 0,
+            extractor_version INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS collection_members (
             collection_id TEXT NOT NULL,
             document_id TEXT NOT NULL,
@@ -156,6 +204,7 @@ class SqliteSchema:
         """
         CREATE TABLE IF NOT EXISTS drafts (
             document_id TEXT PRIMARY KEY,
+            version_id TEXT,
             base_version_id TEXT,
             title TEXT NOT NULL,
             summary TEXT,

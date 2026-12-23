@@ -26,6 +26,8 @@ SCHEMA = "cms"
 COLLECTIONS = "collections"
 DOCUMENTS = "documents"
 DOCUMENT_VERSIONS = "document_versions"
+BLOCKS = "blocks"
+VERSION_BLOCKS = "version_blocks"
 DOCUMENT_SEARCH = "document_search"
 SEARCH_EMBEDDING = "search_embedding"
 SEARCH_EMBEDDING_JOB = "search_embedding_job"
@@ -45,6 +47,8 @@ ALL_TABLES: tuple[str, ...] = (
     COLLECTIONS,
     DOCUMENTS,
     DOCUMENT_VERSIONS,
+    BLOCKS,
+    VERSION_BLOCKS,
     DOCUMENT_SEARCH,
     SEARCH_EMBEDDING,
     SEARCH_EMBEDDING_JOB,
@@ -76,6 +80,12 @@ IX_DOCUMENTS_STATUS = "ix_documents_status"
 IX_DOCUMENTS_COLLECTION = "ix_documents_collection"
 
 UX_DOCUMENT_VERSIONS_DOCUMENT_NO = "ux_document_versions_document_no"
+
+IX_BLOCKS_CONTENT_HASH = "ix_blocks_content_hash"
+
+UX_VERSION_BLOCKS_ROOT_POSITION = "ux_version_blocks_root_position"
+UX_VERSION_BLOCKS_CHILD_POSITION = "ux_version_blocks_child_position"
+IX_VERSION_BLOCKS_BLOCK = "ix_version_blocks_block"
 
 IX_DOCUMENT_SEARCH_DOCUMENT = "ix_document_search_document"
 GIN_DOCUMENT_SEARCH_TSV = "gin_document_search_tsv"

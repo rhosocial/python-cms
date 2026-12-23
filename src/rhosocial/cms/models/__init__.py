@@ -3,6 +3,7 @@
 
 from .accessibility_ack import AccessibilityAckModel
 from .base import CmsRowModel, JsonbFieldsMixin
+from .block import BlockModel
 from .collection import CollectionModel
 from .collection_member import CollectionMemberModel
 from .copilot_session import CopilotMessageModel, CopilotSessionModel
@@ -16,12 +17,15 @@ from .publication import PublicationModel
 from .search_embedding import SearchEmbeddingJobModel, SearchEmbeddingModel
 from .suggestion import SuggestionModel
 from .tag import TagModel
+from .version_block import VersionBlockModel
 
 #: Every model this package owns, in dependency order.
 MODELS: tuple[type[CmsRowModel], ...] = (
     CollectionModel,
     DocumentModel,
     DocumentVersionModel,
+    BlockModel,
+    VersionBlockModel,
     DocumentSearchModel,
     SearchEmbeddingModel,
     SearchEmbeddingJobModel,
@@ -41,6 +45,7 @@ MODELS: tuple[type[CmsRowModel], ...] = (
 __all__ = [
     "MODELS",
     "AccessibilityAckModel",
+    "BlockModel",
     "CmsRowModel",
     "CollectionMemberModel",
     "CollectionModel",
@@ -59,4 +64,5 @@ __all__ = [
     "SearchEmbeddingModel",
     "SuggestionModel",
     "TagModel",
+    "VersionBlockModel",
 ]

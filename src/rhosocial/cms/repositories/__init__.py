@@ -10,6 +10,12 @@ from .accessibility import (
     ActiveRecordAccessibilityAckRepository,
     InMemoryAccessibilityAckRepository,
 )
+from .blocks import ActiveRecordBlockStore, BlockStore, VersionBlocksQuery
+from .block_maintenance import (
+    ActiveRecordBlockMaintenance,
+    BlockMaintenance,
+    VersionProjector,
+)
 from .collection_members import (
     ActiveRecordCollectionMemberRepository,
     CollectionMemberRepository,
@@ -31,6 +37,7 @@ from .documents import (
     DocumentDetail,
     DocumentRepository,
     DocumentRowMapper,
+    VersionProjection,
 )
 from .drafts import ActiveRecordDraftRepository, DraftRepository
 from .embeddings import (
@@ -59,6 +66,8 @@ from .tags import ActiveRecordTagRepository, TagLabelDirectory, TagRepository
 __all__ = [
     "AccessibilityAckRepository",
     "ActiveRecordAccessibilityAckRepository",
+    "ActiveRecordBlockMaintenance",
+    "ActiveRecordBlockStore",
     "ActiveRecordCollectionMemberRepository",
     "ActiveRecordCollectionRepository",
     "ActiveRecordCopilotSessionRepository",
@@ -98,4 +107,9 @@ __all__ = [
     "TagLabelDirectory",
     "TagRepository",
     "TurnRowMapper",
+    "BlockStore",
+    "VersionBlocksQuery",
+    "BlockMaintenance",
+    "VersionProjection",
+    "VersionProjector",
 ]
