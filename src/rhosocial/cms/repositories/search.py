@@ -10,11 +10,11 @@ lexical filter is ``tsvector @@ tsquery`` over a GIN index, the rank is
 ``ts_rank_cd`` and the snippet is ``ts_headline`` -- PostgreSQL text-search
 constructs the expression layer does not model. The rule that survives is the
 one that matters: no caller value is ever interpolated into SQL text. Every
-variable is a ``%s`` bind parameter collected by :class:`SqlParameters`; only
+variable is a ``%s`` bind parameter collected by :class:`BindParameters`; only
 fixed fragments and the column alias (an internal constant) are assembled.
 
 Visibility is part of that query, not a post-filter: filtering a page after
-the fact would return pages of invisible rows. :class:`VisibilitySql` renders
+the fact would return pages of invisible rows. :class:`VisibilityPredicate` renders
 the audience rules of :mod:`rhosocial.cms.domain.visibility` as a predicate over
 ``documents.visibility`` with the caller's subject and groups as parameters --
 identity comes from the credential, never from a request field.
@@ -60,17 +60,17 @@ from .documents import DocumentDetail
 __all__ = [
     "ActiveRecordSearchRepository",
     "InMemorySearchRepository",
-    "LexicalSearchSql",
-    "ProjectionSql",
+    "LexicalSearchQuery",
+    "ProjectionQuery",
     "SearchRepository",
     "SearchStatement",
-    "SqlParameters",
-    "SuggestionSql",
-    "VisibilitySql",
+    "BindParameters",
+    "SuggestionQuery",
+    "VisibilityPredicate",
 ]
 
 
-class SqlParameters:
+class BindParameters:
     """An ordered bind-parameter list that hands back its placeholder.
 
     ``add`` returns the literal ``%s`` the caller embeds, so the order of the
@@ -101,7 +101,7 @@ class SearchStatement(BaseModel):
     params: tuple[Any, ...] = ()
 
 
-class VisibilitySql:
+class VisibilityPredicate:
     """The audience rules of ``domain/visibility.py`` as one SQL predicate.
 
     Raw SQL is deliberate: the policy is a JSONB column and two of its branches
@@ -113,7 +113,7 @@ class VisibilitySql:
     """
 
     @classmethod
-    def predicate(cls, alias: str, viewer: Viewer, parameters: SqlParameters) -> str:
+    def predicate(cls, alias: str, viewer: Viewer, parameters: BindParameters) -> str:
         """Render the predicate for one table alias (an internal constant)."""
         owner = parameters.add(viewer.subject)
         subject = parameters.add(viewer.subject)
@@ -136,7 +136,7 @@ class VisibilitySql:
         )
 
 
-class LexicalSearchSql:
+class LexicalSearchQuery:
     """Compiles one lexical search into parameterised SQL.
 
     The shape is the design's: a ``visible`` CTE (head/version/published join,
@@ -152,7 +152,7 @@ class LexicalSearchSql:
     @classmethod
     def compile(cls, request: SearchRequest, viewer: Viewer) -> SearchStatement:
         """Compile one request for one caller."""
-        parameters = SqlParameters()
+        parameters = BindParameters()
         visible = cls.visible_cte(request, viewer, parameters)
         languages = parameters.add(list(SearchLanguage.for_locales(request.filters.locales)))
         text = parameters.add(request.text)
@@ -183,7 +183,7 @@ class LexicalSearchSql:
         cls,
         request: SearchRequest,
         viewer: Viewer,
-        parameters: SqlParameters,
+        parameters: BindParameters,
     ) -> str:
         """The projection rows this caller may read, narrowed by the request."""
         joins = [
@@ -201,7 +201,7 @@ class LexicalSearchSql:
                 f' AND pub."channel" = ANY({channels})'
             )
         conditions = ['d."deleted_at" IS NULL', scope]
-        conditions.append(VisibilitySql.predicate("d", viewer, parameters))
+        conditions.append(VisibilityPredicate.predicate("d", viewer, parameters))
         conditions.extend(cls.filter_conditions(request.filters, parameters))
         joined = "\n  ".join(joins)
         narrowed = "\n   AND ".join(conditions)
@@ -216,7 +216,7 @@ class LexicalSearchSql:
     def filter_conditions(
         cls,
         filters: SearchFilters,
-        parameters: SqlParameters,
+        parameters: BindParameters,
     ) -> list[str]:
         """The structured filters, each as a bound predicate."""
         conditions: list[str] = []
@@ -246,7 +246,7 @@ class LexicalSearchSql:
         return conditions
 
     @classmethod
-    def block_type_predicate(cls, filters: SearchFilters, parameters: SqlParameters) -> str:
+    def block_type_predicate(cls, filters: SearchFilters, parameters: BindParameters) -> str:
         """A predicate matching any requested block type anywhere in the tree.
 
         One ``jsonb_path_exists`` per type: the type value is bound (as the
@@ -341,7 +341,7 @@ class LexicalSearchSql:
         return 'sc."rank_score" DESC, d."updated_at" DESC, sc."document_id"'
 
 
-class ProjectionSql:
+class ProjectionQuery:
     """The one-statement backfill of a projection row.
 
     The live path is the database trigger; this is the derivable backfill the
@@ -359,7 +359,7 @@ class ProjectionSql:
         extractor_version: int,
     ) -> SearchStatement:
         """Render the insert for one (document, version) pair."""
-        parameters = SqlParameters()
+        parameters = BindParameters()
         projection = SearchTextProjector.project(version.blocks)
         values = [
             parameters.add(version.id),
@@ -395,7 +395,7 @@ class ProjectionSql:
         return SearchStatement(sql=sql, params=parameters.values)
 
 
-class SuggestionSql:
+class SuggestionQuery:
     """Compiles title/tag completion into parameterised SQL.
 
     The prefix branches use the btree range (``lower(x) >= q AND lower(x) <
@@ -416,7 +416,7 @@ class SuggestionSql:
         trigram: bool,
     ) -> SearchStatement:
         """Compile one completion request for one caller."""
-        parameters = SqlParameters()
+        parameters = BindParameters()
         branches: list[str] = []
         if request.wants(SearchSuggestionKind.TITLE):
             branches.append(cls.title_prefix(request, viewer, parameters))
@@ -441,12 +441,12 @@ class SuggestionSql:
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        parameters: SqlParameters,
+        parameters: BindParameters,
     ) -> str:
         """The btree range over ``lower(title)``, visibility included."""
         lower = parameters.add(request.prefix.casefold())
         upper = parameters.add(request.prefix.casefold() + chr(0x10FFFF))
-        visibility = VisibilitySql.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
         limit = parameters.add(request.limit)
         return (
             'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
@@ -465,11 +465,11 @@ class SuggestionSql:
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        parameters: SqlParameters,
+        parameters: BindParameters,
     ) -> str:
         """Trigram word similarity over ``lower(title)``, capped."""
         needle = parameters.add(request.prefix.casefold())
-        visibility = VisibilitySql.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
         limit = parameters.add(request.limit)
         return (
             'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
@@ -486,7 +486,7 @@ class SuggestionSql:
         )
 
     @classmethod
-    def tag_prefix(cls, request: SearchSuggestRequest, parameters: SqlParameters) -> str:
+    def tag_prefix(cls, request: SearchSuggestRequest, parameters: BindParameters) -> str:
         """The btree range over ``lower(tags.name)``."""
         lower = parameters.add(request.prefix.casefold())
         upper = parameters.add(request.prefix.casefold() + chr(0x10FFFF))
@@ -502,7 +502,7 @@ class SuggestionSql:
         )
 
     @classmethod
-    def tag_fuzzy(cls, request: SearchSuggestRequest, parameters: SqlParameters) -> str:
+    def tag_fuzzy(cls, request: SearchSuggestRequest, parameters: BindParameters) -> str:
         """Trigram similarity over ``lower(tags.name)``, capped at 20."""
         needle = parameters.add(request.prefix.casefold())
         limit = parameters.add(20)
@@ -555,7 +555,7 @@ class ActiveRecordSearchRepository(SearchRepository):
             yield backend
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
-        statement = LexicalSearchSql.compile(request, viewer)
+        statement = LexicalSearchQuery.compile(request, viewer)
         async with self._scope() as backend:
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
@@ -572,13 +572,13 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionSql.compile(request, viewer, trigram=available)
+            statement = SuggestionQuery.compile(request, viewer, trigram=available)
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(self.suggestion(row) for row in rows)
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
-        statement = ProjectionSql.compile(
+        statement = ProjectionQuery.compile(
             document,
             version,
             extractor_version=1,
