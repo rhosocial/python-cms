@@ -22,6 +22,7 @@ from rhosocial.activerecord.backend.expression.objects import Schema
 from ..tables import ALL_TABLES, DROP_ORDER
 from ._ddl import CmsDdl, TableDdl
 from .accessibility_acks import AccessibilityAcksTable
+from .blocks import BlocksTable, VersionBlocksTable
 from .collection_members import CollectionMembersTable
 from .collections import CollectionsTable
 from .copilot_sessions import CopilotMessagesTable, CopilotSessionsTable
@@ -53,6 +54,8 @@ class CmsSchema:
         CollectionsTable,
         DocumentsTable,
         DocumentVersionsTable,
+        BlocksTable,
+        VersionBlocksTable,
         DocumentSearchTable,
         SearchEmbeddingTable,
         SearchEmbeddingJobTable,
@@ -146,6 +149,7 @@ class CmsSchema:
 __all__ = [
     "CmsDdl",
     "CmsSchema",
+    "BlocksTable",
     "CollectionMembersTable",
     "CollectionsTable",
     "CopilotMessagesTable",
@@ -163,4 +167,5 @@ __all__ = [
     "SuggestionsTable",
     "TableDdl",
     "TagsTable",
+    "VersionBlocksTable",
 ]
