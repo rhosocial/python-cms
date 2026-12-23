@@ -12,6 +12,7 @@ and the caller's identity is a bind, never interpolated text.
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 from uuid import UUID
 
 import pytest
@@ -68,12 +69,16 @@ from rhosocial.cms.domain.search import CjkBigrams, Headline, LexicalRanker
 from rhosocial.cms.inputs import SearchQueryInput, SearchSuggestInput
 from rhosocial.cms.repositories import InMemorySearchRepository
 from rhosocial.cms.repositories.documents import DocumentDetail
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from rhosocial.cms.repositories.search import LexicalSearchQuery, SuggestionQuery
 from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.services import FixedClock, SearchService
 from rhosocial.cms.tables import DROP_ORDER
 
 VIEWER = Viewer(subject="bob")
+DIALECT = PostgresDialect((17, 0, 0))
+_lexical = partial(LexicalSearchQuery.compile, dialect=DIALECT)
+_suggest = partial(SuggestionQuery.compile, dialect=DIALECT)
 OWNER = Viewer(subject="author")
 
 
@@ -993,36 +998,40 @@ class TestSqlPredicate:
     """The compiled query: identity bound, visibility inside, no post-filter."""
 
     def test_the_audience_predicate_is_part_of_the_query(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(text="gallery"),
             Viewer(subject="bob", groups=frozenset({"editors"})),
         )
-        assert 'd."created_by" = %s' in statement.sql
-        assert "d.\"visibility\" ->> 'audience' = 'public'" in statement.sql
-        assert "jsonb_array_elements_text" in statement.sql
+        assert '"d"."created_by" = %s' in statement.sql
+        assert '"d"."visibility" ->> %s' in statement.sql
+        assert "public" in statement.params
+        assert "jsonb_array_elements_text" in statement.sql.lower()
 
     def test_the_caller_identity_is_bound_not_interpolated(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(text="gallery"),
             Viewer(subject="bob", groups=frozenset({"editors"})),
         )
         assert "bob" not in statement.sql
         assert "editors" not in statement.sql
-        assert statement.params[0] == "bob"
-        assert statement.params[1] == "bob"
-        assert statement.params[2] == ["editors"]
+        assert statement.params.count("bob") == 2
+        assert any(
+            list(value) == ["editors"]
+            for value in statement.params
+            if isinstance(value, (list, tuple))
+        )
 
     def test_the_predicate_runs_before_the_order_and_limit(self) -> None:
-        statement = LexicalSearchQuery.compile(SearchRequest(text="gallery"), VIEWER)
-        assert statement.sql.index('d."created_by"') < statement.sql.index("ORDER BY")
-        assert statement.sql.index('d."created_by"') < statement.sql.index("LIMIT")
+        statement = _lexical(SearchRequest(text="gallery"), VIEWER)
+        assert statement.sql.index('"d"."created_by"') < statement.sql.index("ORDER BY")
+        assert statement.sql.index('"d"."created_by"') < statement.sql.index("LIMIT")
 
     def test_the_head_join_is_the_default_scope(self) -> None:
-        statement = LexicalSearchQuery.compile(SearchRequest(text="gallery"), VIEWER)
+        statement = _lexical(SearchRequest(text="gallery"), VIEWER)
         assert 'd."head_version_id" = s."version_id"' in statement.sql
 
     def test_a_version_scope_binds_its_version(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(
                 text="gallery",
                 scope=SearchScope.VERSION,
@@ -1034,7 +1043,7 @@ class TestSqlPredicate:
         assert Identifiers.VERSION_1 in statement.params
 
     def test_a_published_scope_joins_the_pointer(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(
                 text="gallery",
                 scope=SearchScope.PUBLISHED,
@@ -1046,7 +1055,7 @@ class TestSqlPredicate:
         assert ["web"] in statement.params
 
     def test_the_structured_filters_are_bound(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(
                 text="gallery",
                 filters=SearchFilters(
@@ -1060,7 +1069,7 @@ class TestSqlPredicate:
         assert ["published"] in statement.params
 
     def test_the_block_type_filter_is_a_bound_jsonpath(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(
                 text="gallery",
                 filters=SearchFilters(block_types=("table", "card")),
@@ -1073,14 +1082,14 @@ class TestSqlPredicate:
         assert "card" in statement.params
 
     def test_the_bigram_branch_is_only_compiled_for_cjk_text(self) -> None:
-        cjk = LexicalSearchQuery.compile(SearchRequest(text="画廊"), VIEWER)
-        latin = LexicalSearchQuery.compile(SearchRequest(text="gallery"), VIEWER)
+        cjk = _lexical(SearchRequest(text="画廊"), VIEWER)
+        latin = _lexical(SearchRequest(text="gallery"), VIEWER)
         assert '"search_cjk_query"' in cjk.sql
         assert '"tsv_cjk"' in cjk.sql
         assert '"search_cjk_query"' not in latin.sql
 
     def test_one_tsquery_per_configuration(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(text="gallery", filters=SearchFilters(locales=(Locale("en"),))),
             VIEWER,
         )
@@ -1088,7 +1097,7 @@ class TestSqlPredicate:
         assert ["english"] in statement.params
 
     def test_every_placeholder_has_its_bind(self) -> None:
-        statement = LexicalSearchQuery.compile(
+        statement = _lexical(
             SearchRequest(
                 text="gallery",
                 filters=SearchFilters(locales=(Locale("en"),), status=(DocumentStatus.DRAFT,)),
@@ -1098,7 +1107,7 @@ class TestSqlPredicate:
         assert statement.sql.count("%s") == len(statement.params)
 
     def test_tags_completion_uses_prefix_bounds_and_no_trigram_when_absent(self) -> None:
-        statement = SuggestionQuery.compile(
+        statement = _suggest(
             SearchSuggestRequest(prefix="gal", kinds=(SearchSuggestionKind.TAG,)),
             VIEWER,
             trigram=False,
@@ -1108,13 +1117,13 @@ class TestSqlPredicate:
         assert statement.sql.count("%s") == len(statement.params)
 
     def test_title_completion_adds_trigram_when_present(self) -> None:
-        statement = SuggestionQuery.compile(
+        statement = _suggest(
             SearchSuggestRequest(prefix="gal", kinds=(SearchSuggestionKind.TITLE,)),
             VIEWER,
             trigram=True,
         )
         assert "word_similarity" in statement.sql
-        assert 'd."created_by" = %s' in statement.sql
+        assert '"d"."created_by" = %s' in statement.sql
         assert statement.sql.count("%s") == len(statement.params)
 
 

@@ -31,6 +31,31 @@ from typing import Any, cast
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
+from rhosocial.activerecord.backend.expression import (
+    AnyPredicate,
+    ComparisonPredicate,
+    ExistsPredicate,
+    IsNullPredicate,
+    LogicalPredicate,
+    ParenthesizedExpression,
+    QueryStatement,
+    Subquery,
+    TableFunctionExpression,
+)
+from rhosocial.activerecord.backend.expression.column_types.column import Column
+from rhosocial.activerecord.backend.expression.functions.cast_expression import (
+    CastExpression,
+)
+from rhosocial.activerecord.backend.expression.functions.function_call import FunctionCall
+from rhosocial.activerecord.backend.expression.types.array import ArrayType
+from rhosocial.activerecord.backend.expression.types.datetime_ import TimestampTzType
+from rhosocial.activerecord.backend.expression.types.string import TextType
+from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
+from rhosocial.activerecord.backend.impl.postgres.functions.json import (
+    jsonb_array_elements_text,
+    jsonb_get,
+    jsonb_get_text,
+)
 
 from ..domain import (
     CjkBigrams,
@@ -102,38 +127,124 @@ class SearchStatement(BaseModel):
 
 
 class VisibilityPredicate:
-    """The audience rules of ``domain/visibility.py`` as one SQL predicate.
+    """The audience rules of ``domain/visibility.py`` as one expression tree.
 
-    Raw SQL is deliberate: the policy is a JSONB column and two of its branches
-    need array containment, neither of which the expression layer models. The
-    text is fixed; the caller's subject and groups are bound parameters, so a
-    hostile subject cannot change the predicate. Expiry is checked before the
-    audience, and the owner override comes first, exactly like
-    :meth:`Visibility.grants`.
+    Every branch is a typed node -- JSONB extraction, a cast, the array element
+    function and the ``ANY`` / ``EXISTS`` predicates -- so the statement is
+    rendered by the expression layer, never assembled as text. Expiry is
+    checked before the audience, and the owner override comes first, exactly
+    like :meth:`Visibility.grants`.
     """
 
     @classmethod
-    def predicate(cls, alias: str, viewer: Viewer, parameters: BindParameters) -> str:
-        """Render the predicate for one table alias (an internal constant)."""
-        owner = parameters.add(viewer.subject)
-        subject = parameters.add(viewer.subject)
-        groups = parameters.add(sorted(viewer.groups))
-        policy = f'{alias}."visibility"'
-        return (
-            f'({alias}."created_by" = {owner} OR ('
-            f"({policy} ->> 'expires_at' IS NULL"
-            f" OR ({policy} ->> 'expires_at')::timestamptz > now())"
-            f" AND ("
-            f"{policy} ->> 'audience' = 'public'"
-            f" OR {policy} ->> 'audience' = 'organization'"
-            f" OR ({policy} ->> 'audience' = 'users'"
-            f" AND {subject} = ANY (ARRAY(SELECT jsonb_array_elements_text("
-            f"{policy} -> 'subjects'))))"
-            f" OR ({policy} ->> 'audience' = 'groups'"
-            f" AND ARRAY(SELECT jsonb_array_elements_text({policy} -> 'subjects'))"
-            f" && {groups}::text[])"
-            f")))"
+    def of(cls, dialect: Any, alias: str, viewer: Viewer) -> Any:
+        """The predicate for one table alias (an internal constant)."""
+        policy = Column(dialect, "visibility", alias)
+        audience = jsonb_get_text(dialect, policy, "audience")
+        expires_at = jsonb_get_text(dialect, policy, "expires_at")
+        subjects = jsonb_get(dialect, policy, "subjects")
+        owner = ComparisonPredicate(
+            dialect,
+            "=",
+            Column(dialect, "created_by", alias),
+            Parameter(dialect, viewer.subject),
         )
+        not_expired = LogicalPredicate(
+            dialect,
+            "OR",
+            IsNullPredicate(dialect, expires_at),
+            ComparisonPredicate(
+                dialect,
+                ">",
+                CastExpression(dialect, expires_at, TimestampTzType(dialect)),
+                FunctionCall(dialect, "now"),
+            ),
+        )
+        users = LogicalPredicate(
+            dialect,
+            "AND",
+            cls.audience_is(dialect, audience, "users"),
+            AnyPredicate(
+                dialect,
+                Parameter(dialect, viewer.subject),
+                "=",
+                Subquery(
+                    dialect,
+                    QueryStatement(
+                        dialect,
+                        select=[jsonb_array_elements_text(dialect, subjects)],
+                    ),
+                ),
+            ),
+        )
+        groups = LogicalPredicate(
+            dialect,
+            "AND",
+            cls.audience_is(dialect, audience, "groups"),
+            ExistsPredicate(
+                dialect,
+                Subquery(
+                    dialect,
+                    QueryStatement(
+                        dialect,
+                        select=[Parameter(dialect, 1)],
+                        from_=TableFunctionExpression(
+                            dialect,
+                            "jsonb_array_elements_text",
+                            subjects,
+                            alias="g",
+                            column_names=["g"],
+                        ),
+                        where=AnyPredicate(
+                            dialect,
+                            Column(dialect, "g"),
+                            "=",
+                            CastExpression(
+                                dialect,
+                                Parameter(dialect, sorted(viewer.groups)),
+                                ArrayType(dialect, element_type=TextType(dialect)),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        audience_ok = LogicalPredicate(
+            dialect,
+            "OR",
+            cls.audience_is(dialect, audience, "public"),
+            cls.audience_is(dialect, audience, "organization"),
+            users,
+            groups,
+        )
+        return ParenthesizedExpression(
+            dialect,
+            LogicalPredicate(
+                dialect,
+                "OR",
+                owner,
+                LogicalPredicate(dialect, "AND", not_expired, audience_ok),
+            ),
+        )
+
+    @classmethod
+    def audience_is(cls, dialect: Any, audience: Any, value: str) -> Any:
+        """``audience = value`` with the value bound, never spelled."""
+        return ComparisonPredicate(dialect, "=", audience, Parameter(dialect, value))
+
+    @classmethod
+    def predicate(
+        cls,
+        dialect: Any,
+        alias: str,
+        viewer: Viewer,
+        parameters: BindParameters,
+    ) -> str:
+        """Render for callers that still embed fragments; binds keep their order."""
+        sql, params = cls.of(dialect, alias, viewer).to_sql()
+        for value in params:
+            parameters.add(value)
+        return sql
 
 
 class LexicalSearchQuery:
@@ -150,10 +261,10 @@ class LexicalSearchQuery:
     CJK_PRIMARIES = "('zh', 'ja', 'ko')"
 
     @classmethod
-    def compile(cls, request: SearchRequest, viewer: Viewer) -> SearchStatement:
+    def compile(cls, request: SearchRequest, viewer: Viewer, dialect: Any) -> SearchStatement:
         """Compile one request for one caller."""
         parameters = BindParameters()
-        visible = cls.visible_cte(request, viewer, parameters)
+        visible = cls.visible_cte(request, viewer, parameters, dialect)
         languages = parameters.add(list(SearchLanguage.for_locales(request.filters.locales)))
         text = parameters.add(request.text)
         cjk = CjkBigrams.present(request.text)
@@ -184,6 +295,7 @@ class LexicalSearchQuery:
         request: SearchRequest,
         viewer: Viewer,
         parameters: BindParameters,
+        dialect: Any,
     ) -> str:
         """The projection rows this caller may read, narrowed by the request."""
         joins = [
@@ -201,7 +313,7 @@ class LexicalSearchQuery:
                 f' AND pub."channel" = ANY({channels})'
             )
         conditions = ['d."deleted_at" IS NULL', scope]
-        conditions.append(VisibilityPredicate.predicate("d", viewer, parameters))
+        conditions.append(VisibilityPredicate.predicate(dialect, "d", viewer, parameters))
         conditions.extend(cls.filter_conditions(request.filters, parameters))
         joined = "\n  ".join(joins)
         narrowed = "\n   AND ".join(conditions)
@@ -412,6 +524,7 @@ class SuggestionQuery:
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
+        dialect: Any,
         *,
         trigram: bool,
     ) -> SearchStatement:
@@ -419,9 +532,9 @@ class SuggestionQuery:
         parameters = BindParameters()
         branches: list[str] = []
         if request.wants(SearchSuggestionKind.TITLE):
-            branches.append(cls.title_prefix(request, viewer, parameters))
+            branches.append(cls.title_prefix(request, viewer, parameters, dialect))
             if trigram:
-                branches.append(cls.title_fuzzy(request, viewer, parameters))
+                branches.append(cls.title_fuzzy(request, viewer, parameters, dialect))
         if request.wants(SearchSuggestionKind.TAG):
             branches.append(cls.tag_prefix(request, parameters))
             if trigram:
@@ -442,11 +555,12 @@ class SuggestionQuery:
         request: SearchSuggestRequest,
         viewer: Viewer,
         parameters: BindParameters,
+        dialect: Any,
     ) -> str:
         """The btree range over ``lower(title)``, visibility included."""
         lower = parameters.add(request.prefix.casefold())
         upper = parameters.add(request.prefix.casefold() + chr(0x10FFFF))
-        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate(dialect, "d", viewer, parameters)
         limit = parameters.add(request.limit)
         return (
             'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
@@ -466,10 +580,11 @@ class SuggestionQuery:
         request: SearchSuggestRequest,
         viewer: Viewer,
         parameters: BindParameters,
+        dialect: Any,
     ) -> str:
         """Trigram word similarity over ``lower(title)``, capped."""
         needle = parameters.add(request.prefix.casefold())
-        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate(dialect, "d", viewer, parameters)
         limit = parameters.add(request.limit)
         return (
             'SELECT d."id" AS "id", d."title" AS "label", \'title\' AS "kind",\n'
@@ -555,8 +670,8 @@ class ActiveRecordSearchRepository(SearchRepository):
             yield backend
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
-        statement = LexicalSearchQuery.compile(request, viewer)
         async with self._scope() as backend:
+            statement = LexicalSearchQuery.compile(request, viewer, backend.dialect)
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         page = rows[: request.limit]
@@ -572,7 +687,9 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.compile(request, viewer, trigram=available)
+            statement = SuggestionQuery.compile(
+                request, viewer, backend.dialect, trigram=available
+            )
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(self.suggestion(row) for row in rows)
