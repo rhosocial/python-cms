@@ -113,9 +113,17 @@ class AgentplaneIdentityResolver:
         raw_groups = claims.get("groups", ())
         if isinstance(raw_groups, str):
             raw_groups = (raw_groups,)
+        # The token's own name claims, in decreasing specificity; the subject
+        # (an opaque UUID) is never a display name.
+        raw_name = (
+            claims.get("name")
+            or claims.get("preferred_username")
+            or claims.get("email")
+        )
         return Principal(
             subject=subject,
             scopes=frozenset(verified.scopes),
+            display_name=str(raw_name) if raw_name else None,
             kind=kind,
             groups=frozenset(str(group) for group in raw_groups),
         )
