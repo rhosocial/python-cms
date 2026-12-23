@@ -118,7 +118,6 @@ __all__ = [
     "LexicalSearchQuery",
     "ProjectionQuery",
     "SearchRepository",
-    "SearchStatement",
     "BindParameters",
     "SuggestionQuery",
     "VisibilityPredicate",
@@ -145,15 +144,6 @@ class BindParameters:
     def values(self) -> tuple[Any, ...]:
         """The bound values, in placeholder order."""
         return tuple(self._values)
-
-
-class SearchStatement(BaseModel):
-    """One parameterised statement: SQL text plus its binds."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    sql: str
-    params: tuple[Any, ...] = ()
 
 
 class VisibilityPredicate:
@@ -293,20 +283,26 @@ class LexicalSearchQuery:
     HEADLINE_OPTIONS = "StartSel=<mark>, StopSel=</mark>, MaxWords=25, MinWords=8, MaxFragments=1"
     CJK_PRIMARIES = ("zh", "ja", "ko")
 
-    @classmethod
-    def to_sql(
-        cls,
+    def __init__(
+        self,
         request: SearchRequest,
         viewer: Viewer,
         dialect: Any,
         schema: str | None = None,
-    ) -> SearchStatement:
-        """Render one request for one caller."""
-        sql, params = cls.query(request, viewer, dialect, schema).to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
+    ) -> None:
+        self._request = request
+        self._viewer = viewer
+        self._dialect = dialect
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this query: the dialect is a property of the tree, no argument."""
+        return self.build(
+            self._request, self._viewer, self._dialect, self._schema
+        ).to_sql()
 
     @classmethod
-    def query(
+    def build(
         cls,
         request: SearchRequest,
         viewer: Viewer,
@@ -855,8 +851,33 @@ class ProjectionQuery:
         "created_at",
     )
 
+    def __init__(
+        self,
+        document: Document,
+        version: DocumentVersion,
+        *,
+        extractor_version: int,
+        dialect: Any,
+        schema: str | None = None,
+    ) -> None:
+        self._document = document
+        self._version = version
+        self._extractor_version = extractor_version
+        self._dialect = dialect
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this insert: the dialect is a property of the tree, no argument."""
+        return self.build(
+            self._document,
+            self._version,
+            extractor_version=self._extractor_version,
+            dialect=self._dialect,
+            schema=self._schema,
+        ).to_sql()
+
     @classmethod
-    def to_sql(
+    def build(
         cls,
         document: Document,
         version: DocumentVersion,
@@ -864,9 +885,9 @@ class ProjectionQuery:
         extractor_version: int,
         dialect: Any,
         schema: str | None = None,
-    ) -> SearchStatement:
-        """Render the insert for one (document, version) pair."""
-        statement = InsertStatement(
+    ) -> Any:
+        """The insert expression for one (document, version) pair."""
+        return InsertStatement(
             dialect,
             into=Table(dialect, "document_search", schema_name=schema),
             columns=list(cls.COLUMNS),
@@ -878,8 +899,6 @@ class ProjectionQuery:
             ),
             or_ignore=True,
         )
-        sql, params = statement.to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
 
     @classmethod
     def values(
@@ -947,8 +966,33 @@ class SuggestionQuery:
     FUZZY_TITLE_THRESHOLD = 0.5
     FUZZY_TAG_THRESHOLD = 0.3
 
+    def __init__(
+        self,
+        request: SearchSuggestRequest,
+        viewer: Viewer,
+        dialect: Any,
+        *,
+        trigram: bool,
+        schema: str | None = None,
+    ) -> None:
+        self._request = request
+        self._viewer = viewer
+        self._dialect = dialect
+        self._trigram = trigram
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this completion query: the dialect is a property of the tree."""
+        return self.build(
+            self._request,
+            self._viewer,
+            self._dialect,
+            trigram=self._trigram,
+            schema=self._schema,
+        ).to_sql()
+
     @classmethod
-    def to_sql(
+    def build(
         cls,
         request: SearchSuggestRequest,
         viewer: Viewer,
@@ -956,8 +1000,8 @@ class SuggestionQuery:
         *,
         trigram: bool,
         schema: str | None = None,
-    ) -> SearchStatement:
-        """Render one completion request for one caller."""
+    ) -> Any:
+        """The completion query expression for one caller."""
         branches: list[Any] = []
         if request.wants(SearchSuggestionKind.TITLE):
             branches.append(cls.title_prefix(request, viewer, dialect, schema))
@@ -967,9 +1011,7 @@ class SuggestionQuery:
             branches.append(cls.tag_prefix(request, dialect, schema))
             if trigram:
                 branches.append(cls.tag_fuzzy(request, dialect, schema))
-        statement = cls.outer(request, dialect, cls.union(dialect, branches))
-        sql, params = statement.to_sql()
-        return SearchStatement(sql=sql, params=tuple(params))
+        return cls.outer(request, dialect, cls.union(dialect, branches))
 
     @classmethod
     def union(cls, dialect: Any, branches: list[Any]) -> Any:
@@ -1239,10 +1281,11 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
-            statement = LexicalSearchQuery.to_sql(
+            query = LexicalSearchQuery(
                 request, viewer, backend.dialect, backend.get_default_schema()
             )
-            result = await backend.execute(statement.sql, statement.params)
+            sql, params = query.to_sql()
+            result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         page = rows[: request.limit]
         return SearchPage(
@@ -1257,34 +1300,47 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.to_sql(
+            query = SuggestionQuery(
                 request,
                 viewer,
                 backend.dialect,
                 trigram=available,
                 schema=backend.get_default_schema(),
             )
-            result = await backend.execute(statement.sql, statement.params)
+            sql, params = query.to_sql()
+            result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(self.suggestion(row) for row in rows)
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery.to_sql(
+            statement = ProjectionQuery(
                 document,
                 version,
                 extractor_version=1,
                 dialect=backend.dialect,
                 schema=backend.get_default_schema(),
             )
-            await backend.execute(statement.sql, statement.params)
+            sql, params = statement.to_sql()
+            await backend.execute(sql, params)
 
     @staticmethod
     async def trigram_available(backend: Any) -> bool:
         """Whether ``pg_trgm`` is installed, probed (never assumed) per call."""
-        result = await backend.execute(
-            "SELECT to_regprocedure('word_similarity(text,text)') IS NOT NULL AS available"
+        probe = QueryStatement(
+            backend.dialect,
+            select=[
+                FunctionCall(
+                    backend.dialect,
+                    "to_regprocedure",
+                    Parameter(backend.dialect, "word_similarity(text,text)"),
+                )
+                .is_not_null()
+                .as_("available")
+            ],
         )
+        sql, params = probe.to_sql()
+        result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return bool(rows and rows[0].get("available"))
 

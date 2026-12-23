@@ -22,6 +22,8 @@ from rhosocial.activerecord.backend.impl.postgres.backend.async_backend import (
     AsyncPostgresBackend,
 )
 from rhosocial.activerecord.backend.impl.postgres.config import PostgresConnectionConfig
+from rhosocial.activerecord.backend.expression import QueryStatement
+from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
 from rhosocial.activerecord.connection.pool.async_pool import AsyncBackendPool
 from rhosocial.activerecord.connection.pool.config import PoolConfig
 
@@ -127,7 +129,11 @@ class PostgresStorage:
             return False
         try:
             async with self.connection(timeout=timeout_seconds) as backend:
-                await backend.execute("SELECT 1")
+                probe = QueryStatement(
+                    backend.dialect, select=[Parameter(backend.dialect, 1)]
+                )
+                sql, params = probe.to_sql()
+                await backend.execute(sql, params)
                 return True
         except Exception:  # noqa: BLE001 - a probe reports, it never raises
             return False
