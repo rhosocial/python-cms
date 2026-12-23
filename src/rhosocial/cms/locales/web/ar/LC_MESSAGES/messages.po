@@ -2434,6 +2434,18 @@ msgstr "المحتوى المُشار إليه"
 msgid "web.context.source.current_message"
 msgstr "الرسالة الحالية"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "المستند"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "النص: %(chars)s من %(limit)s حرفًا"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "مقتطع: يرى المساعد أول %(chars)s حرفًا فقط من النص."
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "بادئة ثابتة"

@@ -1,19 +1,13 @@
 # src/rhosocial/cms/copilot/__init__.py
-"""Copilot context aggregation: typed contracts, the tool seam and services.
+"""Copilot mode: typed contracts, the prompt and the one-call service.
 
-The package prepares the backend of copilot mode: it pulls the current user's
-schedules and contacts through MCP tool callers into a prompt-sized context.
-It never accepts a user id and never stores a token: the caller wires each
-``ToolCaller`` with the already-verified principal's credential.
+The package prepares the backend of copilot mode: it projects the document the
+editor already loaded into a bounded prompt context. It never accepts a user
+id, never stores a token, never reads the database and never calls a downstream
+server -- the caller hands the context in.
 """
 
-from .context import AsyncCopilotContextService
-from .contracts import (
-    ContactSummary,
-    CopilotContext,
-    CopilotPrompt,
-    ScheduleSummary,
-)
+from .contracts import CopilotContext, CopilotDocument, CopilotPrompt
 from .meter import ContextBudgetSource, ContextMeter, ContextRow, ContextSource
 from .parts import CopilotUILabels, CopilotUIParts, ToolTablePayload
 from .service import (
@@ -23,14 +17,7 @@ from .service import (
     CopilotAnswer,
     UsageReportingCompletion,
 )
-from .tools import (
-    ToolArguments,
-    ToolAuthorizationError,
-    ToolCaller,
-    ToolError,
-    ToolResult,
-    ToolUnavailableError,
-)
+from .tools import ToolAuthorizationError, ToolError
 from .turns import (
     CopilotTurnHub,
     CopilotTurnRunner,
@@ -44,9 +31,7 @@ from .turns import (
 
 __all__ = [
     "AsyncCompletionClient",
-    "AsyncCopilotContextService",
     "AsyncCopilotService",
-    "ContactSummary",
     "ContextBudgetSource",
     "ContextMeter",
     "ContextRow",
@@ -54,20 +39,16 @@ __all__ = [
     "ContextWindowCompletion",
     "CopilotAnswer",
     "CopilotContext",
+    "CopilotDocument",
     "CopilotPrompt",
     "CopilotTurnHub",
     "CopilotTurnRunner",
     "CopilotTurnService",
     "CopilotUILabels",
     "CopilotUIParts",
-    "ScheduleSummary",
-    "ToolArguments",
     "ToolAuthorizationError",
-    "ToolCaller",
     "ToolError",
-    "ToolResult",
     "ToolTablePayload",
-    "ToolUnavailableError",
     "TurnFeed",
     "TurnFeedItem",
     "TurnFeedKind",

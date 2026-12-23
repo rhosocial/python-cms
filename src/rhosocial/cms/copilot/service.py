@@ -1,10 +1,14 @@
 # src/rhosocial/cms/copilot/service.py
-"""The copilot service: context aggregation plus one completion call.
+"""The copilot service: one typed prompt in, one completion call out.
+
+The service fetches nothing: the caller (the editor controller) already holds
+the page it rendered, builds the document context from that page, and hands the
+prompt in. That keeps a copilot turn free of extra queries and makes the prompt
+testable with a completion fake alone.
 
 The completion backend is a Protocol, not a client: the llm-center HTTP client
 belongs to an adapter layer that a deployment wires in. The service never sees
-a user id or a token -- the context's tool callers already carry the caller's
-verified credential.
+a user id or a token.
 
 Accounting is optional and separate from the call: a client that also reports
 its token usage implements :class:`UsageReportingCompletion`, one that knows
@@ -20,7 +24,6 @@ from typing import Protocol, runtime_checkable
 from pydantic import BaseModel, ConfigDict
 from rhosocial.agentplane.assist import UsageReport
 
-from .context import AsyncCopilotContextService
 from .contracts import CopilotContext, CopilotPrompt
 
 __all__ = [
@@ -89,12 +92,9 @@ class CopilotAnswer(BaseModel):
 
 
 class AsyncCopilotService:
-    """Compose context aggregation with one completion call per turn."""
+    """Renders the caller's prompt and makes one completion call per turn."""
 
-    def __init__(
-        self, context: AsyncCopilotContextService, completion: AsyncCompletionClient
-    ) -> None:
-        self._context = context
+    def __init__(self, completion: AsyncCompletionClient) -> None:
         self._completion = completion
 
     @property
@@ -106,16 +106,8 @@ class AsyncCopilotService:
         window = source.context_window
         return window if isinstance(window, int) and window > 0 else None
 
-    async def answer(
-        self, question: str, *, schedule_limit: int = 5, contact_limit: int = 5
-    ) -> CopilotAnswer:
-        """Answer *question* from the current user's aggregated context."""
-        prompt = CopilotPrompt(
-            question=question,
-            context=await self._context.gather(
-                schedule_limit=schedule_limit, contact_limit=contact_limit
-            ),
-        )
+    async def answer(self, prompt: CopilotPrompt) -> CopilotAnswer:
+        """Answer the caller's typed prompt, grounded on its document context."""
         reply = await self._completion.complete(prompt.render())
         usage = (
             self._completion.last_usage

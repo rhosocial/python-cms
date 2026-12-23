@@ -2420,6 +2420,18 @@ msgstr "Содержимое ссылок"
 msgid "web.context.source.current_message"
 msgstr "Текущее сообщение"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "Документ"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "Текст: %(chars)s из %(limit)s символов"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "Обрезано: копилот видит только первые %(chars)s символов текста."
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "Стабильно"

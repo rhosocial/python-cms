@@ -2403,6 +2403,18 @@ msgstr "被引用内容"
 msgid "web.context.source.current_message"
 msgstr "当前消息"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "文档"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "正文：%(chars)s / %(limit)s 字符"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "已截断：副驾只能看到正文前 %(chars)s 个字符。"
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "稳定前缀"
