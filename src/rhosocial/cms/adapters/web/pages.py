@@ -56,6 +56,7 @@ from ...controllers.web import (
     WebSearchPage,
 )
 from ...copilot import (
+    CopilotContext,
     CopilotUILabels,
     CopilotUIParts,
     ToolAuthorizationError,
@@ -225,6 +226,39 @@ class AssistStream(BaseModel):
             events=tuple(event.to_json() for event in assist.events),
             events_url=(links.url(f"/edit/{document_id}/turns/{turn}/events") if turn else None),
             cancel_url=(links.url(f"/edit/{document_id}/turns/{turn}/cancel") if turn else None),
+        )
+
+
+class CopilotContextView(BaseModel):
+    """What the copilot panel says about the document it is grounded on.
+
+    Built from the same projection the next turn sends, so the panel can never
+    describe a context the copilot did not receive. ``body_chars`` and
+    ``body_limit`` make the bound visible; ``truncated`` says it was hit.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    title: str
+    locale: str
+    tags: tuple[str, ...] = ()
+    body_chars: int = 0
+    body_limit: int = 0
+    truncated: bool = False
+
+    @classmethod
+    def of(cls, context: CopilotContext) -> CopilotContextView | None:
+        """Project the document context, or ``None`` when it carries none."""
+        document = context.document
+        if document is None:
+            return None
+        return cls(
+            title=document.title,
+            locale=document.locale,
+            tags=document.tags,
+            body_chars=len(document.body),
+            body_limit=document.body_limit,
+            truncated=document.truncated,
         )
 
 
@@ -1883,6 +1917,9 @@ class CmsWebSurface:
             active_tab=tab if tab in self.EDITOR_TABS else "chat",
             assist=assist,
             copilot_parts=copilot_parts,
+            copilot_context=CopilotContextView.of(
+                CopilotContext.of(page.document, page.blocks, title=page.title)
+            ),
             collections=await self.collections_for(page.document.id),
         )
 

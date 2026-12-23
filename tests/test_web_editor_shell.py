@@ -3,8 +3,9 @@
 
 Everything runs on SQLite and a fake browser identity, like the rest of the Web
 tests. The copilot's completion backend is a fake as well: the route is wired
-through the same AsyncCopilotContextService / AsyncCopilotService the
-deployment uses, only the client is substituted.
+through the same AsyncCopilotService the deployment uses, and the document
+context is projected from the page the editor loaded; only the client is
+substituted.
 """
 
 from __future__ import annotations

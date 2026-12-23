@@ -2410,6 +2410,18 @@ msgstr "参照コンテンツ"
 msgid "web.context.source.current_message"
 msgstr "現在のメッセージ"
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr "ドキュメント"
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr "本文: %(chars)s / %(limit)s 文字"
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr "切り詰め: コパイロットは本文の先頭 %(chars)s 文字だけを参照します。"
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr "安定"

@@ -45,6 +45,7 @@ from rhosocial.agentplane.assist import (
 
 from ..clock import Clock
 from ..domain.copilot_events import CopilotError, MessageDelta
+from .contracts import CopilotPrompt
 from .service import AsyncCopilotService, CopilotAnswer
 from .tools import ToolAuthorizationError
 
@@ -252,7 +253,7 @@ class CopilotTurnRunner:
         """The turns whose task is still running, in start order."""
         return tuple(self._tasks)
 
-    def start(self, turn_id: UUID, prompt: str) -> asyncio.Task[None]:
+    def start(self, turn_id: UUID, prompt: CopilotPrompt) -> asyncio.Task[None]:
         """Begin executing ``prompt`` for ``turn_id``; one task per turn."""
         existing = self._tasks.get(turn_id)
         if existing is not None and not existing.done():
@@ -319,7 +320,7 @@ class CopilotTurnRunner:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
-    async def _execute(self, turn_id: UUID, prompt: str) -> None:
+    async def _execute(self, turn_id: UUID, prompt: CopilotPrompt) -> None:
         renewer = asyncio.create_task(self._renew(turn_id))
         try:
             answer = await self._copilot.answer(prompt)
@@ -450,7 +451,7 @@ class CopilotTurnService:
         """Create a running turn in ``session_id``, owned by ``owner``."""
         return await self._store.open(TurnOpen(session_id=session_id, owner=owner))
 
-    def start(self, turn_id: UUID, prompt: str) -> None:
+    def start(self, turn_id: UUID, prompt: CopilotPrompt) -> None:
         """Execute ``prompt`` for ``turn_id`` outside the request's lifetime."""
         if self._runner is None:
             raise RuntimeError("this deployment has no completion client")

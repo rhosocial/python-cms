@@ -31,7 +31,12 @@ from test_web_editor_shell import FailingCompletion, FakeCompletion
 from test_web_surface import CSRF_ALICE, WebShell, sqlite_shell
 
 from rhosocial.cms.clock import Clock
-from rhosocial.cms.copilot import CopilotTurnHub, CopilotTurnService, TurnFeedKind
+from rhosocial.cms.copilot import (
+    CopilotPrompt,
+    CopilotTurnHub,
+    CopilotTurnService,
+    TurnFeedKind,
+)
 from rhosocial.cms.domain.copilot_events import CopilotEventCodec, MessageDelta
 from rhosocial.cms.models import CopilotTurnModel
 from rhosocial.cms.repositories.copilot_turns import ActiveRecordTurnStore
@@ -321,7 +326,7 @@ class TestExecutor:
             assert turns is not None
             session = await shell.container.services.copilot_sessions.create(owner="alice")
             turn = await turns.open(session.id, "alice")
-            turns.start(turn.turn_id, "Anything due?")
+            turns.start(turn.turn_id, CopilotPrompt(question="Anything due?"))
             result = await turns.wait(turn.turn_id)
             events = await turns.events(turn.turn_id)
             record = await turns.record(turn.turn_id)
@@ -342,7 +347,7 @@ class TestExecutor:
             assert turns is not None
             session = await shell.container.services.copilot_sessions.create(owner="alice")
             turn = await turns.open(session.id, "alice")
-            turns.start(turn.turn_id, "Anything due?")
+            turns.start(turn.turn_id, CopilotPrompt(question="Anything due?"))
             result = await turns.wait(turn.turn_id)
             events = await turns.events(turn.turn_id)
             record = await turns.record(turn.turn_id)
@@ -368,7 +373,7 @@ class TestExecutor:
             await store.append(
                 TurnAppend(turn_id=turn.turn_id, expected_seq=0, events=(EVENT_ONE,))
             )
-            turns.start(turn.turn_id, "Please wait.")
+            turns.start(turn.turn_id, CopilotPrompt(question="Please wait."))
             await asyncio.wait_for(completion.started.wait(), timeout=5)
             record = await turns.cancel(turn.turn_id)
             events = await turns.events(turn.turn_id)
@@ -392,7 +397,7 @@ class TestExecutor:
             session = await shell.container.services.copilot_sessions.create(owner="alice")
             turn = await service.open(session.id, "alice")
             before = turn.lease_expires_at
-            service.start(turn.turn_id, "Keep the lease.")
+            service.start(turn.turn_id, CopilotPrompt(question="Keep the lease."))
             await asyncio.wait_for(completion.started.wait(), timeout=5)
             await asyncio.sleep(0.25)
             during = await service.record(turn.turn_id)
@@ -456,7 +461,7 @@ class TestExecutor:
             assert turns is not None
             session = await shell.container.services.copilot_sessions.create(owner="alice")
             turn = await turns.open(session.id, "alice")
-            turns.start(turn.turn_id, "Wait for the shutdown.")
+            turns.start(turn.turn_id, CopilotPrompt(question="Wait for the shutdown."))
             await asyncio.wait_for(completion.started.wait(), timeout=5)
             await turns.shutdown()
             record = await turns.record(turn.turn_id)

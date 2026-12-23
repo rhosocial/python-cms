@@ -2427,6 +2427,18 @@ msgstr ""
 msgid "web.context.source.current_message"
 msgstr ""
 
+#. English: Document
+msgid "web.context.source.document"
+msgstr ""
+
+#. English: Body: %(chars)s of %(limit)s characters
+msgid "web.context.document_body"
+msgstr ""
+
+#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+msgid "web.context.document_truncated"
+msgstr ""
+
 #. English: Stable
 msgid "web.context.stable"
 msgstr ""
