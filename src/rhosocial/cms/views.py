@@ -51,6 +51,7 @@ from .domain import (
     Visibility,
 )
 from .domain.anchor import AnchorSelector, ContentAnchor
+from .domain.blocks import BaseBlock
 
 
 class DocumentView(BaseModel):
@@ -533,13 +534,13 @@ class SectionView(BaseModel):
         )
 
     @staticmethod
-    def line_of(block: Any) -> str:
+    def line_of(block: BaseBlock) -> str:
         """One block as a readable line: its kind, text and remaining payload."""
         payload = block.model_dump(mode="json")
         kind = str(payload.pop("type", "block"))
         payload.pop("id", None)
         payload.pop("content", None)
-        text: str | None = getattr(block, "plain_text", None)
+        text: str | None = block.plain_text
         if text is None:
             legacy = payload.pop("text", None)
             text = legacy if isinstance(legacy, str) else None
