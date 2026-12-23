@@ -17,6 +17,7 @@ from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from support import Blocks, Documents, Identifiers, Times
 
 from rhosocial.cms.domain import (
@@ -69,7 +70,6 @@ from rhosocial.cms.domain.search import CjkBigrams, Headline, LexicalRanker
 from rhosocial.cms.inputs import SearchQueryInput, SearchSuggestInput
 from rhosocial.cms.repositories import InMemorySearchRepository
 from rhosocial.cms.repositories.documents import DocumentDetail
-from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from rhosocial.cms.repositories.search import LexicalSearchQuery, SuggestionQuery
 from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.services import FixedClock, SearchService
@@ -1177,7 +1177,7 @@ class TestProjectionDdl:
             'ON "document_search" USING GIN ("tsv_cjk") WHERE "tsv_cjk" IS NOT NULL'
         ) in joined
 
-    def test_the_search_functions_and_trigger_are_emitted(
+    def test_the_search_functions_are_emitted(
         self, statements: tuple[str, ...]
     ) -> None:
         joined = "\n".join(statements)
@@ -1186,10 +1186,9 @@ class TestProjectionDdl:
             '"search_text"',
             '"search_cjk"',
             '"search_cjk_query"',
-            '"document_versions_project_search"',
         ):
             assert f"CREATE OR REPLACE FUNCTION {name}" in joined
-        assert 'CREATE TRIGGER "document_versions_project_search"' in joined
+        assert 'CREATE TRIGGER "document_versions_project_search"' not in joined
 
     def test_the_functions_resolve_the_deployment_schema_themselves(
         self, statements: tuple[str, ...]
@@ -1197,19 +1196,19 @@ class TestProjectionDdl:
         # The backend no longer sets a session search_path, so a function body
         # names the schema it was generated for.
         functions = [sql for sql in statements if "CREATE OR REPLACE FUNCTION" in sql]
-        assert len(functions) == 5
+        assert len(functions) == 4
         for sql in functions:
             assert 'SET search_path = "tenant_cms", public' in sql
 
-    def test_the_trigger_name_stays_unqualified(self, statements: tuple[str, ...]) -> None:
-        create = next(
-            sql
-            for sql in statements
-            if sql.startswith('CREATE TRIGGER "document_versions_project_search"')
+    def test_the_old_projection_trigger_is_dropped(self, statements: tuple[str, ...]) -> None:
+        # The projection is written application-side from the assembled tree;
+        # applying the schema removes the trigger a database may still carry.
+        joined = "\n".join(statements)
+        assert (
+            'DROP TRIGGER IF EXISTS "document_versions_project_search" '
+            'ON "document_versions"' in joined
         )
-        assert 'ON "document_versions"' in create
-        assert "EXECUTE FUNCTION" in create
-        assert '"tenant_cms".""' not in create
+        assert '"tenant_cms".""' not in joined
 
     def test_without_a_schema_no_function_declares_one(self) -> None:
         from rhosocial.cms.schema.document_search import SearchDdl

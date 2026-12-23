@@ -76,9 +76,13 @@ class ActiveRecordDraftRepository(DraftRepository):
     async def get(self, document_id: UUID) -> Draft | None:
         async with self._scope():
             row = cast(DraftModel | None, await DraftModel.find_one(document_id))
+            blocks = None
+            if row is not None and self._blocks is not None and row.version_id is not None:
+                trees = await self._blocks.load_versions([row.version_id])
+                blocks = trees.get(row.version_id)
         if row is None:
             return None
-        return DocumentRowMapper.to_draft(row)
+        return DocumentRowMapper.to_draft(row, blocks=blocks)
 
     async def upsert(self, draft: Draft) -> Draft:
         async with self._scope(write=True):

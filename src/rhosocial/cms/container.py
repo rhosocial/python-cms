@@ -89,6 +89,7 @@ from .repositories import (
     SuggestionRepository,
     TagLabelDirectory,
     TagRepository,
+    VersionProjection,
 )
 from .services import (
     AsyncEmbeddingProvider,
@@ -252,7 +253,10 @@ class Container:
         resolved_source = credential_source or cls.credential_source_from(
             settings, resolved_identity
         )
-        resolved_repositories = repositories or cls.repositories_from(resolved_storage)
+        resolved_repositories = repositories or cls.repositories_from(
+            resolved_storage,
+            projection=ActiveRecordSearchRepository(resolved_storage),
+        )
         resolved_clock = clock if clock is not None else Clock()
         resolved_copilot = cls.copilot_from(completion)
 
@@ -445,18 +449,29 @@ class Container:
         )
 
     @classmethod
-    def repositories_from(cls, storage: Storage) -> Repositories:
+    def repositories_from(
+        cls,
+        storage: Storage,
+        *,
+        projection: VersionProjection | None = None,
+    ) -> Repositories:
         """The production repositories, all sharing the container's pool.
 
         The block store is one object shared by the document and draft
         repositories: both write the same two tables, and a draft's working
         mapping and a version's snapshot must agree on the encoding.
+        ``projection`` is the application-side search projection, wired by
+        :meth:`from_settings` where a search backend exists.
         """
         blocks = ActiveRecordBlockStore(storage)
         return Repositories(
             collections=ActiveRecordCollectionRepository(storage),
             collection_members=ActiveRecordCollectionMemberRepository(storage),
-            documents=ActiveRecordDocumentRepository(storage, blocks=blocks),
+            documents=ActiveRecordDocumentRepository(
+                storage,
+                blocks=blocks,
+                projection=projection,
+            ),
             drafts=ActiveRecordDraftRepository(storage, blocks=blocks),
             publications=ActiveRecordPublicationRepository(storage),
             suggestions=ActiveRecordSuggestionRepository(storage),

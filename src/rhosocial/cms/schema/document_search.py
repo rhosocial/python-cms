@@ -1,12 +1,13 @@
 # src/rhosocial/cms/schema/document_search.py
 """DDL of ``cms.document_search`` and the PostgreSQL text-search machinery.
 
-The table is a derived projection: one row per immutable version, filled by a
-trigger on ``document_versions``. The expression layer can build the table and
-the plain indexes, but not the search functions, the trigger or the GIN
-operator classes, so those are emitted as raw, idempotent SQL from
-:class:`SearchDdl` -- the one place raw SQL is allowed besides a projection
-query, and unqualified like every other statement of this package.
+The table is a derived projection: one row per immutable version. It used to
+be filled by a trigger on ``document_versions``; once blocks are normalized the
+trigger cannot assemble a tree, so the projection is written application-side
+from the assembled block tree (the version repository does it in the version's
+own transaction). The trigger is dropped when the schema is applied. The raw
+SQL below builds the search functions the projection statement calls -- the
+expression layer cannot express ``regconfig``, ``tsvector`` or the extraction.
 
 The Python mirror of the extraction lives in
 :mod:`rhosocial.cms.domain.search`; the two must agree on what each block
@@ -204,46 +205,9 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
 $$
 """
 
-    #: One projection row per inserted version; the projection is append-only.
-    TRIGGER_FUNCTION = r"""
-CREATE OR REPLACE FUNCTION "document_versions_project_search"() RETURNS trigger
-LANGUAGE plpgsql
-__SET_PATH__AS $$
-DECLARE
-    doc_locale text;
-    lang regconfig;
-    body text;
-BEGIN
-    SELECT d."locale" INTO doc_locale FROM "documents" d WHERE d."id" = NEW."document_id";
-    IF doc_locale IS NULL THEN
-        RETURN NULL;
-    END IF;
-    lang := "search_lang"(doc_locale);
-    body := "search_text"(NEW."blocks");
-    INSERT INTO "document_search"
-        ("version_id", "document_id", "locale", "lang", "title", "body",
-         "tsv", "tsv_cjk", "block_count", "extractor_version")
-    VALUES (NEW."id", NEW."document_id", doc_locale, lang, NEW."title", body,
-            setweight(to_tsvector(lang, NEW."title"), 'A')
-         || setweight(to_tsvector(lang, coalesce(NEW."summary", '')), 'B')
-         || setweight(to_tsvector(lang, body), 'C'),
-            nullif("search_cjk"(body), ''::tsvector),
-            coalesce(jsonb_array_length(NEW."blocks"), 0),
-            1)
-    ON CONFLICT ("version_id") DO NOTHING;
-    RETURN NULL;
-END;
-$$
-"""
-
+    #: Removes the pre-normalization trigger from a database that still has it.
     TRIGGER_DROP = r"""
 DROP TRIGGER IF EXISTS "document_versions_project_search" ON "document_versions"
-"""
-
-    TRIGGER_CREATE = r"""
-CREATE TRIGGER "document_versions_project_search"
-    AFTER INSERT ON "document_versions"
-    FOR EACH ROW EXECUTE FUNCTION "document_versions_project_search"()
 """
 
     #: Optional trigram indexes: only when the operator installed pg_trgm.
@@ -310,15 +274,17 @@ ON CONFLICT ("version_id") DO NOTHING
 
     @classmethod
     def ordered(cls) -> tuple[str, ...]:
-        """The statements in the order their dependencies require."""
+        """The statements in the order their dependencies require.
+
+        The trigger drop is kept so applying the schema to a database from
+        before the normalized blocks removes the old projection trigger.
+        """
         return (
             cls.SEARCH_LANG,
             cls.SEARCH_CJK,
             cls.SEARCH_CJK_QUERY,
             cls.SEARCH_TEXT,
-            cls.TRIGGER_FUNCTION,
             cls.TRIGGER_DROP,
-            cls.TRIGGER_CREATE,
             cls.TRIGRAM_INDEXES,
         )
 

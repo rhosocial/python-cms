@@ -13,7 +13,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from typing import cast
+from typing import Any, Protocol, cast
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -73,6 +73,25 @@ class DocumentDetail(BaseModel):
 
     document: Document
     head: DocumentVersion | None = None
+
+
+class VersionProjection(Protocol):
+    """Writes one version's search projection in the caller's transaction.
+
+    The version repository owns the transaction; the search implementation
+    owns the projection statement. Passing the backend keeps the projection in
+    the same transaction as the version it describes -- the one reason this
+    seam exists instead of the plain repository port.
+    """
+
+    async def project_in(
+        self,
+        backend: Any,
+        document: Document,
+        version: DocumentVersion,
+    ) -> None:
+        """Insert the projection row of ``version`` through ``backend``."""
+        ...
 
 
 class DocumentRowMapper:
@@ -144,15 +163,21 @@ class DocumentRowMapper:
         )
 
     @staticmethod
-    def to_version(row: DocumentVersionModel) -> DocumentVersion:
-        """Project a ``cms.document_versions`` row into the domain version."""
+    def to_version(row: DocumentVersionModel, blocks: BlockList | None = None) -> DocumentVersion:
+        """Project a ``cms.document_versions`` row into the domain version.
+
+        ``blocks`` is the tree assembled from the normalized mapping rows. When
+        it is absent (a version written before the normalized model, not yet
+        backfilled) the JSONB snapshot on the row is read instead -- the
+        archive column stays readable, it is just no longer the live path.
+        """
         return DocumentVersion(
             id=row.id,
             document_id=row.document_id,
             version_no=row.version_no,
             title=row.title,
             summary=row.summary,
-            blocks=BlockList.model_validate(row.blocks),
+            blocks=BlockList.model_validate(row.blocks) if blocks is None else blocks,
             block_schema_version=row.block_schema_version,
             note=row.note,
             source=VersionSource(row.source),
@@ -354,14 +379,19 @@ class DocumentRowMapper:
         )
 
     @staticmethod
-    def to_draft(row: DraftModel) -> Draft:
-        """Project a ``cms.drafts`` row into the domain autosave."""
+    def to_draft(row: DraftModel, blocks: BlockList | None = None) -> Draft:
+        """Project a ``cms.drafts`` row into the domain autosave.
+
+        ``blocks`` is the working tree assembled from the draft's mapping
+        rows; without it (no block store, or a row written before the
+        normalized model) the JSONB snapshot on the row is read instead.
+        """
         return Draft(
             document_id=row.document_id,
             base_version_id=row.base_version_id,
             title=row.title,
             summary=row.summary,
-            blocks=BlockList.model_validate(row.blocks),
+            blocks=BlockList.model_validate(row.blocks) if blocks is None else blocks,
             block_schema_version=row.block_schema_version,
             revision=row.revision,
             updated_by=row.updated_by,
@@ -479,9 +509,12 @@ class ActiveRecordDocumentRepository(DocumentRepository):
     class-level backend is used directly.
 
     ``blocks`` is the normalized block store: every version append also writes
-    its block and mapping rows in the same transaction. The JSONB snapshot on
-    the version row is written alongside (dual write) until the archive-only
-    switch.
+    its block and mapping rows in the same transaction, and every version read
+    assembles its tree from them (the JSONB snapshot stays as archive).
+
+    ``projection`` writes the search projection from the assembled tree: the
+    database trigger cannot assemble a tree, so the projection is the
+    application's job, in the same transaction as the version it describes.
     """
 
     def __init__(
@@ -489,9 +522,11 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         connections: ConnectionSource | None = None,
         *,
         blocks: BlockStore | None = None,
+        projection: VersionProjection | None = None,
     ) -> None:
         self._connections = connections
         self._blocks = blocks
+        self._projection = projection
 
     @asynccontextmanager
     async def _scope(self) -> AsyncIterator[None]:
@@ -503,15 +538,16 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             yield
 
     @asynccontextmanager
-    async def _write_scope(self) -> AsyncIterator[None]:
+    async def _write_scope(self) -> AsyncIterator[Any]:
         """A transactional connection for a multi-row write."""
         if self._connections is None:
-            async with DocumentModel.backend().transaction():
-                yield
+            backend = DocumentModel.backend()
+            async with backend.transaction():
+                yield backend
             return
         async with self._connections.connection() as backend:
             async with backend.transaction():
-                yield
+                yield backend
 
     async def get(self, document_id: UUID) -> DocumentDetail | None:
         async with self._scope():
@@ -529,7 +565,8 @@ class ActiveRecordDocumentRepository(DocumentRepository):
                 )
                 if version_row is None:
                     raise VersionNotFoundError(document_id, row.head_version_id)
-                head = DocumentRowMapper.to_version(version_row)
+                trees = await self._load_trees([version_row.id])
+                head = DocumentRowMapper.to_version(version_row, blocks=trees.get(version_row.id))
             return DocumentDetail(
                 document=DocumentRowMapper.to_document(row, hydrated),
                 head=head,
@@ -545,12 +582,16 @@ class ActiveRecordDocumentRepository(DocumentRepository):
                 list[DocumentVersionModel],
                 await DocumentVersionModel.find_all({"document_id": document_id}),
             )
+            trees = await self._load_trees([item.id for item in version_rows])
         document = DocumentRowMapper.to_document(row, hydrated)
         history = VersionHistory(
             document_id=document_id,
             versions=tuple(
                 sorted(
-                    (DocumentRowMapper.to_version(item) for item in version_rows),
+                    (
+                        DocumentRowMapper.to_version(item, blocks=trees.get(item.id))
+                        for item in version_rows
+                    ),
                     key=lambda version: version.version_no,
                 )
             ),
@@ -570,10 +611,11 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         the memberships are inserted in the same transaction, so the two cannot
         disagree at the moment the create commits.
         """
-        async with self._write_scope():
+        async with self._write_scope() as backend:
             await DocumentRowMapper.from_document(document).save()
             await DocumentRowMapper.from_version(version).save()
             await self._save_blocks(version)
+            await self._project(backend, document, version)
             for tag in tags:
                 await DocumentRowMapper.from_tag_assignment(
                     TagAssignment(
@@ -606,6 +648,23 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             at=version.created_at,
         )
 
+    async def _load_trees(self, version_ids: Sequence[UUID]) -> dict[UUID, BlockList]:
+        """The assembled trees of the named versions, empty without a store."""
+        if self._blocks is None or not version_ids:
+            return {}
+        return await self._blocks.load_versions(version_ids)
+
+    async def _project(
+        self,
+        backend: Any,
+        document: Document,
+        version: DocumentVersion,
+    ) -> None:
+        """Write the search projection of one version, in this transaction."""
+        if self._projection is None:
+            return
+        await self._projection.project_in(backend, document, version)
+
     @staticmethod
     def _apply_head_change(row: DocumentModel, document: Document) -> None:
         """Copy the mutable side of a head change onto its row."""
@@ -630,7 +689,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         one mutable side of the pair, and it is updated from the domain value
         the editor already validated.
         """
-        async with self._write_scope():
+        async with self._write_scope() as backend:
             row = cast(DocumentModel | None, await DocumentModel.find_one(result.document.id))
             if row is None:
                 raise DocumentNotFoundError(result.document.id)
@@ -646,6 +705,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             await row.save()
             await DocumentRowMapper.from_version(result.version).save()
             await self._save_blocks(result.version)
+            await self._project(backend, result.document, result.version)
         return DocumentDetail(document=result.document, head=result.version)
 
     async def update_document(self, document: Document) -> Document:
@@ -675,7 +735,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
         a conflict rather than a lost update, and no half-accepted suggestion
         can be observed.
         """
-        async with self._write_scope():
+        async with self._write_scope() as backend:
             row = cast(DocumentModel | None, await DocumentModel.find_one(acceptance.document.id))
             if row is None:
                 raise DocumentNotFoundError(acceptance.document.id)
@@ -701,6 +761,7 @@ class ActiveRecordDocumentRepository(DocumentRepository):
             await row.save()
             await DocumentRowMapper.from_version(acceptance.version).save()
             await self._save_blocks(acceptance.version)
+            await self._project(backend, acceptance.document, acceptance.version)
             suggestion_row.status = acceptance.suggestion.status.value
             suggestion_row.decided_by = acceptance.suggestion.decided_by
             suggestion_row.decided_at = acceptance.suggestion.decided_at
