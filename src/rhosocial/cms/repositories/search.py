@@ -283,6 +283,24 @@ class LexicalSearchQuery:
     HEADLINE_OPTIONS = "StartSel=<mark>, StopSel=</mark>, MaxWords=25, MinWords=8, MaxFragments=1"
     CJK_PRIMARIES = ("zh", "ja", "ko")
 
+    def __init__(
+        self,
+        request: SearchRequest,
+        viewer: Viewer,
+        dialect: Any,
+        schema: str | None = None,
+    ) -> None:
+        self._request = request
+        self._viewer = viewer
+        self._dialect = dialect
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this query: the dialect is a property of the tree, no argument."""
+        return self.build(
+            self._request, self._viewer, self._dialect, self._schema
+        ).to_sql()
+
     @classmethod
     def build(
         cls,
@@ -833,6 +851,31 @@ class ProjectionQuery:
         "created_at",
     )
 
+    def __init__(
+        self,
+        document: Document,
+        version: DocumentVersion,
+        *,
+        extractor_version: int,
+        dialect: Any,
+        schema: str | None = None,
+    ) -> None:
+        self._document = document
+        self._version = version
+        self._extractor_version = extractor_version
+        self._dialect = dialect
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this insert: the dialect is a property of the tree, no argument."""
+        return self.build(
+            self._document,
+            self._version,
+            extractor_version=self._extractor_version,
+            dialect=self._dialect,
+            schema=self._schema,
+        ).to_sql()
+
     @classmethod
     def build(
         cls,
@@ -922,6 +965,31 @@ class SuggestionQuery:
 
     FUZZY_TITLE_THRESHOLD = 0.5
     FUZZY_TAG_THRESHOLD = 0.3
+
+    def __init__(
+        self,
+        request: SearchSuggestRequest,
+        viewer: Viewer,
+        dialect: Any,
+        *,
+        trigram: bool,
+        schema: str | None = None,
+    ) -> None:
+        self._request = request
+        self._viewer = viewer
+        self._dialect = dialect
+        self._trigram = trigram
+        self._schema = schema
+
+    def to_sql(self) -> Any:
+        """Render this completion query: the dialect is a property of the tree."""
+        return self.build(
+            self._request,
+            self._viewer,
+            self._dialect,
+            trigram=self._trigram,
+            schema=self._schema,
+        ).to_sql()
 
     @classmethod
     def build(
@@ -1213,10 +1281,10 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
-            statement = LexicalSearchQuery.build(
+            query = LexicalSearchQuery(
                 request, viewer, backend.dialect, backend.get_default_schema()
             )
-            sql, params = statement.to_sql()
+            sql, params = query.to_sql()
             result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         page = rows[: request.limit]
@@ -1232,21 +1300,21 @@ class ActiveRecordSearchRepository(SearchRepository):
     ) -> tuple[SearchSuggestion, ...]:
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
-            statement = SuggestionQuery.build(
+            query = SuggestionQuery(
                 request,
                 viewer,
                 backend.dialect,
                 trigram=available,
                 schema=backend.get_default_schema(),
             )
-            sql, params = statement.to_sql()
+            sql, params = query.to_sql()
             result = await backend.execute(sql, params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(self.suggestion(row) for row in rows)
 
     async def project(self, document: Document, version: DocumentVersion) -> None:
         async with self._scope() as backend:
-            statement = ProjectionQuery.build(
+            statement = ProjectionQuery(
                 document,
                 version,
                 extractor_version=1,
