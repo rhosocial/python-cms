@@ -509,6 +509,7 @@ class EmbeddingSql:
         query: EmbeddingVector,
         *,
         viewer: Viewer,
+        dialect: Any,
         limit: int = NEIGHBOUR_POOL,
         parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
     ) -> EmbeddingStatement:
@@ -529,7 +530,7 @@ class EmbeddingSql:
         model = parameters.add(query.model)
         dims = parameters.add(query.dims)
         wanted = parameters.add([int(part) for part in parts])
-        visibility = VisibilityPredicate.predicate("d", viewer, parameters)
+        visibility = VisibilityPredicate.predicate(dialect, "d", viewer, parameters)
         order = parameters.add(query.to_text())
         bound = parameters.add(limit)
         sql = (
@@ -767,13 +768,14 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         limit: int = NEIGHBOUR_POOL,
         parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
     ) -> tuple[EmbeddingNeighbour, ...]:
-        statement = EmbeddingSql.nearest(
-            query,
-            viewer=viewer,
-            limit=limit,
-            parts=parts,
-        )
         async with self.scope() as backend:
+            statement = EmbeddingSql.nearest(
+                query,
+                viewer=viewer,
+                dialect=backend.dialect,
+                limit=limit,
+                parts=parts,
+            )
             result = await backend.execute(statement.sql, statement.params)
         rows = cast(list[dict[str, Any]], result.data or [])
         return tuple(EmbeddingRowMapper.neighbour(row) for row in rows)
