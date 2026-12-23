@@ -270,6 +270,47 @@ class BaseBlock(BaseModel):
     lang: LanguageTag | None = Field(default=None, exclude_if=BaseBlockRules.is_unset)
     style: BlockStyle | None = Field(default=None, exclude_if=StyleRules.is_unset)
 
+    @property
+    def plain_text(self) -> str | None:
+        """The readable text projection, when this block kind carries one.
+
+        A block without text answers ``None``; text-bearing kinds override
+        this with their projection, so a reader never has to probe for it.
+        """
+        return None
+
+    def markdown(self) -> str | None:
+        """The Markdown projection, when this block kind carries one."""
+        return None
+
+    @property
+    def readable_description(self) -> BlockDescription | None:
+        """The authored long description, when this block kind declares one.
+
+        The tuple below is the declaration of which kinds carry the field, so
+        an adapter reads one accessor instead of probing for the attribute.
+        """
+        if isinstance(
+            self,
+            (TableBlock, MermaidBlock, ImageBlock, FileBlock, DocumentBlock, ChemistryBlock),
+        ):
+            return self.description
+        return None
+
+    @property
+    def alternative_block_id(self) -> BlockId | None:
+        """The id of the block carrying this one's equivalent, when declared."""
+        if isinstance(self, (TableBlock, MermaidBlock, ImageBlock, ChemistryBlock)):
+            return self.alternative_id
+        return None
+
+    @property
+    def spoken_summary(self) -> BlockSpeech | None:
+        """The authored spoken summary, when this block kind declares one."""
+        if isinstance(self, (TableBlock, CodeBlock, LatexBlock, MermaidBlock, ChemistryBlock)):
+            return self.speech
+        return None
+
 
 class TextBlock(BaseBlock):
     """Base of every block whose payload is a run of inline nodes.
@@ -896,12 +937,12 @@ class GroupBlock(BaseBlock):
         parts: list[str] = []
         for block in self.blocks:
             if projection == "markdown":
-                renderer = getattr(block, "markdown", None)
-                if callable(renderer):
-                    parts.append(str(renderer()))
+                rendered = block.markdown()
+                if rendered is not None:
+                    parts.append(rendered)
                     continue
-            text = getattr(block, "plain_text", None)
-            if isinstance(text, str):
+            text = block.plain_text
+            if text is not None:
                 parts.append(text)
             elif isinstance(block, ListBlock):
                 parts.append("\n".join(block.items))

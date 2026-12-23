@@ -669,7 +669,7 @@ class EditorRow:
             transcript=(
                 str(block.transcript or "") if isinstance(block, (AudioBlock, VideoBlock)) else ""
             ),
-            description=str(getattr(block, "description", "") or ""),
+            description=str(block.readable_description or ""),
             mime_type=(str(block.mime_type or "") if isinstance(block, FileBlock) else ""),
             byte_size="" if size is None else str(size),
             page_count="" if pages is None else str(pages),
