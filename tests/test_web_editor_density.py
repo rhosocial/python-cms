@@ -605,9 +605,7 @@ class TestComposerLayout:
                 document_id = str(created["document"]["id"])
                 for language in LANGUAGES:
                     cookies = {**shell.cookies(), "RHOSOCIAL_LOCALE": language}
-                    response = await client.get(
-                        f"{shell.base}/edit/{document_id}", cookies=cookies
-                    )
+                    response = await client.get(f"{shell.base}/edit/{document_id}", cookies=cookies)
                     assert response.status_code == 200, language
                     panel = Canvas.chat_panel(response.text)
 
