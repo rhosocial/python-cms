@@ -12,7 +12,6 @@ declared schema, else the connection default, else nothing (PostgreSQL's own
 
 from __future__ import annotations
 
-import json
 from typing import Any, ClassVar
 
 from rhosocial.activerecord.interface.update import IDataPreparationBehavior
@@ -20,21 +19,20 @@ from rhosocial.activerecord.model import AsyncActiveRecord
 
 
 class JsonbFieldsMixin(IDataPreparationBehavior):
-    """Serialise JSONB-bound fields into the JSON text PostgreSQL receives.
+    """Hand JSONB-bound fields to the driver as Python values.
 
-    A ``prepare_save_data`` hook rather than a validator: the value has to be
-    written in the same statement as the field it comes from, and the hook also
-    covers bulk inserts, which never pass through the single-row insert path.
-    Subclasses name their JSONB columns in ``__jsonb_fields__``.
+    PostgreSQL's adapter owns JSON encoding. Pre-serialising here stored a
+    JSON *string* in a ``jsonb`` column (double encoding), so SQL predicates
+    over the column -- ``visibility ->> 'audience'`` -- read NULL and the
+    audience check silently matched nothing. The declared field types are
+    already JSON (``dict`` / ``list``), so the hook passes them through; it
+    stays as the named seam because the write happens in the same statement
+    as the field and must also cover bulk inserts.
     """
 
     __jsonb_fields__: ClassVar[tuple[str, ...]] = ()
 
     def prepare_save_data(self, data: dict[str, Any], is_new: bool) -> dict[str, Any]:
-        for name in self.__jsonb_fields__:
-            value = data.get(name)
-            if isinstance(value, (dict, list)):
-                data[name] = json.dumps(value, ensure_ascii=False)
         return data
 
 
