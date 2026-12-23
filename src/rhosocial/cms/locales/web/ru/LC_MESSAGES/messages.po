@@ -2483,3 +2483,15 @@ msgstr "Соединение потеряно; переподключение…
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "Копилот отвечает…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "Шаг %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "Проверьте это предложение."
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "Результат инструмента"

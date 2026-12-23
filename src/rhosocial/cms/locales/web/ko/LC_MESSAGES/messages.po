@@ -2473,3 +2473,15 @@ msgstr "연결이 끊겼습니다. 다시 연결하는 중…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "코파일럿이 답변하고 있습니다…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "단계 %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "이 제안을 검토하세요."
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "도구 결과"

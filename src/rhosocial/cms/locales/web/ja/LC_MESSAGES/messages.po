@@ -2473,3 +2473,15 @@ msgstr "接続が切れました。再接続しています…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "コパイロットが回答しています…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "ステップ %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "この提案を確認してください。"
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "ツールの結果"
