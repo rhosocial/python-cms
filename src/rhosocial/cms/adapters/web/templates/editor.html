@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import block_label, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
 {% from "_collection_macros.html" import role_label with context %}
+{% from "ui_parts.html" import ui_part %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
 {% block head %}<script src="{{ assets.editor }}" defer></script>
 <link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
@@ -488,18 +489,14 @@
           </p>
           {% endif %}
         </li>
-        {% if assist.outcome == 'answered' and assist.answer %}
+        {% if copilot_parts %}
         <li class="chat-message chat-message--assistant">
           <p class="chat-message__author small muted">{{ gettext("web.assist.copilot") }}</p>
-          <p class="chat-message__body">{{ assist.answer }}</p>
+          {% for part in copilot_parts %}{{ ui_part(part) }}{% endfor %}
           {% if assist.warnings %}
           <p class="small muted">{{ gettext("web.assist.degraded") % {"warnings": assist.warnings | join("; ")} }}</p>
           {% endif %}
         </li>
-        {% elif assist.outcome == 'unavailable' %}
-        <li class="chat-message chat-message--notice" role="status">{{ gettext("web.assist.unavailable") }}</li>
-        {% elif assist.outcome == 'unknown_reference' %}
-        <li class="chat-message chat-message--error" role="alert">{{ gettext("web.assist.unknown_reference") }}</li>
         {% elif assist.outcome == 'failed' %}
         <li class="chat-message chat-message--error" role="alert">{{ gettext("web.assist.failed") }}</li>
         {% elif assist.outcome == 'cancelled' %}

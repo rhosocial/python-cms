@@ -2466,3 +2466,15 @@ msgstr "连接已断开，正在重连…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "副驾驶正在回答…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "步骤 %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "请审阅这条建议。"
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "工具结果"

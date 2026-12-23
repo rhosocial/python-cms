@@ -13,7 +13,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -1168,15 +1168,24 @@ class RestoreForm(BaseModel):
 
 
 class SuggestionDecisionForm(BaseModel):
-    """The accept POST: the document revision the reviewer saw."""
+    """The accept POST: the document revision the reviewer saw and the button.
+
+    ``decision`` is the button of a confirm form: ``confirm`` accepts and
+    ``cancel`` rejects. It defaults to ``confirm`` so the plain accept form
+    (which has no such button) keeps meaning accept.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     expected_revision: int = Field(ge=0)
+    decision: Literal["confirm", "cancel"] = "confirm"
 
     @classmethod
     def from_values(cls, values: Mapping[str, Any]) -> SuggestionDecisionForm:
-        return cls(expected_revision=int(FormValues.one(values, "expected_revision")))
+        return cls(
+            expected_revision=int(FormValues.one(values, "expected_revision")),
+            decision=FormValues.one(values, "decision") or "confirm",
+        )
 
 
 class TagsForm(BaseModel):

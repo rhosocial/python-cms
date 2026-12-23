@@ -2497,3 +2497,15 @@ msgstr "انقطع الاتصال؛ جارٍ إعادة الاتصال…"
 #. English: The copilot is answering…
 msgid "web.assist.streaming"
 msgstr "المساعد يجيب…"
+
+#. English: Step %(index)s
+msgid "web.assist.step"
+msgstr "الخطوة %(index)s"
+
+#. English: Review this suggestion.
+msgid "web.assist.suggestion"
+msgstr "راجع هذا الاقتراح."
+
+#. English: Tool result
+msgid "web.assist.tool_result"
+msgstr "نتيجة الأداة"
