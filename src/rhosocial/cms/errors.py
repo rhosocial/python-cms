@@ -7,7 +7,9 @@ are a different category: the Pydantic models raise ``ValidationError`` before
 any domain transition runs.
 """
 
+from collections.abc import Mapping
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID
 
 
@@ -512,6 +514,23 @@ class CopilotCompletionError(DomainError):
     """
 
     code = "copilot_completion"
+
+    #: The turn-event code of each category. The panel and the stored event
+    #: read this one vocabulary, so a rate limit is distinguishable from a
+    #: refusal without parsing the error message.
+    EVENT_CODES: ClassVar[Mapping[CompletionFailure, str]] = {
+        CompletionFailure.UNAUTHORIZED: "copilot_unauthorized",
+        CompletionFailure.FORBIDDEN: "copilot_forbidden",
+        CompletionFailure.RATE_LIMITED: "copilot_rate_limited",
+        CompletionFailure.TIMEOUT: "copilot_timeout",
+        CompletionFailure.UNAVAILABLE: "copilot_upstream_unavailable",
+        CompletionFailure.REJECTED: "copilot_rejected",
+    }
+
+    @property
+    def event_code(self) -> str:
+        """The stable turn-event code of this failure's category."""
+        return self.EVENT_CODES[self.failure]
 
     def __init__(
         self,
