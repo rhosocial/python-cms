@@ -32,6 +32,7 @@ from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from rhosocial.agentplane.assist import UIPart
 from rhosocial.webui.assets import WebUIAssets
 from starlette.datastructures import UploadFile
 
@@ -54,7 +55,13 @@ from ...controllers.web import (
     WebPagesController,
     WebSearchPage,
 )
-from ...copilot import ToolAuthorizationError, TurnFeed, TurnFeedKind
+from ...copilot import (
+    CopilotUILabels,
+    CopilotUIParts,
+    ToolAuthorizationError,
+    TurnFeed,
+    TurnFeedKind,
+)
 from ...domain import (
     Audience,
     AudioBlock,
@@ -963,7 +970,7 @@ class CmsWebSurface:
             editor=self._links.url("web-assets/editor.js"),
         )
         self._templates = Environment(
-            loader=FileSystemLoader(str(TEMPLATES_DIR)),
+            loader=FileSystemLoader([str(TEMPLATES_DIR), str(WebUIAssets.macros_directory())]),
             autoescape=select_autoescape(["html"]),
             extensions=["jinja2.ext.i18n"],
         )
@@ -1049,11 +1056,17 @@ class CmsWebSurface:
         language: i18n.WebLanguage,
         identity: BrowserIdentity | None = None,
         status: int = 200,
+        csrf: tuple[str, bool] | None = None,
         **context: Any,
     ) -> HTMLResponse:
-        """Render one template with the deployment- and language-wide context."""
+        """Render one template with the deployment- and language-wide context.
+
+        ``csrf`` is the token decision when the caller already made it -- the
+        editor builds copilot parts that submit it -- and is made here
+        otherwise, so a page always echoes the token its cookie carries.
+        """
         formatter = i18n.LocaleFormat(language.locale)
-        csrf_token, issued = self.csrf_token(identity)
+        csrf_token, issued = csrf if csrf is not None else self.csrf_token(identity)
         body = self._templates.get_template(template).render(
             site=self._container.site,
             links=self._links,
@@ -1837,6 +1850,16 @@ class CmsWebSurface:
         reference_targets = {
             entry.block_id: target for target, entry in references.resolved.items()
         }
+        csrf = self.csrf_token(identity)
+        copilot_parts: tuple[UIPart, ...] = ()
+        if assist is not None:
+            copilot_parts = CopilotUIParts(
+                labels=CopilotUILabels.from_language(language),
+                base_path=self._links.base_path,
+                document_id=page.document.id,
+                expected_revision=page.document.revision,
+                csrf_token=csrf[0],
+            ).panel(assist.events)
         return self.render(
             "editor.html",
             request,
@@ -1844,6 +1867,7 @@ class CmsWebSurface:
             language=language,
             identity=identity,
             status=status,
+            csrf=csrf,
             conflict=error is not None and status == 409,
             page=page,
             rows=rows,
@@ -1858,6 +1882,7 @@ class CmsWebSurface:
             selected=selected,
             active_tab=tab if tab in self.EDITOR_TABS else "chat",
             assist=assist,
+            copilot_parts=copilot_parts,
             collections=await self.collections_for(page.document.id),
         )
 
@@ -2702,6 +2727,11 @@ class CmsWebSurface:
             return self.csrf_page(request, language, identity)
         try:
             form = SuggestionDecisionForm.from_values(values)
+            if form.decision == "cancel":
+                # The confirm form's cancel button posts here too: one form,
+                # one decision route, and reject stays a state-only change.
+                await self._pages.reject_suggestion(document_id, suggestion_id, identity.principal)
+                return self.redirect(f"/edit/{document_id}/suggestions", rejected="1")
             await self._pages.accept_suggestion(
                 document_id,
                 suggestion_id,
