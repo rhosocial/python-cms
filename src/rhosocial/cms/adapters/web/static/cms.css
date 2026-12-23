@@ -560,6 +560,16 @@
   font-weight: 600;
 }
 
+/* The collection is navigation context, never a second heading: it is a
+   bounded crumb even when the title is a long right-to-left string. */
+.editor-topbar__collection {
+  overflow: hidden;
+  max-inline-size: 14rem;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .editor-topbar__who {
   display: inline-flex;
   align-items: center;
@@ -697,8 +707,33 @@
   text-transform: uppercase;
 }
 
+/* Collection context: one wrapping line above the title. Every measure is
+   logical and every text can shrink, so a long translation or a right-to-left
+   collection title wraps instead of moving the title. */
+.doc-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+}
+
+.doc-context__entry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.doc-context--single .cms-chip {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .doc-title {
   inline-size: 100%;
+  min-inline-size: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -708,6 +743,7 @@
   font-weight: var(--font-display-weight);
   letter-spacing: var(--font-display-tracking);
   line-height: var(--font-display-leading);
+  overflow-wrap: anywhere;
 }
 
 .doc-title:hover {
