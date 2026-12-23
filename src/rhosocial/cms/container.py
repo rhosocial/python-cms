@@ -60,6 +60,7 @@ from .media import (
 from .repositories import (
     AccessibilityAckRepository,
     ActiveRecordAccessibilityAckRepository,
+    ActiveRecordBlockStore,
     ActiveRecordCollectionMemberRepository,
     ActiveRecordCollectionRepository,
     ActiveRecordCopilotSessionRepository,
@@ -445,12 +446,18 @@ class Container:
 
     @classmethod
     def repositories_from(cls, storage: Storage) -> Repositories:
-        """The production repositories, all sharing the container's pool."""
+        """The production repositories, all sharing the container's pool.
+
+        The block store is one object shared by the document and draft
+        repositories: both write the same two tables, and a draft's working
+        mapping and a version's snapshot must agree on the encoding.
+        """
+        blocks = ActiveRecordBlockStore(storage)
         return Repositories(
             collections=ActiveRecordCollectionRepository(storage),
             collection_members=ActiveRecordCollectionMemberRepository(storage),
-            documents=ActiveRecordDocumentRepository(storage),
-            drafts=ActiveRecordDraftRepository(storage),
+            documents=ActiveRecordDocumentRepository(storage, blocks=blocks),
+            drafts=ActiveRecordDraftRepository(storage, blocks=blocks),
             publications=ActiveRecordPublicationRepository(storage),
             suggestions=ActiveRecordSuggestionRepository(storage),
             tags=ActiveRecordTagRepository(storage),

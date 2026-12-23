@@ -10,6 +10,7 @@ from .accessibility import (
     ActiveRecordAccessibilityAckRepository,
     InMemoryAccessibilityAckRepository,
 )
+from .blocks import ActiveRecordBlockStore, BlockStore, VersionBlocksQuery
 from .collection_members import (
     ActiveRecordCollectionMemberRepository,
     CollectionMemberRepository,
@@ -59,6 +60,7 @@ from .tags import ActiveRecordTagRepository, TagLabelDirectory, TagRepository
 __all__ = [
     "AccessibilityAckRepository",
     "ActiveRecordAccessibilityAckRepository",
+    "ActiveRecordBlockStore",
     "ActiveRecordCollectionMemberRepository",
     "ActiveRecordCollectionRepository",
     "ActiveRecordCopilotSessionRepository",
@@ -98,4 +100,6 @@ __all__ = [
     "TagLabelDirectory",
     "TagRepository",
     "TurnRowMapper",
+    "BlockStore",
+    "VersionBlocksQuery",
 ]
