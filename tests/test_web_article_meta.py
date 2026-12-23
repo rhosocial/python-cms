@@ -185,6 +185,108 @@ class TestCollectionStrip:
         assert "Multilingual Gallery" in editor.text
         assert f'href="/collections/{gallery["id"]}"' in editor.text
 
+    async def test_the_editor_context_sits_above_the_title_outside_the_meta_row(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Articles.create(shell, client)
+                document_id = article["document"]["id"]
+                gallery = await Collections.create(shell, client)
+                await Collections.add(shell, client, gallery["id"], document_id)
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+                )
+
+        html = editor.text
+        head = html[html.index('<header class="doc-head">') : html.index('class="doc-meta"')]
+        assert "doc-context" in head
+        assert "Multilingual Gallery" in head
+        assert head.index("doc-context") < head.index('id="doc-title"')
+        meta = html[html.index('class="doc-meta"') : html.index('class="doc-head__actions"')]
+        assert "cms-collection-strip" not in meta
+
+    async def test_the_editor_context_names_the_role_and_position(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Articles.create(shell, client)
+                document_id = article["document"]["id"]
+                gallery = await Collections.create(shell, client)
+                await Collections.add(shell, client, gallery["id"], document_id)
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+                )
+
+        assert "Chapter" in editor.text
+        assert "doc-context--single" in editor.text
+
+    async def test_the_editor_title_keeps_its_own_language_and_direction(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Articles.create(shell, client, title="عنوان عربي")
+                document_id = article["document"]["id"]
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+                )
+
+        assert 'dir="auto"' in editor.text
+        assert 'lang="en"' in editor.text
+        assert "عنوان عربي" in editor.text
+        # The document language, not the interface language, is the badge.
+        assert 'class="badge badge--muted numeric" dir="ltr">en</span>' in editor.text
+
+    @pytest.mark.parametrize("language", ["en", "zh_CN", "ar", "fr", "ru", "es"])
+    async def test_the_editor_context_renders_in_every_language(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch, language: str
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Articles.create(shell, client)
+                document_id = article["document"]["id"]
+                gallery = await Collections.create(shell, client)
+                await Collections.add(shell, client, gallery["id"], document_id)
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}",
+                    cookies={**shell.cookies(), LOCALE_COOKIE: language},
+                )
+
+        html = editor.text
+        assert editor.status_code == 200
+        assert "doc-context" in html
+        assert "Multilingual Gallery" in html
+        assert html.index("doc-context") < html.index('id="doc-title"')
+        if language == "ar":
+            assert 'dir="rtl"' in html
+            assert "المجموعات" in html
+
+    async def test_the_collection_context_keeps_one_h1(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from test_a11y_markup import Elements
+
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Articles.create(shell, client)
+                document_id = article["document"]["id"]
+                gallery = await Collections.create(shell, client)
+                await Collections.add(shell, client, gallery["id"], document_id)
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+                )
+
+        elements = Elements.of(editor.text)
+        assert len(elements.named("h1")) == 1
+        canvas = [
+            attrs
+            for attrs in elements.named("section")
+            if "editor-canvas" in attrs.get("class", "")
+        ]
+        assert canvas and canvas[0].get("aria-labelledby") == "doc-title-heading"
+
 
 class TestArticleMeta:
     """The metadata row and the reader's one control over it."""
