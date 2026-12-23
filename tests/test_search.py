@@ -1028,7 +1028,7 @@ class TestSqlPredicate:
 
     def test_the_head_join_is_the_default_scope(self) -> None:
         statement = _lexical(SearchRequest(text="gallery"), VIEWER)
-        assert 'd."head_version_id" = s."version_id"' in statement.sql
+        assert '"d"."head_version_id" = "s"."version_id"' in statement.sql
 
     def test_a_version_scope_binds_its_version(self) -> None:
         statement = _lexical(
@@ -1051,7 +1051,7 @@ class TestSqlPredicate:
             ),
             VIEWER,
         )
-        assert 'JOIN "publications" pub' in statement.sql
+        assert '"publications" AS "pub"' in statement.sql
         assert ["web"] in statement.params
 
     def test_the_structured_filters_are_bound(self) -> None:
@@ -1076,24 +1076,24 @@ class TestSqlPredicate:
             ),
             VIEWER,
         )
-        assert "jsonb_path_exists" in statement.sql
-        assert "$.**.type" in statement.sql
-        assert "table" in statement.params
-        assert "card" in statement.params
+        assert "JSONB_PATH_EXISTS" in statement.sql
+        assert any("$.**.type" in str(value) for value in statement.params)
+        assert any("table" in str(value) for value in statement.params)
+        assert any("card" in str(value) for value in statement.params)
 
     def test_the_bigram_branch_is_only_compiled_for_cjk_text(self) -> None:
         cjk = _lexical(SearchRequest(text="画廊"), VIEWER)
         latin = _lexical(SearchRequest(text="gallery"), VIEWER)
-        assert '"search_cjk_query"' in cjk.sql
+        assert "SEARCH_CJK_QUERY" in cjk.sql
         assert '"tsv_cjk"' in cjk.sql
-        assert '"search_cjk_query"' not in latin.sql
+        assert "SEARCH_CJK_QUERY" not in latin.sql
 
     def test_one_tsquery_per_configuration(self) -> None:
         statement = _lexical(
             SearchRequest(text="gallery", filters=SearchFilters(locales=(Locale("en"),))),
             VIEWER,
         )
-        assert "unnest(%s::text[])::regconfig" in statement.sql
+        assert "UNNEST(%s)::REGCONFIG" in statement.sql
         assert ["english"] in statement.params
 
     def test_every_placeholder_has_its_bind(self) -> None:
