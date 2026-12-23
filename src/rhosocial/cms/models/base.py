@@ -12,6 +12,7 @@ declared schema, else the connection default, else nothing (PostgreSQL's own
 
 from __future__ import annotations
 
+import json
 from typing import Any, ClassVar
 
 from rhosocial.activerecord.interface.update import IDataPreparationBehavior

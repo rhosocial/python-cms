@@ -31,6 +31,7 @@ from rhosocial.activerecord.backend.expression import (
     CreateTableStatement,
     DropTableStatement,
     TableConstraint,
+    TableForeignKeyConstraint,
     TablePrimaryKeyConstraint,
     TableUniqueConstraint,
 )
@@ -161,6 +162,32 @@ class CmsDdl:
             name=name,
             deferrable=deferrable,
             initially_deferred=initially_deferred,
+        )
+
+    def foreign_key(
+        self,
+        columns: list[str],
+        table: str,
+        references: list[str],
+        *,
+        name: str | None = None,
+        on_delete: ReferentialAction | None = None,
+    ) -> TableConstraint:
+        """A table-level ``FOREIGN KEY (<columns>) REFERENCES <table> (<references>)``.
+
+        The table-level form is what a composite reference needs: a column-level
+        constraint names a single column, while a mapping row's parent is
+        identified by ``(version_id, parent_block_id)`` together.
+        """
+        return TableConstraint(
+            self._dialect,
+            branch=TableForeignKeyConstraint(
+                self._dialect,
+                list(columns),
+                (self.table(table), list(references)),
+                on_delete=on_delete,
+            ),
+            name=name,
         )
 
     def drop_table(self, name: str) -> DropTableStatement:
