@@ -1,9 +1,11 @@
 # tests/test_schema.py
-"""DDL assembly: every statement is cms-qualified, ordered and idempotent.
+"""DDL assembly: unqualified statements, ordered and idempotent.
 
 No database is involved: a PostgreSQL dialect renders the statements, which is
 exactly the contract this package owns. Whether the server accepts them is the
-integration suite's job, not this one's.
+integration suite's job, not this one's. The schema is a caller argument, so
+the tests use one that is deliberately not the ``cms`` default: a statement
+that embedded the module constant would fail here.
 """
 
 from __future__ import annotations
@@ -14,6 +16,9 @@ from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.tables import ALL_TABLES, DROP_ORDER
 
+#: Deliberately not ``tables.SCHEMA``: proves the DDL uses its argument.
+DEPLOYED_SCHEMA = "tenant_cms"
+
 
 @pytest.fixture
 def dialect() -> PostgresDialect:
@@ -21,28 +26,36 @@ def dialect() -> PostgresDialect:
     return PostgresDialect(version=(18, 0, 0))
 
 
-def sql_of(dialect: PostgresDialect) -> tuple[str, ...]:
+def sql_of(dialect: PostgresDialect, schema: str = DEPLOYED_SCHEMA) -> tuple[str, ...]:
     """The rendered CREATE statements, parameters dropped (all are inline)."""
-    return tuple(sql for sql, _ in CmsSchema.create_statements(dialect))
+    return tuple(sql for sql, _ in CmsSchema.create_statements(dialect, schema))
+
+
+def table_sql(dialect: PostgresDialect, table: str) -> str:
+    prefix = f'CREATE TABLE IF NOT EXISTS "{table}" ('
+    return next(sql for sql in sql_of(dialect) if sql.startswith(prefix))
 
 
 class TestCreateStatements:
     """The CREATE half of the assembly."""
 
-    def test_schema_comes_first(self, dialect: PostgresDialect) -> None:
+    def test_the_given_schema_is_created_first(self, dialect: PostgresDialect) -> None:
         statements = sql_of(dialect)
-        assert statements[0] == 'CREATE SCHEMA IF NOT EXISTS "cms"'
+        assert statements[0] == f'CREATE SCHEMA IF NOT EXISTS "{DEPLOYED_SCHEMA}"'
 
-    def test_every_table_is_schema_qualified_and_idempotent(self, dialect: PostgresDialect) -> None:
+    def test_no_statement_embeds_the_module_constant(self, dialect: PostgresDialect) -> None:
+        assert all('"cms"' not in sql for sql in sql_of(dialect))
+
+    def test_every_table_is_unqualified_and_idempotent(self, dialect: PostgresDialect) -> None:
         tables = [sql for sql in sql_of(dialect) if sql.startswith("CREATE TABLE")]
         assert len(tables) == len(ALL_TABLES)
         for name in ALL_TABLES:
-            prefix = f'CREATE TABLE IF NOT EXISTS "cms"."{name}" ('
+            prefix = f'CREATE TABLE IF NOT EXISTS "{name}" ('
             matching = [sql for sql in tables if sql.startswith(prefix)]
             assert len(matching) == 1, name
 
     def test_documents_declares_its_columns(self, dialect: PostgresDialect) -> None:
-        sql = next(s for s in sql_of(dialect) if '"cms"."documents"' in s and "TABLE" in s)
+        sql = table_sql(dialect, "documents")
         assert '"id" UUID PRIMARY KEY' in sql
         assert '"slug" VARCHAR(200) NOT NULL' in sql
         assert '"locale" VARCHAR(35) NOT NULL' in sql
@@ -52,23 +65,23 @@ class TestCreateStatements:
         assert '"deleted_at" TIMESTAMP WITH TIME ZONE' in sql
 
     def test_versions_cascade_from_documents(self, dialect: PostgresDialect) -> None:
-        sql = next(s for s in sql_of(dialect) if '"cms"."document_versions"' in s)
-        assert 'REFERENCES "cms"."documents"("id") ON DELETE CASCADE' in sql
+        sql = table_sql(dialect, "document_versions")
+        assert 'REFERENCES "documents"("id") ON DELETE CASCADE' in sql
         assert '"blocks" JSONB NOT NULL' in sql
         assert '"version_no" INTEGER NOT NULL CHECK ("version_no" >= 1)' in sql
 
     def test_suggestions_reference_document_and_base_version(
         self, dialect: PostgresDialect
     ) -> None:
-        sql = next(s for s in sql_of(dialect) if '"cms"."suggestions"' in s)
-        assert 'REFERENCES "cms"."documents"("id") ON DELETE CASCADE' in sql
-        assert 'REFERENCES "cms"."document_versions"("id") ON DELETE RESTRICT' in sql
+        sql = table_sql(dialect, "suggestions")
+        assert 'REFERENCES "documents"("id") ON DELETE CASCADE' in sql
+        assert 'REFERENCES "document_versions"("id") ON DELETE RESTRICT' in sql
         assert '"proposed_blocks" JSONB NOT NULL' in sql
 
     def test_slug_unique_only_among_live_rows(self, dialect: PostgresDialect) -> None:
         sql = next(s for s in sql_of(dialect) if "ux_documents_slug_locale" in s)
         assert sql.startswith('CREATE UNIQUE INDEX IF NOT EXISTS "ux_documents_slug_locale"')
-        assert 'ON "cms"."documents" ("slug", "locale")' in sql
+        assert 'ON "documents" ("slug", "locale")' in sql
         assert 'WHERE "deleted_at" IS NULL' in sql
 
     def test_version_numbers_are_unique_per_document(self, dialect: PostgresDialect) -> None:
@@ -76,12 +89,13 @@ class TestCreateStatements:
         assert "UNIQUE" in sql
         assert '("document_id", "version_no")' in sql
 
-    def test_every_index_is_schema_qualified(self, dialect: PostgresDialect) -> None:
+    def test_every_index_is_unqualified(self, dialect: PostgresDialect) -> None:
         indexes = [sql for sql in sql_of(dialect) if sql.startswith("CREATE INDEX")]
         uniques = [sql for sql in sql_of(dialect) if sql.startswith("CREATE UNIQUE INDEX")]
         assert indexes and uniques
         for sql in (*indexes, *uniques):
-            assert 'ON "cms".' in sql
+            assert 'ON "' in sql
+            assert f'ON "{DEPLOYED_SCHEMA}".' not in sql
 
 
 class TestDropStatements:
@@ -89,13 +103,13 @@ class TestDropStatements:
 
     def test_children_are_dropped_before_parents(self, dialect: PostgresDialect) -> None:
         statements = tuple(sql for sql, _ in CmsSchema.drop_statements(dialect))
-        assert statements == tuple(f'DROP TABLE IF EXISTS "cms"."{name}"' for name in DROP_ORDER)
-        assert statements.index('DROP TABLE IF EXISTS "cms"."suggestions"') < statements.index(
-            'DROP TABLE IF EXISTS "cms"."document_versions"'
+        assert statements == tuple(f'DROP TABLE IF EXISTS "{name}"' for name in DROP_ORDER)
+        assert statements.index('DROP TABLE IF EXISTS "suggestions"') < statements.index(
+            'DROP TABLE IF EXISTS "document_versions"'
         )
-        assert statements.index(
-            'DROP TABLE IF EXISTS "cms"."document_versions"'
-        ) < statements.index('DROP TABLE IF EXISTS "cms"."documents"')
+        assert statements.index('DROP TABLE IF EXISTS "document_versions"') < statements.index(
+            'DROP TABLE IF EXISTS "documents"'
+        )
 
     def test_the_schema_itself_is_never_dropped(self, dialect: PostgresDialect) -> None:
         statements = tuple(sql for sql, _ in CmsSchema.drop_statements(dialect))

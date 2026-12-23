@@ -6,29 +6,59 @@ step with the other: the ActiveRecord models (which render the names into every
 statement) and the hand-written DDL under :mod:`rhosocial.cms.schema`. Deriving
 both from one constant removes the class of bug rather than the instance.
 
-Every table lives in the ``cms`` PostgreSQL schema (project rule 9): the tables
-keep their plain names and isolation from another application comes from the
-schema qualifier, never from a table-name prefix. Index names, unlike constraint
-names, are schema-global, so they are prefixed with the table they belong to.
+Every table keeps its plain name: isolation from another application comes from
+the deployment's PostgreSQL schema (``CMS_DB_SCHEMA``) applied as the
+connection's ``search_path``, never from a table-name prefix and never from a
+schema baked into a model. Index names, unlike constraint names, are
+schema-global, so they are prefixed with the table they belong to.
 """
 
 from __future__ import annotations
 
-#: The one schema the CMS owns. Nothing here is ever created unqualified.
+#: Default schema for ``CMS_DB_SCHEMA``. It is a settings default only: models
+#: and DDL take the schema from the deployment, never from this constant.
 SCHEMA = "cms"
 
 # ── Tables ───────────────────────────────────────────────────────────────────
 # Declared in dependency order: a referenced table comes before the table that
 # points at it, and DROP_ORDER reverses that.
 
+COLLECTIONS = "collections"
 DOCUMENTS = "documents"
 DOCUMENT_VERSIONS = "document_versions"
+DOCUMENT_SEARCH = "document_search"
+SEARCH_EMBEDDING = "search_embedding"
+SEARCH_EMBEDDING_JOB = "search_embedding_job"
+COLLECTION_MEMBERS = "collection_members"
 SUGGESTIONS = "suggestions"
+TAGS = "tags"
+DOCUMENT_TAGS = "document_tags"
+DRAFTS = "drafts"
+COPILOT_SESSIONS = "copilot_sessions"
+COPILOT_MESSAGES = "copilot_messages"
+COPILOT_TURNS = "copilot_turns"
+COPILOT_TURN_EVENTS = "copilot_turn_events"
+PUBLICATIONS = "publications"
+ACCESSIBILITY_ACKS = "accessibility_acks"
 
 ALL_TABLES: tuple[str, ...] = (
+    COLLECTIONS,
     DOCUMENTS,
     DOCUMENT_VERSIONS,
+    DOCUMENT_SEARCH,
+    SEARCH_EMBEDDING,
+    SEARCH_EMBEDDING_JOB,
+    COLLECTION_MEMBERS,
     SUGGESTIONS,
+    TAGS,
+    DOCUMENT_TAGS,
+    DRAFTS,
+    COPILOT_SESSIONS,
+    COPILOT_MESSAGES,
+    COPILOT_TURNS,
+    COPILOT_TURN_EVENTS,
+    ACCESSIBILITY_ACKS,
+    PUBLICATIONS,
 )
 
 #: Children before parents, so no DROP has to rely on CASCADE.
@@ -37,11 +67,50 @@ DROP_ORDER: tuple[str, ...] = tuple(reversed(ALL_TABLES))
 # ── Indexes ─────────────────────────────────────────────────────────────────
 # Schema-global inside `cms`: the table name is the prefix that keeps them apart.
 
+UX_COLLECTIONS_ROOT_SLUG = "ux_collections_root_slug"
+UX_COLLECTIONS_PARENT_SLUG = "ux_collections_parent_slug"
+
 UX_DOCUMENTS_SLUG_LOCALE = "ux_documents_slug_locale"
 IX_DOCUMENTS_TRANSLATION_GROUP = "ix_documents_translation_group"
 IX_DOCUMENTS_STATUS = "ix_documents_status"
+IX_DOCUMENTS_COLLECTION = "ix_documents_collection"
 
 UX_DOCUMENT_VERSIONS_DOCUMENT_NO = "ux_document_versions_document_no"
 
+IX_DOCUMENT_SEARCH_DOCUMENT = "ix_document_search_document"
+GIN_DOCUMENT_SEARCH_TSV = "gin_document_search_tsv"
+GIN_DOCUMENT_SEARCH_CJK = "gin_document_search_cjk"
+GIN_DOCUMENTS_TITLE_TRGM = "gin_documents_title_trgm"
+GIN_TAGS_NAME_TRGM = "gin_tags_name_trgm"
+
+UX_COLLECTION_MEMBERS_POSITION = "ux_collection_members_position"
+IX_COLLECTION_MEMBERS_DOCUMENT = "ix_collection_members_document"
+IX_COLLECTION_MEMBERS_PINNED_VERSION = "ix_collection_members_pinned_version"
+
 IX_SUGGESTIONS_DOCUMENT_STATUS = "ix_suggestions_document_status"
 IX_SUGGESTIONS_BASE_VERSION = "ix_suggestions_base_version"
+
+UX_TAGS_NORMALIZED_NAME = "ux_tags_normalized_name"
+
+IX_DOCUMENT_TAGS_TAG = "ix_document_tags_tag"
+
+IX_DRAFTS_UPDATED_AT = "ix_drafts_updated_at"
+
+IX_COPILOT_SESSIONS_OWNER_UPDATED = "ix_copilot_sessions_owner_updated"
+IX_COPILOT_SESSIONS_DOCUMENT = "ix_copilot_sessions_document"
+UX_COPILOT_MESSAGES_SESSION_SEQ = "ux_copilot_messages_session_seq"
+IX_COPILOT_MESSAGES_SESSION_CREATED = "ix_copilot_messages_session_created"
+
+IX_COPILOT_TURNS_SESSION = "ix_copilot_turns_session"
+IX_COPILOT_TURNS_LEASE = "ix_copilot_turns_lease"
+
+UX_SEARCH_EMBEDDING_TARGET = "ux_search_embedding_target"
+IX_SEARCH_EMBEDDING_DOCUMENT = "ix_search_embedding_document"
+UX_SEARCH_EMBEDDING_JOB_TARGET = "ux_search_embedding_job_target"
+IX_SEARCH_EMBEDDING_JOB_PENDING = "ix_search_embedding_job_pending"
+
+UX_PUBLICATIONS_DOCUMENT_CHANNEL_ACTIVE = "ux_publications_document_channel_active"
+IX_PUBLICATIONS_VERSION = "ix_publications_version"
+IX_PUBLICATIONS_DOCUMENT_PUBLISHED = "ix_publications_document_published"
+
+IX_ACCESSIBILITY_ACKS_DOCUMENT = "ix_accessibility_acks_document"

@@ -1,14 +1,15 @@
 # src/rhosocial/cms/schema/_ddl.py
-"""Shared DDL construction for the ``cms`` schema.
+"""Shared DDL construction for the CMS tables.
 
 ``rhosocial-activerecord`` gives a model's *declarations*; it does not build
 ``CREATE TABLE`` for an application. This package is the consumer that turns
 those declarations into statements, bound to the active dialect.
 
 DDL stays out of ``models/`` on purpose: models own the Python side, this
-package owns the SQL side. Every helper here schema-qualifies its table with
-:data:`rhosocial.cms.tables.SCHEMA`, so no statement can be created in the
-connection's default schema by accident.
+package owns the SQL side. Every helper here renders an *unqualified* table
+name: the deployment's schema is a connection concern (``search_path``), and
+:class:`rhosocial.cms.schema.CmsSchema` is the one place that receives it as an
+argument and creates it when absent.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from rhosocial.activerecord.backend.expression import (
+    Column,
     ColumnCheckConstraint,
     ColumnConstraint,
     ColumnDefaultConstraint,
@@ -28,15 +30,23 @@ from rhosocial.activerecord.backend.expression import (
     CreateIndexStatement,
     CreateTableStatement,
     DropTableStatement,
-    Literal,
+    TableConstraint,
+    TablePrimaryKeyConstraint,
+    TableUniqueConstraint,
 )
+
+#: The inline value expression was called ``Literal`` and is ``Parameter`` after
+#: the parameter refactor; both take ``(dialect, value, inline=...)``. Importing
+#: either keeps the CMS working against a released core and against the refactor.
+try:  # pragma: no cover - the branch is the core version, not CMS logic
+    from rhosocial.activerecord.backend.expression import Parameter as Literal
+except ImportError:  # pragma: no cover
+    from rhosocial.activerecord.backend.expression import Literal
 from rhosocial.activerecord.backend.expression.column_types import IntegerColumn
 from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.predicates import ComparisonPredicate
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import DataType
-
-from ..tables import SCHEMA
 
 if TYPE_CHECKING:
     from rhosocial.activerecord.backend.dialect.base import SQLDialectBase
@@ -62,12 +72,33 @@ class TableDdl(ABC):
     def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
         """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
 
+    @classmethod
+    def extra_statements(
+        cls,
+        ddl: CmsDdl,
+        schema: str | None = None,
+    ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
+        """Statements the expression layer cannot express, if this table owns any.
+
+        A table normally owns none. The exception is PostgreSQL text search:
+        functions and triggers are not nodes of the expression layer, so a
+        table that needs them emits the raw, idempotent SQL here. ``schema`` is
+        the deployment namespace, for the raw SQL that has to name objects
+        itself (a function's body cannot rely on a session ``search_path`` the
+        backend no longer sets). The default keeps every other table free of
+        raw SQL.
+        """
+        return ()
+
 
 class CmsDdl:
-    """Builds ``cms``-qualified DDL nodes against one dialect.
+    """Builds unqualified DDL nodes against one dialect.
 
-    A thin value object around the dialect: it knows the schema name and the
-    statement classes, and nothing about any particular table.
+    A thin value object around the dialect: it knows the statement classes and
+    nothing about any particular table or deployment. Object references stay
+    unqualified here: the backend qualifies them with the effective schema
+    (the model's declaration, else the connection's ``default_schema``), and
+    raw SQL that must name objects itself receives the schema explicitly.
     """
 
     def __init__(self, dialect: SQLDialectBase) -> None:
@@ -79,24 +110,61 @@ class CmsDdl:
         return self._dialect
 
     def table(self, name: str) -> Table:
-        """A reference to ``cms.<name>``."""
-        return Table(self._dialect, name, schema_name=SCHEMA)
+        """A reference to ``<name>``, qualified by the backend when it renders."""
+        return Table(self._dialect, name)
 
     def create_table(
         self,
         name: str,
         columns: list[ColumnDefinition],
+        *,
+        table_constraints: list[TableConstraint] | None = None,
     ) -> CreateTableStatement:
-        """``CREATE TABLE IF NOT EXISTS cms.<name> (...)``."""
+        """``CREATE TABLE IF NOT EXISTS <name> (...)``.
+
+        ``table_constraints`` carries the constraints that span columns (a
+        composite primary key, a deferrable unique pair); column-level ones
+        stay embedded in their column definition.
+        """
         return CreateTableStatement(
             self._dialect,
             table=self.table(name),
             columns=columns,
+            table_constraints=table_constraints,
             if_not_exists=True,
         )
 
+    def primary_key(self, *columns: str, name: str | None = None) -> TableConstraint:
+        """A table-level ``PRIMARY KEY (<columns>)``."""
+        return TableConstraint(
+            self._dialect,
+            branch=TablePrimaryKeyConstraint(self._dialect, list(columns)),
+            name=name,
+        )
+
+    def unique(
+        self,
+        *columns: str,
+        name: str | None = None,
+        deferrable: bool = False,
+        initially_deferred: bool = False,
+    ) -> TableConstraint:
+        """A table-level ``UNIQUE (<columns>)``, optionally deferrable.
+
+        A deferrable unique constraint is checked at COMMIT, which lets one
+        transaction rewrite a whole ordered list (delete and re-insert, or
+        swap positions) without hitting a transient duplicate.
+        """
+        return TableConstraint(
+            self._dialect,
+            branch=TableUniqueConstraint(self._dialect, list(columns)),
+            name=name,
+            deferrable=deferrable,
+            initially_deferred=initially_deferred,
+        )
+
     def drop_table(self, name: str) -> DropTableStatement:
-        """``DROP TABLE IF EXISTS cms.<name>``."""
+        """``DROP TABLE IF EXISTS <name>``."""
         return DropTableStatement(self._dialect, self.table(name), if_exists=True)
 
     def index(
@@ -108,7 +176,7 @@ class CmsDdl:
         unique: bool = False,
         where: SQLPredicate | None = None,
     ) -> CreateIndexStatement:
-        """``CREATE INDEX IF NOT EXISTS <name> ON cms.<table> (...)``.
+        """``CREATE INDEX IF NOT EXISTS <name> ON <table> (...)``.
 
         ``where`` makes it a partial index; ``unique`` a unique one. Indexes
         cannot be inlined in ``CREATE TABLE``, so they are always standalone.
@@ -136,6 +204,19 @@ class CmsDdl:
             self._dialect,
             ">=",
             IntegerColumn(self._dialect, column),
+            cast("SQLValue", Literal(self._dialect, value, inline=True)),
+        )
+
+    def equals(self, column: str, value: Any) -> SQLPredicate:
+        """``"<column>" = <value>`` with an inline literal, for index predicates.
+
+        A partial index's ``WHERE`` accepts no bind parameters for the same
+        reason a CHECK does not.
+        """
+        return ComparisonPredicate(
+            self._dialect,
+            "=",
+            Column(self._dialect, column),
             cast("SQLValue", Literal(self._dialect, value, inline=True)),
         )
 

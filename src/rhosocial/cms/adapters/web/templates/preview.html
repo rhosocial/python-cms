@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/preview.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/article.css') }}">
+<script src="{{ links.url('/web-assets/article.js') }}" data-cookie-path="{{ links.base_path or '/' }}"></script>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{{ links.url('/web-assets/content.css') }}">
+{%- if 'data-latex' in blocks_html %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/vendor/katex/katex.min.css') }}">
+<script type="module" src="{{ links.url('/web-assets/math-init.js') }}"></script>
+{%- endif %}
+{%- if 'data-mermaid-source' in blocks_html %}
+<script type="module" src="{{ links.url('/web-assets/mermaid-init.js') }}"></script>
+{%- endif %}
+{%- if 'data-smiles-source' in blocks_html %}
+<script type="module" src="{{ links.url('/web-assets/smiles-init.js') }}"></script>
+{%- endif %}
+{% endblock %}
+{% block content %}
+<p class="cms-preview-banner">
+  <span class="cms-badge">{{ gettext("web.nav.preview") }}</span>
+  {{ gettext("web.preview.unpublished") }}
+</p>
+<article class="cms-document cms-preview" lang="{{ page.document.language }}" dir="{{ article_direction }}">
+  <header class="cms-document-header">
+    <h1>{{ page.title }}</h1>
+    <div class="cms-document-meta">
+      <p class="cms-meta cms-article-meta">
+        {%- if page.is_draft %}
+        {{ gettext("web.preview.draft_base_version") % {"revision": page.draft_revision, "number": page.version_no if page.version_no is not none else "0"} }}
+        {%- else %}
+        {{ gettext("web.preview.showing_version") % {"number": page.version_no if page.version_no is not none else "0"} }}
+        {%- endif %}
+        <span class="cms-article-meta__language">{{ page.document.language }}</span>
+        {%- if article_meta.offered('updated') %}
+        <span class="cms-article-meta__item" data-meta-field="updated"{% if not article_meta.checked('updated') %} hidden{% endif %}>{{ gettext("web.article.meta.updated") % {"when": format_datetime(article_meta.updated_at)} }}</span>
+        {%- endif %}
+        {%- if article_meta.offered('words') %}
+        <span class="cms-article-meta__item" data-meta-field="words"{% if not article_meta.checked('words') %} hidden{% endif %}>{{ ngettext("web.article.meta.words", "web.article.meta.words.plural", article_meta.words) % {"count": format_number(article_meta.words)} }}</span>
+        {%- endif %}
+        {%- if article_meta.offered('reading_time') %}
+        <span class="cms-article-meta__item" data-meta-field="reading_time"{% if not article_meta.checked('reading_time') %} hidden{% endif %}>{{ gettext("web.article.meta.reading_time") % {"minutes": format_number(article_meta.reading_minutes)} }}</span>
+        {%- endif %}
+        {%- if article_meta.offered('version') %}
+        <span class="cms-article-meta__item" data-meta-field="version"{% if not article_meta.checked('version') %} hidden{% endif %}>{{ gettext("web.document.version") % {"number": article_meta.version_no} }}</span>
+        {%- endif %}
+        {%- if article_meta.offered('author') %}
+        <span class="cms-article-meta__item" data-meta-field="author"{% if not article_meta.checked('author') %} hidden{% endif %}>{{ gettext("web.article.meta.author") % {"name": article_meta.author} }}</span>
+        {%- endif %}
+      </p>
+      <details class="cms-article-info" data-article-info>
+        <summary class="cms-article-info__summary">{{ gettext("web.article.meta.info") }}</summary>
+        <fieldset class="cms-article-info__fields">
+          <legend class="sr-only">{{ gettext("web.article.meta.info_label") }}</legend>
+          {%- if article_meta.offered('updated') %}
+          <label class="cms-article-info__field"><input type="checkbox" data-meta-toggle="updated"{% if article_meta.checked('updated') %} checked{% endif %}> <span>{{ gettext("web.article.meta.field.updated") }}</span></label>
+          {%- endif %}
+          {%- if article_meta.offered('words') %}
+          <label class="cms-article-info__field"><input type="checkbox" data-meta-toggle="words"{% if article_meta.checked('words') %} checked{% endif %}> <span>{{ gettext("web.article.meta.field.words") }}</span></label>
+          {%- endif %}
+          {%- if article_meta.offered('reading_time') %}
+          <label class="cms-article-info__field"><input type="checkbox" data-meta-toggle="reading_time"{% if article_meta.checked('reading_time') %} checked{% endif %}> <span>{{ gettext("web.article.meta.field.reading_time") }}</span></label>
+          {%- endif %}
+          {%- if article_meta.offered('version') %}
+          <label class="cms-article-info__field"><input type="checkbox" data-meta-toggle="version"{% if article_meta.checked('version') %} checked{% endif %}> <span>{{ gettext("web.article.meta.field.version") }}</span></label>
+          {%- endif %}
+          {%- if article_meta.offered('author') %}
+          <label class="cms-article-info__field"><input type="checkbox" data-meta-toggle="author"{% if article_meta.checked('author') %} checked{% endif %}> <span>{{ gettext("web.article.meta.field.author") }}</span></label>
+          {%- endif %}
+          <p class="cms-article-info__hint">{{ gettext("web.article.meta.rate_hint") % {"rate": format_number(article_meta.words_per_minute)} }}</p>
+        </fieldset>
+      </details>
+    </div>
+    {%- if collections %}
+    <p class="cms-meta cms-collection-strip">
+      <span class="cms-collection-strip__label">{{ gettext("web.document.collections") }}:</span>
+      {%- for collection in collections %}
+      <a class="cms-chip" href="{{ links.url('/collections/' ~ collection.id) }}" title="{{ collection.slug }}">{{ collection.title }}</a>{% if not loop.last %}<span class="cms-collection-strip__separator">,</span>{% endif %}
+      {%- endfor %}
+    </p>
+    {%- endif %}
+  </header>
+  <div class="cms-content">
+    {{ blocks_html }}
+  </div>
+</article>
+{% endblock %}

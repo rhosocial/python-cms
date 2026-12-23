@@ -1,0 +1,795 @@
+{% extends "base.html" %}
+{% from "_macros.html" import block_label, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
+{# src/rhosocial/cms/adapters/web/templates/editor.html #}
+{% block head %}<script src="{{ assets.editor }}" defer></script>
+<link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
+<script src="{{ links.url('/web-assets/tags.js') }}" defer data-tags-autocomplete="{{ links.url('/tags/autocomplete') }}"></script>
+<script type="module" src="{{ links.url('/web-assets/smiles-init.js') }}"></script>{% endblock %}
+{% block body_class %}{{ ' cms-editor-page' }}{% endblock %}
+{% block main_class %}{{ ' cms-main--editor' }}{% endblock %}
+{% block topbar %}
+<header class="editor-topbar">
+  <div class="editor-topbar__start">
+    <a class="editor-topbar__brand" href="{{ links.url('/documents') }}">{{ site.title }}</a>
+    <span class="editor-topbar__divider" aria-hidden="true">/</span>
+    <span class="editor-topbar__doc">{{ page.title }}</span>
+    <span class="badge badge--muted mono">{{ page.document.slug }}</span>
+  </div>
+  <div class="editor-topbar__end">
+    {{ self.interface_preferences() }}
+    {% if identity %}
+    <span class="editor-topbar__who" title="{{ identity.principal.subject }}">
+      <span class="avatar avatar--sm" aria-hidden="true">{{ (identity.principal.display_name or identity.principal.subject)[:1] | upper }}</span>
+      <span class="small">{{ identity.principal.display_name or identity.principal.subject }}</span>
+    </span>
+    {% endif %}
+    <form class="editor-topbar__form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/save') }}" aria-label="{{ gettext("web.common.save") }}">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
+      <label class="sr-only" for="save-note">{{ gettext("web.common.note") }}</label>
+      <input class="input input--sm" id="save-note" type="text" name="note" maxlength="2000" placeholder="{{ gettext("web.common.note") }}">
+      <button class="button button--sm" type="submit" title="{{ gettext("web.editor.save_hint") }}" {% if not page.draft %}disabled{% endif %}>{{ gettext("web.editor.save_version") }}</button>
+    </form>
+    {% if page.versions %}
+    <form class="editor-topbar__form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/publish') }}" aria-label="{{ gettext("web.editor.publication") }}">
+      {{ csrf_field(csrf_token) }}
+      <label class="sr-only" for="publish-version">{{ gettext("web.editor.publish") }}</label>
+      <select id="publish-version" class="select select--sm" name="version_id">
+        {% for version in page.versions | reverse %}
+        <option value="{{ version.id }}">{{ gettext("web.document.version") % {"number": version.version_no} }}{% if page.head and version.id == page.head.id %} · {{ gettext("web.versions.head") }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <button class="button button--primary button--sm" type="submit">{{ gettext("web.editor.publish") }}</button>
+    </form>
+    {% endif %}
+    {% if page.publication %}
+    <form class="editor-topbar__form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/unpublish') }}">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="channel" value="{{ page.publication.channel }}">
+      <button class="button button--danger button--sm" type="submit">{{ gettext("web.editor.unpublish") % {"channel": page.publication.channel} }}</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<div class="article-shell" data-article-shell>
+  <aside class="editor-outline" aria-labelledby="outline-title">
+    <h2 class="editor-outline__title" id="outline-title">{{ gettext("web.outline.title") }}</h2>
+    {% if outline %}
+    <nav aria-labelledby="outline-title">
+      <ol class="outline-list">
+        {% for entry in outline %}
+        <li class="outline-list__item outline-list__item--{{ entry.level }}">
+          <a class="outline-link" href="#block-{{ entry.id }}" data-outline-target="{{ entry.id }}">{{ entry.text }}</a>
+        </li>
+        {% endfor %}
+      </ol>
+    </nav>
+    {% else %}
+    <p class="editor-outline__hint small muted">{{ gettext("web.outline.empty") }}</p>
+    {% endif %}
+    <p class="editor-outline__hint small muted">{{ gettext("web.outline.hint") }}</p>
+  </aside>
+
+  <section class="editor-canvas" id="editor-canvas" tabindex="-1" aria-labelledby="doc-title-heading">
+    {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+    {% if error and not conflict %}<p class="cms-error" role="alert" data-editor-error>{{ error }}</p>{% endif %}
+    <p class="cms-error" role="alert" data-editor-conflict{% if not conflict %} hidden{% endif %}>{% if conflict %}{{ error }} {{ gettext("web.editor.conflict_help") }}{% endif %}</p>
+    <div class="cms-conflict" data-conflict-actions{% if not conflict %} hidden{% endif %}>
+      <p class="small" data-conflict-revision>{% if conflict %}{{ gettext("web.editor.conflict_revision") % {"revision": page.draft.revision if page.draft else page.document.revision} }}{% endif %}</p>
+      <p class="small muted">{{ gettext("web.editor.conflict_keep") }}</p>
+      <p class="cluster">
+        <button class="button button--sm" type="button" data-conflict-copy>{{ gettext("web.editor.conflict_copy") }}</button>
+        <button class="button button--sm" type="button" data-conflict-download>{{ gettext("web.editor.conflict_download") }}</button>
+        <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id) }}" data-conflict-reload>{{ gettext("web.editor.conflict_reload") }}</a>
+      </p>
+    </div>
+    {% if not csrf_token %}<p class="cms-error">{{ gettext("web.editor.no_csrf") }}</p>{% endif %}
+
+    <form id="cms-editor-form" class="editor-doc" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/autosave') }}"
+          data-document-id="{{ page.document.id }}"
+          data-msg-dirty="{{ gettext("web.editor.status_dirty") }}"
+          data-msg-saving="{{ gettext("web.editor.status_saving") }}"
+          data-msg-saved="{{ gettext("web.editor.status_saved") }}"
+          data-msg-refused="{{ gettext("web.editor.status_refused") }}"
+          data-msg-conflict="{{ gettext("web.editor.status_conflict") }}"
+          data-msg-conflict-help="{{ gettext("web.editor.conflict_help") }}"
+          data-msg-conflict-revision="{{ gettext("web.editor.conflict_revision") }}"
+          data-msg-conflict-copied="{{ gettext("web.editor.conflict_copied") }}"
+          data-msg-conflict-copy-failed="{{ gettext("web.editor.conflict_copy_failed") }}"
+          data-msg-conflict-reload-confirm="{{ gettext("web.editor.conflict_reload_confirm") }}"
+          data-msg-failed="{{ gettext("web.editor.status_failed") }}"
+          data-msg-view="{{ gettext("web.editor.block_view") }}"
+          data-msg-edit="{{ gettext("web.editor.edit_block") }}"
+          data-msg-insert-here="{{ gettext("web.editor.insert_here") }}"
+          data-msg-insert-after="{{ gettext("web.editor.insert_after_block") }}"
+          data-msg-block-name="{{ gettext("web.editor.block_view_name") }}"
+          data-msg-block-toolbar="{{ gettext("web.editor.block_toolbar_of") }}"
+          data-msg-action-move-up="{{ gettext("web.editor.block_action_move_up") }}"
+          data-msg-action-move-down="{{ gettext("web.editor.block_action_move_down") }}"
+          data-msg-action-duplicate="{{ gettext("web.editor.block_action_duplicate") }}"
+          data-msg-action-remove="{{ gettext("web.editor.block_action_remove") }}"
+          data-msg-action-inspect="{{ gettext("web.editor.block_action_inspect") }}"
+          data-msg-action-done="{{ gettext("web.editor.block_action_done") }}"
+          data-msg-busy-saving="{{ gettext("web.busy.saving") }}"
+          data-msg-busy-block="{{ gettext("web.busy.editing_block") }}"
+    >
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}" data-draft-revision>
+      <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}" data-base-version>
+      <button type="submit" name="operation" value="" class="cms-default-submit">{{ gettext("web.editor.autosave") }}</button>
+
+      <header class="doc-head">
+        <p class="doc-eyebrow small muted">{{ gettext("web.editor.eyebrow") }}</p>
+        <h1 class="sr-only" id="doc-title-heading">{{ page.title }}</h1>
+        <label class="sr-only" for="doc-title">{{ gettext("web.editor.title_label") }}</label>
+        <input class="doc-title" id="doc-title" type="text" name="title" value="{{ page.title }}" required maxlength="500">
+        <div class="doc-meta">
+          <span class="badge badge--info">{{ page.document.status.value }}</span>
+          <span class="badge badge--muted numeric">{{ language.tag }}</span>
+          <span class="badge badge--muted numeric" title="{{ gettext("web.editor.head_version") % {"number": page.head.version_no if page.head else "0"} }}">{{ gettext("web.document.version") % {"number": page.head.version_no if page.head else "0"} }}</span>
+          <span class="small muted">{{ gettext("web.editor.updated") % {"when": format_datetime(page.document.updated_at)} }}</span>
+          <span class="small muted numeric">{{ ngettext("web.editor.word_count", "web.editor.word_count.plural", stats.words) % {"count": format_number(stats.words)} }}</span>
+          {% if page.publication %}
+          <span class="badge badge--ok">{{ gettext("web.editor.published_on") % {"channel": page.publication.channel} }}</span>
+          {% else %}
+          <span class="badge">{{ gettext("web.document.not_published") }}</span>
+          {% endif %}
+          {% if collections %}
+          <span class="cms-collection-strip cms-meta">
+            <span class="cms-collection-strip__label">{{ gettext("web.document.collections") }}:</span>
+            {%- for collection in collections %}
+            <a class="cms-chip" href="{{ links.url('/collections/' ~ collection.id) }}" title="{{ collection.slug }}">{{ collection.title }}</a>{% if not loop.last %}<span class="cms-collection-strip__separator">,</span>{% endif %}
+            {%- endfor %}
+          </span>
+          {% endif %}
+        </div>
+        <div class="doc-head__actions">
+          <a class="button button--ghost button--sm" href="{{ links.url('/documents/' ~ page.document.id) }}">{{ gettext("web.editor.read_page") }}</a>
+          <a class="button button--ghost button--sm" href="{{ links.url('/documents/' ~ page.document.id ~ '/preview') }}">{{ gettext("web.nav.preview") }}</a>
+          <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions') }}">{{ gettext("web.nav.versions") }}</a>
+          <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/suggestions') }}">{{ gettext("web.nav.suggestions") }}</a>
+          <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/share') }}">{{ gettext("web.nav.sharing") }}</a>
+        </div>
+      </header>
+
+      <div class="editor-toolbar">
+        <button class="icon-button" type="button" data-editor-undo disabled title="{{ gettext("web.common.undo") }}" aria-label="{{ gettext("web.common.undo") }}">↶</button>
+        <button class="icon-button" type="button" data-editor-redo disabled title="{{ gettext("web.common.redo") }}" aria-label="{{ gettext("web.common.redo") }}">↷</button>
+        <span class="cms-meta" data-editor-history-status>{{ gettext("web.editor.history_hint") }}</span>
+        <span class="cms-meta editor-toolbar__hint">{{ gettext("web.editor.canvas_hint") }}</span>
+      </div>
+
+      <ol class="cms-block-list doc-blocks" data-block-list data-inline-targets='{{ reference_targets | tojson }}' aria-label="{{ gettext("web.editor.canvas_label") }}">
+        {% for row in rows %}
+        <li class="cms-block{% if selected and row.id == selected.id %} is-selected{% endif %}" id="block-{{ row.id }}" draggable="true" data-block-id="{{ row.id }}" data-block-type="{{ row.type }}" data-block-parent="{{ row.parent }}" data-block-depth="{{ row.depth }}" data-block-row data-edit-mode="{{ row.edit_mode }}">
+          <div class="cms-block-view" data-block-view tabindex="0" role="group" aria-label="{{ gettext("web.editor.block_view_name") % {"type": block_label(row.type), "number": row.index + 1, "total": rows | length} }}"{% if row.edit_mode == 'inline' %} data-inline-source="{{ row.content_json }}" data-inline-types="{{ row.inline_types | join(' ') }}"{% endif %}>
+            {{ block_views[row.id] }}
+          </div>
+          <div class="cms-block-toolbar" data-block-toolbar role="toolbar" aria-label="{{ gettext("web.editor.block_toolbar_of") % {"type": block_label(row.type), "number": row.index + 1, "total": rows | length} }}">
+            <span class="cms-drag" title="{{ gettext("web.common.drag_to_reorder") }}" aria-hidden="true">⋮⋮</span>
+            <span class="badge cms-block-toolbar__type">{{ block_label(row.type) }}</span>
+            <span class="cms-block-toolbar__id mono">@{{ row.id }}</span>
+            <span class="cms-block-toolbar__actions">
+              <a class="icon-button" href="?tab=inspector&amp;block={{ row.id }}#panel-inspector" title="{{ gettext("web.editor.block_action_inspect") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_inspect") % {"type": block_label(row.type), "number": row.index + 1} }}" data-block-inspect>⌕</a>
+              <button class="icon-button" type="submit" name="operation" value="move-up:{{ row.id }}" title="{{ gettext("web.editor.block_action_move_up") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_move_up") % {"type": block_label(row.type), "number": row.index + 1} }}"{% if loop.first %} disabled{% endif %}>↑</button>
+              <button class="icon-button" type="submit" name="operation" value="move-down:{{ row.id }}" title="{{ gettext("web.editor.block_action_move_down") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_move_down") % {"type": block_label(row.type), "number": row.index + 1} }}"{% if loop.last %} disabled{% endif %}>↓</button>
+              <button class="icon-button" type="submit" name="operation" value="duplicate:{{ row.id }}" title="{{ gettext("web.editor.block_action_duplicate") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_duplicate") % {"type": block_label(row.type), "number": row.index + 1} }}">⧉</button>
+              <button class="icon-button" type="submit" name="operation" value="remove:{{ row.id }}" title="{{ gettext("web.editor.block_action_remove") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_remove") % {"type": block_label(row.type), "number": row.index + 1} }}">✕</button>
+              <button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}">✓</button>
+            </span>
+          </div>
+          {{ hidden("block_id", row.id) }}
+          {{ hidden("block_type", row.type) }}
+          {{ hidden("block_parent", row.parent) }}
+          <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
+
+          <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" data-block-edit>
+            {% if row.editable or row.type == 'card' %}
+            <label class="field cms-block-source-label"><span>{{ gettext("web.common.content") }}</span>
+              <textarea class="textarea cms-block-source" name="block_text" rows="3">{{ row.text }}</textarea>
+            </label>
+            {% else %}
+            {{ hidden("block_text") }}
+            {% endif %}
+            {# The JS editor serialises the inline AST here; empty means "use block_text". #}
+            {{ hidden("block_content", row.content_json if row.edit_mode == 'inline' else "") }}
+            <div class="cms-block-settings" data-block-settings>
+              <span class="cms-meta">{{ gettext("web.editor.block_settings") }}</span>
+              {{ typed_fields(row, "block") }}
+            </div>
+          </div>
+          <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
+        </li>
+        <li class="cms-block-inserter" data-inserter data-position="{{ loop.index }}" role="presentation">
+          <button class="cms-inserter-button" type="button" data-insert-open aria-label="{{ gettext("web.editor.insert_after_block") % {"type": block_label(row.type), "number": loop.index} }}" title="{{ gettext("web.editor.insert_after_block") % {"type": block_label(row.type), "number": loop.index} }}">＋</button>
+        </li>
+        {% endfor %}
+      </ol>
+
+      <section class="cms-palette" id="block-palette" data-block-palette>
+        <h2>{{ gettext("web.editor.block_palette") }}</h2>
+        <div class="cms-palette-buttons">
+          {% for entry in palette %}
+          <button class="button button--ghost button--sm" type="button" data-insert-type="{{ entry.kind }}">{{ block_label(entry.kind) }}</button>
+          {% endfor %}
+        </div>
+        <p class="cms-meta">{{ gettext("web.editor.slash_hint") }}</p>
+        <details open data-palette-fallback>
+          <summary>{{ gettext("web.editor.insert_form_hint") }}</summary>
+          <div class="cms-palette-form">
+            <label class="field"><span>{{ gettext("web.editor.block_type") }}</span>
+              <select class="select" name="new_type">
+                {% for entry in palette %}
+                <option value="{{ entry.kind }}">{{ block_label(entry.kind) }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field"><span>{{ gettext("web.editor.insert_position") }}</span>
+              <select class="select" name="insert_position">
+                {% for position in positions %}
+                <option value="{{ position }}"{% if position == positions | length - 1 %} selected{% endif %}>
+                  {%- if position == 0 %}{{ gettext("web.editor.position_top") }}
+                  {%- elif position == positions | length - 1 %}{{ gettext("web.editor.position_end") }}
+                  {%- else %}{{ gettext("web.editor.position_after") % {"number": position} }}
+                  {%- endif -%}
+                </option>
+                {% endfor %}
+              </select>
+            </label>
+            <p class="cms-meta">{{ gettext("web.editor.insert_position_hint") }}</p>
+            <label class="field" data-new-field="group"><span>{{ gettext("web.blocks.group_layout") }}</span>
+              <select class="select" name="new_layout">
+                <option value="stack">{{ gettext("web.blocks.layout_stack") }}</option>
+                <option value="row">{{ gettext("web.blocks.layout_row") }}</option>
+                <option value="grid">{{ gettext("web.blocks.layout_grid") }}</option>
+              </select>
+            </label>
+            <label class="field"><span>{{ gettext("web.common.content") }}</span>
+              <textarea class="textarea" name="new_text" rows="2" placeholder="{{ gettext("web.editor.new_block_text") }}"></textarea>
+            </label>
+            <label class="field"><span>{{ gettext("web.blocks.block_lang") }}</span>
+              <input class="input" type="text" name="new_lang" maxlength="64">
+            </label>
+            <label class="field" data-new-field="heading"><span>{{ gettext("web.blocks.heading_level") }}</span>
+              <select class="select" name="new_level">
+                {% for level in range(1, 7) %}
+                <option value="{{ level }}"{% if level == 2 %} selected{% endif %}>{{ level }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="field" data-new-field="code"><span>{{ gettext("web.common.language") }}</span>
+              <input class="input" type="text" name="new_language" maxlength="64" placeholder="{{ gettext("web.blocks.code_language_placeholder") }}">
+            </label>
+            <label class="field" data-new-field="latex"><span>{{ gettext("web.blocks.formula_layout") }}</span>
+              <select class="select" name="new_display">
+                <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
+                <option value="1">{{ gettext("web.blocks.formula_display") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="list"><span>{{ gettext("web.blocks.list_style") }}</span>
+              <select class="select" name="new_ordered">
+                <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
+                <option value="1">{{ gettext("web.blocks.list_numbered") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="list"><span>{{ gettext("web.blocks.list_items") }}</span>
+              <textarea class="textarea" name="new_items" rows="2"></textarea>
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_header") }}</span>
+              <input class="input" type="text" name="new_header">
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_rows") }}</span>
+              <textarea class="textarea" name="new_table_rows" rows="2"></textarea>
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_caption") }}</span>
+              <input class="input" type="text" name="new_table_caption">
+            </label>
+            <label class="field" data-new-field="image audio video file document card"><span>{{ gettext("web.blocks.media_id") }}</span>
+              <input class="input" type="text" name="new_media_id">
+            </label>
+            <label class="field" data-new-field="image audio video file document card chemistry"><span>{{ gettext("web.blocks.alt_text") }}</span>
+              <input class="input" type="text" name="new_alt" maxlength="2000">
+            </label>
+            <label class="field" data-new-field="image audio video file document card chemistry"><span>{{ gettext("web.blocks.caption") }}</span>
+              <input class="input" type="text" name="new_caption">
+            </label>
+            <label class="field" data-new-field="audio video card"><span>{{ gettext("web.common.title") }}</span>
+              <input class="input" type="text" name="new_title" maxlength="200">
+            </label>
+            <label class="field" data-new-field="file document"><span>{{ gettext("web.blocks.display_name") }}</span>
+              <input class="input" type="text" name="new_display_name" maxlength="200">
+            </label>
+            <label class="field" data-new-field="audio video"><span>{{ gettext("web.blocks.transcript") }}</span>
+              <textarea class="textarea" name="new_transcript" rows="2"></textarea>
+            </label>
+            <label class="field" data-new-field="audio video"><span>{{ gettext("web.blocks.duration") }}</span>
+              <input class="input" type="number" min="1" step="1" name="new_duration">
+            </label>
+            <label class="field" data-new-field="video"><span>{{ gettext("web.blocks.poster_media_id") }}</span>
+              <input class="input" type="text" name="new_poster_media_id">
+            </label>
+            <label class="field" data-new-field="video"><span>{{ gettext("web.blocks.captions_language") }}</span>
+              <input class="input" type="text" name="new_captions_language" maxlength="64">
+            </label>
+            <label class="field" data-new-field="video"><span>{{ gettext("web.blocks.captions_label") }}</span>
+              <input class="input" type="text" name="new_captions_label" maxlength="200">
+            </label>
+            <label class="field" data-new-field="file"><span>{{ gettext("web.blocks.mime_type") }}</span>
+              <input class="input" type="text" name="new_mime_type" maxlength="255">
+            </label>
+            <label class="field" data-new-field="file"><span>{{ gettext("web.blocks.byte_size") }}</span>
+              <input class="input" type="number" min="0" step="1" name="new_byte_size">
+            </label>
+            <label class="field" data-new-field="document"><span>{{ gettext("web.blocks.page_count") }}</span>
+              <input class="input" type="number" min="1" step="1" name="new_page_count">
+            </label>
+            <label class="field" data-new-field="file document"><span>{{ gettext("web.blocks.description") }}</span>
+              <textarea class="textarea" name="new_description" rows="2"></textarea>
+            </label>
+            <label class="field" data-new-field="chemistry"><span>{{ gettext("web.blocks.chemistry_kind") }}</span>
+              <select class="select" name="new_chem_kind">
+                <option value="reaction">{{ gettext("web.blocks.chemistry_reaction") }}</option>
+                <option value="formula">{{ gettext("web.blocks.chemistry_formula") }}</option>
+                <option value="structure">{{ gettext("web.blocks.chemistry_structure") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="chemistry"><span>{{ gettext("web.blocks.chemistry_source") }}</span>
+              <textarea class="textarea" name="new_source" rows="2"></textarea>
+            </label>
+            <label class="field" data-new-field="chemistry"><span>{{ gettext("web.blocks.structure_notation") }}</span>
+              <select class="select" name="new_notation">
+                <option value="smiles">{{ gettext("web.blocks.notation_smiles") }}</option>
+                <option value="inchi">{{ gettext("web.blocks.notation_inchi") }}</option>
+                <option value="molfile">{{ gettext("web.blocks.notation_molfile") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="chemistry"><span>{{ gettext("web.blocks.compound_name") }}</span>
+              <input class="input" type="text" name="new_compound_name" maxlength="200">
+            </label>
+            <label class="field" data-new-field="chemistry"><span>{{ gettext("web.blocks.conditions") }}</span>
+              <input class="input" type="text" name="new_conditions">
+            </label>
+            <label class="field" data-new-field="card"><span>{{ gettext("web.blocks.eyebrow") }}</span>
+              <input class="input" type="text" name="new_eyebrow" maxlength="200">
+            </label>
+            <label class="field" data-new-field="card"><span>{{ gettext("web.blocks.card_link_url") }}</span>
+              <input class="input" type="url" name="new_link_url">
+            </label>
+            <label class="field" data-new-field="card"><span>{{ gettext("web.blocks.card_link_label") }}</span>
+              <input class="input" type="text" name="new_link_label" maxlength="200">
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_column_align") }}</span>
+              <input class="input" type="text" name="new_table_column_align">
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_emphasis_rows") }}</span>
+              <input class="input" type="text" name="new_table_emphasis_rows">
+            </label>
+            <label class="field" data-new-field="quote"><span>{{ gettext("web.blocks.attribution") }}</span>
+              <input class="input" type="text" name="new_attribution">
+            </label>
+            <label class="field" data-new-field="embed"><span>{{ gettext("web.blocks.embed_url") }}</span>
+              <input class="input" type="url" name="new_url">
+            </label>
+            <label class="field" data-new-field="embed"><span>{{ gettext("web.blocks.embed_title") }}</span>
+              <input class="input" type="text" name="new_embed_title">
+            </label>
+            {{ style_fields(none, "new") }}
+            <button class="button" type="submit" name="operation" value="insert">{{ gettext("web.editor.insert_block") }}</button>
+          </div>
+        </details>
+      </section>
+
+      {% for entry in palette %}
+      <template data-block-template="{{ entry.kind }}">
+        <li class="cms-block" draggable="true" data-block-type="{{ entry.kind }}" data-block-row data-edit-mode="{{ entry.row.edit_mode }}">
+          <div class="cms-block-view" data-block-view tabindex="0" role="group" aria-label="{{ gettext("web.editor.block_view") }}">
+            <p class="cms-block-placeholder muted">{{ block_label(entry.kind) }}</p>
+          </div>
+          <div class="cms-block-toolbar" data-block-toolbar role="toolbar" aria-label="{{ gettext("web.editor.block_toolbar") }}">
+            <span class="cms-drag" title="{{ gettext("web.common.drag_to_reorder") }}" aria-hidden="true">⋮⋮</span>
+            <span class="badge cms-block-toolbar__type">{{ block_label(entry.kind) }}</span>
+            <span class="cms-block-toolbar__id mono" data-block-label></span>
+            <span class="cms-block-toolbar__actions">
+              <button class="icon-button" type="submit" name="operation" value="move-up:" title="{{ gettext("web.common.move_up") }}" aria-label="{{ gettext("web.common.move_up") }}">↑</button>
+              <button class="icon-button" type="submit" name="operation" value="move-down:" title="{{ gettext("web.common.move_down") }}" aria-label="{{ gettext("web.common.move_down") }}">↓</button>
+              <button class="icon-button" type="submit" name="operation" value="duplicate:" title="{{ gettext("web.common.duplicate") }}" aria-label="{{ gettext("web.common.duplicate") }}">⧉</button>
+              <button class="icon-button" type="submit" name="operation" value="remove:" title="{{ gettext("web.common.remove") }}" aria-label="{{ gettext("web.common.remove") }}">✕</button>
+              <button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.done_editing") }}" aria-label="{{ gettext("web.editor.done_editing") }}">✓</button>
+            </span>
+          </div>
+          {{ hidden("block_id") }}
+          {{ hidden("block_type", entry.kind) }}
+          {{ hidden("block_parent") }}
+          <input type="hidden" name="block_extra" value="{}">
+          <div class="cms-block-edit cms-block-edit--{{ entry.row.edit_mode }}" data-block-edit>
+            {% if entry.row.editable or entry.kind == 'card' %}
+            <label class="field cms-block-source-label"><span>{{ gettext("web.common.content") }}</span>
+              <textarea class="textarea cms-block-source" name="block_text" rows="3"></textarea>
+            </label>
+            {% else %}
+            {{ hidden("block_text") }}
+            {% endif %}
+            {{ hidden("block_content") }}
+            <div class="cms-block-settings" data-block-settings>
+              <span class="cms-meta">{{ gettext("web.editor.block_settings") }}</span>
+              {{ typed_fields(entry.row, "block") }}
+            </div>
+          </div>
+          <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
+        </li>
+      </template>
+      {% endfor %}
+      <datalist id="cms-media-ids">
+        {% for media_id in page.media_urls %}<option value="{{ media_id }}"></option>{% endfor %}
+      </datalist>
+    </form>
+
+    <section class="card media-block">
+      <h2>{{ gettext("web.common.media") }}</h2>
+      <p class="cms-meta">{{ gettext("web.editor.media_hint") }}</p>
+      <form method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/media') }}" enctype="multipart/form-data">
+        {{ csrf_field(csrf_token) }}
+        <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}">
+        <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}">
+        <label class="field"><span>{{ gettext("web.editor.insert_position") }}</span>
+          <select class="select" name="position">
+            {% for position in positions %}
+            <option value="{{ position }}"{% if position == positions | length - 1 %} selected{% endif %}>{{ position }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field"><span>{{ gettext("web.common.file") }}</span>
+          <input type="file" name="file" accept="image/*,application/pdf" required>
+        </label>
+        <label class="field"><span>{{ gettext("web.blocks.alt_text") }}</span>
+          <input class="input" type="text" name="media_alt" maxlength="2000" required>
+        </label>
+        <label class="field"><span>{{ gettext("web.blocks.caption") }}</span>
+          <input class="input" type="text" name="media_caption">
+        </label>
+        <button class="button" type="submit">{{ gettext("web.editor.upload_media") }}</button>
+      </form>
+    </section>
+  </section>
+
+  <aside class="editor-rail" id="rail" aria-labelledby="rail-title">
+    <h2 class="sr-only" id="rail-title">{{ gettext("web.rail.label") }}</h2>
+    <div class="tabs" role="tablist" data-tabs aria-label="{{ gettext("web.rail.label") }}">
+      <a role="tab" id="tab-chat" href="{{ links.url('/edit/' ~ page.document.id) }}?tab=chat{% if selected %}&amp;block={{ selected.id }}{% endif %}" aria-controls="panel-chat" aria-selected="{{ 'true' if active_tab == 'chat' else 'false' }}" tabindex="{{ '0' if active_tab == 'chat' else '-1' }}" data-tab="chat">{{ gettext("web.tabs.chat") }}</a>
+      <a role="tab" id="tab-inspector" href="{{ links.url('/edit/' ~ page.document.id) }}?tab=inspector{% if selected %}&amp;block={{ selected.id }}{% endif %}" aria-controls="panel-inspector" aria-selected="{{ 'true' if active_tab == 'inspector' else 'false' }}" tabindex="{{ '0' if active_tab == 'inspector' else '-1' }}" data-tab="inspector">{{ gettext("web.tabs.inspector") }}</a>
+      <a role="tab" id="tab-meta" href="{{ links.url('/edit/' ~ page.document.id) }}?tab=meta{% if selected %}&amp;block={{ selected.id }}{% endif %}" aria-controls="panel-meta" aria-selected="{{ 'true' if active_tab == 'meta' else 'false' }}" tabindex="{{ '0' if active_tab == 'meta' else '-1' }}" data-tab="meta">{{ gettext("web.tabs.meta") }}</a>
+      <a role="tab" id="tab-a11y" href="{{ links.url('/edit/' ~ page.document.id) }}?tab=a11y{% if selected %}&amp;block={{ selected.id }}{% endif %}" aria-controls="panel-a11y" aria-selected="{{ 'true' if active_tab == 'a11y' else 'false' }}" tabindex="{{ '0' if active_tab == 'a11y' else '-1' }}" data-tab="a11y">{{ gettext("web.tabs.a11y") }} <span class="badge badge--muted numeric">{{ page.findings | length }}</span></a>
+      <a role="tab" id="tab-history" href="{{ links.url('/edit/' ~ page.document.id) }}?tab=history{% if selected %}&amp;block={{ selected.id }}{% endif %}" aria-controls="panel-history" aria-selected="{{ 'true' if active_tab == 'history' else 'false' }}" tabindex="{{ '0' if active_tab == 'history' else '-1' }}" data-tab="history">{{ gettext("web.tabs.history") }}</a>
+    </div>
+
+    <section class="tabpanel rail-panel rail-panel--chat" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat"{% if active_tab != 'chat' %} hidden{% endif %}>
+      <header class="rail-chat-head">
+        <h3>{{ gettext("web.chat.title") }}</h3>
+        <span class="badge badge--muted">{{ gettext("web.chat.model") }}</span>
+      </header>
+      <ol class="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="{{ gettext("web.chat.messages") }}">
+        {% if assist %}
+        <li class="chat-message chat-message--user">
+          <p class="chat-message__author small muted">{{ gettext("web.assist.user") }}</p>
+          <p class="chat-message__body">{{ assist.message }}</p>
+          {% if assist.references %}
+          <p class="cluster">
+            {% for reference in assist.references %}<span class="chip chip--accent mono">@{{ reference }}</span>{% endfor %}
+          </p>
+          {% endif %}
+        </li>
+        {% if assist.outcome == 'answered' and assist.answer %}
+        <li class="chat-message chat-message--assistant">
+          <p class="chat-message__author small muted">{{ gettext("web.assist.copilot") }}</p>
+          <p class="chat-message__body">{{ assist.answer }}</p>
+          {% if assist.warnings %}
+          <p class="small muted">{{ gettext("web.assist.degraded") % {"warnings": assist.warnings | join("; ")} }}</p>
+          {% endif %}
+        </li>
+        {% elif assist.outcome == 'unavailable' %}
+        <li class="chat-message chat-message--notice" role="status">{{ gettext("web.assist.unavailable") }}</li>
+        {% elif assist.outcome == 'unknown_reference' %}
+        <li class="chat-message chat-message--error" role="alert">{{ gettext("web.assist.unknown_reference") }}</li>
+        {% elif assist.outcome == 'failed' %}
+        <li class="chat-message chat-message--error" role="alert">{{ gettext("web.assist.failed") }}</li>
+        {% elif assist.outcome == 'cancelled' %}
+        <li class="chat-message chat-message--notice" role="status">{{ gettext("web.assist.cancelled") }}</li>
+        {% endif %}
+        {% endif %}
+      </ol>
+      {% if assist and assist.outcome == 'answered' and assist.answer %}
+      <p class="sr-only" role="status" data-assist-complete>{{ gettext("web.assist.answered") }}</p>
+      {% endif %}
+      {% if not assist %}
+      <p class="chat-empty">
+        <span class="chat-empty__title">{{ gettext("web.chat.empty_title") }}</span>
+        <span class="small muted">{{ gettext("web.chat.empty_hint") }}</span>
+      </p>
+      {% endif %}
+      {%- set context_source_labels = {
+        'system': gettext("web.context.source.system"),
+        'tool_catalogue': gettext("web.context.source.tool_catalogue"),
+        'summary': gettext("web.context.source.summary"),
+        'recent_turns': gettext("web.context.source.recent_turns"),
+        'references': gettext("web.context.source.references"),
+        'current_message': gettext("web.context.source.current_message"),
+      } -%}
+      <details class="assist-context" data-context-meter data-preference-toggle="context-panel">
+        <summary class="assist-context__summary">
+          <span class="assist-context__title">{{ gettext("web.context.title") }}</span>
+          {% if assist and assist.meter %}
+          <span class="assist-context__total numeric">{{ format_number(assist.meter.used_tokens) }} / {{ format_number(assist.meter.budget) }}</span>
+          {% endif %}
+        </summary>
+        {% if assist and assist.meter %}
+        {% set meter = assist.meter %}
+        <section class="assist-context__body" aria-labelledby="context-meter-title">
+          <header class="assist-context__head">
+            <h4 class="assist-context__title" id="context-meter-title">{{ gettext("web.context.title") }}</h4>
+            <span class="assist-context__total numeric">{{ format_number(meter.used_tokens) }} / {{ format_number(meter.budget) }}</span>
+            {% if meter.cache_known %}
+            <span class="assist-context__cache numeric" data-cache="known">{{ gettext("web.context.cache_hit") % {"percent": format_number(meter.cache_percent) ~ "%"} }}</span>
+            {% else %}
+            <span class="assist-context__cache" data-cache="unavailable">{{ gettext("web.context.cache_unavailable") }}</span>
+            {% endif %}
+          </header>
+          <p class="assist-context__budget small muted">
+            {{ gettext("web.context.budget") % {"tokens": format_number(meter.budget)} }} ·
+            {% if meter.budget_source == 'model' %}{{ gettext("web.context.budget_model") }}{% else %}{{ gettext("web.context.budget_deployment") }}{% endif %}
+            · {{ gettext("web.context.stable_tokens") % {"tokens": format_number(meter.stable_tokens)} }}
+          </p>
+          <div class="assist-context__bar" role="img" aria-label="{{ gettext("web.context.bar_label") % {"used": format_number(meter.used_tokens), "budget": format_number(meter.budget)} }}">
+            {% for row in meter.rows %}
+            <span class="assist-context__segment" data-source="{{ row.source.value }}" data-tone="{{ row.tone }}" style="--share: {{ row.tokens }}"></span>
+            {% endfor %}
+          </div>
+          <ul class="assist-context__sources">
+            {% for row in meter.rows %}
+            <li class="assist-context__source" data-context-source data-source="{{ row.source.value }}" data-tone="{{ row.tone }}" data-tokens="{{ row.tokens }}" data-stable="{{ 'true' if row.stable else 'false' }}" tabindex="0">
+              <span class="assist-context__swatch" aria-hidden="true"></span>
+              <span class="assist-context__name">{{ context_source_labels[row.source.value] }}{% if row.stable %} <span class="assist-context__stable badge badge--muted">{{ gettext("web.context.stable") }}</span>{% endif %}</span>
+              <span class="assist-context__tokens numeric">{{ format_number(row.tokens) }}</span>
+              <span class="assist-context__percent numeric">{{ format_number(row.percent) }}%</span>
+            </li>
+            {% endfor %}
+          </ul>
+          <div class="assist-context__chart" role="img" aria-label="{{ gettext("web.context.chart_label") }}">
+            {% if meter.previous_percent is not none %}
+            <div class="assist-context__turn" style="--total: {{ meter.previous_percent }}%">
+              <span class="assist-context__tick" data-tone="muted" style="--share: 1"></span>
+              <span class="assist-context__turn-label small muted">{{ gettext("web.context.previous_turn") }}</span>
+            </div>
+            {% endif %}
+            <div class="assist-context__turn" style="--total: {{ meter.chart_percent }}%">
+              <span class="assist-context__tick" data-tone="accent" style="--share: 1"></span>
+              <span class="assist-context__turn-label small muted">{{ gettext("web.context.current_turn") }}</span>
+            </div>
+          </div>
+          <p class="assist-context__delta small" data-context-delta>
+            {% if meter.delta is not none %}
+            {{ gettext("web.context.delta") % {"delta": ("+" if meter.delta > 0 else "") ~ format_number(meter.delta)} }}
+            {% else %}
+            <span class="muted">{{ gettext("web.context.delta_none") }}</span>
+            {% endif %}
+          </p>
+          <p class="assist-context__hint small muted">{{ gettext("web.context.estimate_hint") }}</p>
+        </section>
+        {% else %}
+        <p class="assist-context__empty small muted">{{ gettext("web.context.empty") }}</p>
+        {% endif %}
+      </details>
+      <form class="composer" id="copilot-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/assist') }}"
+            data-msg-remove-reference="{{ gettext("web.composer.reference_remove") }}"
+            data-msg-assist-copilot="{{ gettext("web.assist.copilot") }}"
+            data-msg-assist-user="{{ gettext("web.assist.user") }}"
+            data-msg-assist-streaming="{{ gettext("web.assist.streaming") }}"
+            data-msg-assist-answered="{{ gettext("web.assist.answered") }}"
+            data-msg-assist-cancelled="{{ gettext("web.assist.cancelled") }}"
+            data-msg-assist-reconnecting="{{ gettext("web.assist.reconnecting") }}"
+            data-msg-assist-unavailable="{{ gettext("web.assist.unavailable") }}"
+            data-msg-assist-unknown-reference="{{ gettext("web.assist.unknown_reference") }}"
+            data-msg-assist-failed="{{ gettext("web.assist.failed") }}">
+        {{ csrf_field(csrf_token) }}
+        {% if assist and assist.meter %}<input type="hidden" name="previous_total" value="{{ assist.meter.used_tokens }}">{% endif %}
+        <div class="composer-references" data-reference-list hidden></div>
+        <label class="sr-only" for="composer-input">{{ gettext("web.composer.label") }}</label>
+        <textarea class="composer__input" id="composer-input" name="message" rows="3" maxlength="4000" required placeholder="{{ gettext("web.composer.placeholder") }}" data-composer-input></textarea>
+        <div class="composer__bar">
+          <div class="composer__group">
+            <span class="chip">{{ gettext("web.chat.model") }}</span>
+            <span class="small muted"><kbd class="kbd">{{ gettext("web.composer.shortcut") }}</kbd> {{ gettext("web.composer.selection_hint") }}</span>
+          </div>
+          <button class="icon-button" type="button" data-assist-stop hidden aria-label="{{ gettext("web.assist.stop") }}" title="{{ gettext("web.assist.stop") }}">■</button>
+          <button class="icon-button icon-button--primary" type="submit" aria-label="{{ gettext("web.composer.send") }}" title="{{ gettext("web.composer.send") }}">↑</button>
+        </div>
+      </form>
+      <p class="sr-only" data-assist-status role="status" aria-live="polite"></p>
+      <p class="cms-assist-disclaimer">{{ gettext("web.assist.disclaimer") }}</p>
+      <p class="small muted">{{ gettext("web.composer.references_hint") }}</p>
+    </section>
+
+    <section class="tabpanel rail-panel rail-panel--inspector" id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector" tabindex="0"{% if active_tab != 'inspector' %} hidden{% endif %}>
+      {% if selected %}
+      {% for row in rows %}
+      <article class="inspector-block" id="inspector-{{ row.id }}" data-inspector="{{ row.id }}"{% if row.id != selected.id %} hidden{% endif %}>
+        <header class="cluster">
+          <span class="badge">{{ row.type }}</span>
+          <code class="mono">@{{ row.id }}</code>
+          <a class="button button--ghost button--sm" href="#block-{{ row.id }}">{{ gettext("web.inspector.jump") }}</a>
+        </header>
+        <dl class="inspector-fields">
+          {% if row.text %}<dt>{{ gettext("web.common.content") }}</dt><dd>{{ row.text }}</dd>{% endif %}
+          {% if row.type == 'heading' and row.level %}<dt>{{ gettext("web.blocks.heading_level") }}</dt><dd class="numeric">{{ row.level }}</dd>{% endif %}
+          {% if row.type == 'group' %}<dt>{{ gettext("web.blocks.group_layout") }}</dt><dd>{% if row.layout == 'row' %}{{ gettext("web.blocks.layout_row") }}{% elif row.layout == 'grid' %}{{ gettext("web.blocks.layout_grid") }}{% else %}{{ gettext("web.blocks.layout_stack") }}{% endif %}</dd>{% endif %}
+          {% if row.type == 'code' and row.language %}<dt>{{ gettext("web.common.language") }}</dt><dd class="mono">{{ row.language }}</dd>{% endif %}
+          {% if row.type == 'latex' %}<dt>{{ gettext("web.blocks.formula_layout") }}</dt><dd>{% if row.display %}{{ gettext("web.blocks.formula_display") }}{% else %}{{ gettext("web.blocks.formula_inline") }}{% endif %}</dd>{% endif %}
+          {% if row.type == 'list' %}<dt>{{ gettext("web.blocks.list_style") }}</dt><dd>{% if row.ordered %}{{ gettext("web.blocks.list_numbered") }}{% else %}{{ gettext("web.blocks.list_bulleted") }}{% endif %}</dd>
+          {% if row.items_text %}<dt>{{ gettext("web.blocks.list_items") }}</dt><dd>{{ row.items_text }}</dd>{% endif %}{% endif %}
+          {% if row.type == 'table' %}
+          {% if row.header_text %}<dt>{{ gettext("web.blocks.table_header") }}</dt><dd>{{ row.header_text }}</dd>{% endif %}
+          {% if row.rows_text %}<dt>{{ gettext("web.blocks.table_rows") }}</dt><dd>{{ row.rows_text }}</dd>{% endif %}
+          {% endif %}
+          {% if row.type == 'image' %}
+          <dt>{{ gettext("web.blocks.media_id") }}</dt><dd class="mono">{{ row.media_id }}</dd>
+          {% if row.alt %}<dt>{{ gettext("web.blocks.alt_text") }}</dt><dd>{{ row.alt }}</dd>{% endif %}
+          {% if row.caption %}<dt>{{ gettext("web.blocks.caption") }}</dt><dd>{{ row.caption }}</dd>{% endif %}
+          <dt>{{ gettext("web.blocks.image_purpose") }}</dt><dd>{% if row.decorative %}{{ gettext("web.blocks.image_decorative") }}{% else %}{{ gettext("web.blocks.image_described") }}{% endif %}</dd>
+          {% endif %}
+          {% if row.type == 'quote' and row.attribution %}<dt>{{ gettext("web.blocks.attribution") }}</dt><dd>{{ row.attribution }}</dd>{% endif %}
+          {% if row.type == 'embed' %}
+          {% if row.url %}<dt>{{ gettext("web.blocks.embed_url") }}</dt><dd class="mono">{{ row.url }}</dd>{% endif %}
+          {% if row.embed_title %}<dt>{{ gettext("web.blocks.embed_title") }}</dt><dd>{{ row.embed_title }}</dd>{% endif %}
+          {% endif %}
+          {% if row.type in ('audio', 'video', 'file', 'document', 'card') %}
+          {% if row.media_id %}<dt>{{ gettext("web.blocks.media_id") }}</dt><dd class="mono">{{ row.media_id }}</dd>{% endif %}
+          {% if row.title %}<dt>{{ gettext("web.common.title") }}</dt><dd>{{ row.title }}</dd>{% endif %}
+          {% if row.display_name %}<dt>{{ gettext("web.blocks.display_name") }}</dt><dd>{{ row.display_name }}</dd>{% endif %}
+          {% if row.transcript %}<dt>{{ gettext("web.blocks.transcript") }}</dt><dd>{{ row.transcript }}</dd>{% endif %}
+          {% if row.duration %}<dt>{{ gettext("web.blocks.duration") }}</dt><dd class="numeric">{{ row.duration }}</dd>{% endif %}
+          {% if row.page_count %}<dt>{{ gettext("web.blocks.page_count") }}</dt><dd class="numeric">{{ row.page_count }}</dd>{% endif %}
+          {% if row.byte_size %}<dt>{{ gettext("web.blocks.byte_size") }}</dt><dd class="numeric">{{ row.byte_size }}</dd>{% endif %}
+          {% if row.mime_type %}<dt>{{ gettext("web.blocks.mime_type") }}</dt><dd class="mono">{{ row.mime_type }}</dd>{% endif %}
+          {% if row.description %}<dt>{{ gettext("web.blocks.description") }}</dt><dd>{{ row.description }}</dd>{% endif %}
+          {% if row.eyebrow %}<dt>{{ gettext("web.blocks.eyebrow") }}</dt><dd>{{ row.eyebrow }}</dd>{% endif %}
+          {% if row.link_url %}<dt>{{ gettext("web.blocks.card_link_url") }}</dt><dd class="mono">{{ row.link_url }}</dd>{% endif %}
+          {% if row.link_label %}<dt>{{ gettext("web.blocks.card_link_label") }}</dt><dd>{{ row.link_label }}</dd>{% endif %}
+          {% endif %}
+          {% if row.type == 'chemistry' %}
+          <dt>{{ gettext("web.blocks.chemistry_kind") }}</dt><dd>{% if row.chem_kind == 'formula' %}{{ gettext("web.blocks.chemistry_formula") }}{% elif row.chem_kind == 'structure' %}{{ gettext("web.blocks.chemistry_structure") }}{% else %}{{ gettext("web.blocks.chemistry_reaction") }}{% endif %}</dd>
+          <dt>{{ gettext("web.blocks.chemistry_source") }}</dt><dd class="mono">{{ row.source }}</dd>
+          {% if row.notation %}<dt>{{ gettext("web.blocks.structure_notation") }}</dt><dd>{{ row.notation }}</dd>{% endif %}
+          {% if row.compound_name %}<dt>{{ gettext("web.blocks.compound_name") }}</dt><dd>{{ row.compound_name }}</dd>{% endif %}
+          {% if row.conditions %}<dt>{{ gettext("web.blocks.conditions") }}</dt><dd>{{ row.conditions }}</dd>{% endif %}
+          {% endif %}
+          {% if row.type == 'table' %}
+          {% if row.table_column_align %}<dt>{{ gettext("web.blocks.table_column_align") }}</dt><dd class="mono">{{ row.table_column_align }}</dd>{% endif %}
+          {% if row.table_emphasis_rows %}<dt>{{ gettext("web.blocks.table_emphasis_rows") }}</dt><dd class="mono">{{ row.table_emphasis_rows }}</dd>{% endif %}
+          {% endif %}
+        </dl>
+        <h4>{{ gettext("web.editor.domain_metadata") }}</h4>
+        {% if row.meta %}
+        {% for namespace, value in row.meta.items() %}
+        <div class="inspector-meta">
+          <span class="badge">{{ namespace }}</span>
+          <pre>{{ value | tojson(indent=2) }}</pre>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="small muted">{{ gettext("web.inspector.no_metadata") }}</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+      {% else %}
+      <p class="empty empty--sm">{{ gettext("web.inspector.empty") }}</p>
+      {% endif %}
+    </section>
+
+    <section class="tabpanel rail-panel rail-panel--meta" id="panel-meta" role="tabpanel" aria-labelledby="tab-meta" tabindex="0"{% if active_tab != 'meta' %} hidden{% endif %}>
+      <h3>{{ gettext("web.meta.title") }}</h3>
+      <p class="small muted">{{ gettext("web.meta.readonly_hint") }}</p>
+      <div class="field"><label for="meta-title">{{ gettext("web.common.title") }}</label><input class="input" id="meta-title" type="text" value="{{ page.title }}" readonly></div>
+      <div class="field"><label for="meta-slug">{{ gettext("web.meta.slug") }}</label><input class="input mono" id="meta-slug" type="text" value="{{ page.document.slug }}" readonly></div>
+      <div class="field"><label for="meta-summary">{{ gettext("web.meta.summary") }}</label><textarea class="textarea" id="meta-summary" rows="3" readonly>{{ page.document.summary or '' }}</textarea></div>
+      <div class="field"><span>{{ gettext("web.common.language") }}</span><span class="badge badge--muted">{{ page.document.locale }}</span></div>
+      <form class="tag-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/tags') }}" data-tag-form>
+        {{ csrf_field(csrf_token) }}
+        <div class="field">
+          <span>{{ gettext("web.meta.tags") }}</span>
+          {% if page.tags %}
+          <div class="cluster" data-tag-chips>{% for tag in page.tags %}<span class="chip" data-tag-chip="{{ tag.id }}">{{ tag.name }}</span>{% endfor %}</div>
+          {% else %}
+          <p class="small muted">{{ gettext("web.meta.tags_empty") }}</p>
+          {% endif %}
+          <label class="sr-only" for="meta-tags">{{ gettext("web.tags.editor.placeholder") }}</label>
+          <textarea class="textarea" id="meta-tags" name="tags" rows="2" maxlength="1600" placeholder="{{ gettext("web.tags.editor.placeholder") }}" data-tag-input>{{ page.tags | map(attribute='name') | join(', ') }}</textarea>
+          <p class="small muted">{{ gettext("web.tags.editor.hint") }}</p>
+          <datalist id="tag-suggestions">
+            {%- for suggestion in page.tag_suggestions %}
+            <option value="{{ suggestion.name }}"></option>
+            {%- endfor %}
+          </datalist>
+          <p class="small muted" data-tag-status aria-live="polite"></p>
+        </div>
+        <button class="button" type="submit">{{ gettext("web.tags.editor.save") }}</button>
+      </form>
+      <a class="button button--ghost" href="{{ links.url('/edit/' ~ page.document.id ~ '/share') }}">{{ gettext("web.meta.share") }}</a>
+    </section>
+
+    <section class="tabpanel rail-panel rail-panel--a11y" id="panel-a11y" role="tabpanel" aria-labelledby="tab-a11y" tabindex="0"{% if active_tab != 'a11y' %} hidden{% endif %}>
+      <h3>{{ gettext("web.a11y.title") }}</h3>
+      <p class="small muted">{{ gettext("web.a11y.hint") }}</p>
+      {% if page.findings %}
+      <ul class="a11y-findings" data-a11y-findings>
+        {% for finding in page.findings %}
+        <li class="a11y-finding" data-finding-code="{{ finding.code }}">
+          <a class="a11y-finding__link" href="#block-{{ finding.block_id }}">{{ finding_label(finding.code) }}</a>
+          <span class="small muted">{{ finding.block_id }}</span>
+          {% set detail = finding_detail(finding) %}
+          {% if detail %}<p class="small muted">{{ detail }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if page.a11y_gate == 'block' and page.head %}
+      <form class="a11y-ack-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/publish') }}" aria-labelledby="a11y-ack-title">
+        <p id="a11y-ack-title" class="small">{{ gettext("web.a11y.ack_hint") }}</p>
+        <input type="hidden" name="version_id" value="{{ page.head.id }}">
+        {{ csrf_field(csrf_token) }}
+        {% for code in page.findings | map(attribute='code') | unique %}
+        <div class="field">
+          <label for="ack-{{ code }}">{{ finding_label(code) }}</label>
+          <textarea class="textarea textarea" id="ack-{{ code }}" name="ack_{{ code }}" rows="2" maxlength="1000" placeholder="{{ gettext("web.a11y.ack_placeholder") }}"></textarea>
+        </div>
+        {% endfor %}
+        <button class="button button--primary" type="submit">{{ gettext("web.a11y.ack_publish") }}</button>
+      </form>
+      {% elif page.a11y_gate == 'block' %}
+      <p class="small muted">{{ gettext("web.a11y.ack_needs_version") }}</p>
+      {% endif %}
+      {% else %}
+      <p class="empty empty--sm">{{ gettext("web.a11y.empty") }}</p>
+      {% endif %}
+    </section>
+
+    <section class="tabpanel rail-panel rail-panel--history" id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0"{% if active_tab != 'history' %} hidden{% endif %}>
+      <h3>{{ gettext("web.history.title") }} <span class="badge badge--muted numeric">{{ ngettext("web.editor.version_count", "web.editor.version_count.plural", page.versions | length) % {"count": format_number(page.versions | length)} }}</span></h3>
+      {% if page.versions %}
+      <ol class="history-list">
+        {% for version in page.versions | reverse %}
+        <li class="history-entry">
+          <p class="history-entry__head">
+            <strong>{{ gettext("web.document.version") % {"number": version.version_no} }}</strong>
+            {% if page.head and version.id == page.head.id %}<span class="badge badge--info">{{ gettext("web.versions.head") }}</span>{% endif %}
+          </p>
+          <p class="small muted">{{ version.created_by }} · {{ format_datetime(version.created_at) }}</p>
+          {% if version.note %}<p class="small">{{ version.note }}</p>{% endif %}
+          <p class="cluster">
+            <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions') }}">{{ gettext("web.history.timeline") }}</a>
+            {% if version.version_no > 1 %}
+            <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/versions/diff', query={'from_version': version.version_no - 1, 'to_version': version.version_no}) }}">{{ gettext("web.history.compare") }}</a>
+            {% endif %}
+          </p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="empty empty--sm">{{ gettext("web.history.empty") }}</p>
+      {% endif %}
+    </section>
+  </aside>
+
+  <footer class="editor-statusbar">
+    <span class="small muted">{{ gettext("web.editor.block_summary") % {"count": format_number(rows | length)} }}</span>
+    <span class="small muted numeric">{{ ngettext("web.editor.word_count", "web.editor.word_count.plural", stats.words) % {"count": format_number(stats.words)} }}</span>
+    <span class="small muted numeric">{{ gettext("web.document.version") % {"number": page.head.version_no if page.head else "0"} }}</span>
+    {% if page.draft %}
+    <span class="small muted">{{ gettext("web.editor.draft_revision") % {"revision": page.draft.revision, "base": page.draft.base_version_id} }}</span>
+    {% else %}
+    <span class="small muted">{{ gettext("web.editor.autosave_first") }}</span>
+    {% endif %}
+    <span class="small muted" data-autosave-status role="status"></span>
+    <span class="sr-only" data-busy-status role="status" aria-live="polite"></span>
+  </footer>
+</div>
+{% endblock %}

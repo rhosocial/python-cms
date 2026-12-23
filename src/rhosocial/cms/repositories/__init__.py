@@ -1,22 +1,101 @@
 # src/rhosocial/cms/repositories/__init__.py
 """Persistence ports and their implementations.
 
-The port is domain-typed; :class:`DocumentRowMapper` is the only place where
+The ports are domain-typed; :class:`DocumentRowMapper` is the only place where
 domain objects and ``cms.*`` rows meet.
 """
 
+from .accessibility import (
+    AccessibilityAckRepository,
+    ActiveRecordAccessibilityAckRepository,
+    InMemoryAccessibilityAckRepository,
+)
+from .collection_members import (
+    ActiveRecordCollectionMemberRepository,
+    CollectionMemberRepository,
+)
+from .collections import (
+    ActiveRecordCollectionRepository,
+    CollectionLabelDirectory,
+    CollectionRepository,
+)
+from .copilot_sessions import (
+    ActiveRecordCopilotSessionRepository,
+    CopilotSessionRepository,
+    CopilotSessionRowMapper,
+    InMemoryCopilotSessionRepository,
+)
+from .copilot_turns import ActiveRecordTurnStore, TurnRowMapper
 from .documents import (
     ActiveRecordDocumentRepository,
     DocumentDetail,
     DocumentRepository,
     DocumentRowMapper,
 )
-from .memory import InMemoryDocumentRepository
+from .drafts import ActiveRecordDraftRepository, DraftRepository
+from .embeddings import (
+    ActiveRecordEmbeddingRepository,
+    EmbeddingRepository,
+    InMemoryEmbeddingRepository,
+)
+from .memory import (
+    InMemoryCollectionMemberRepository,
+    InMemoryCollectionRepository,
+    InMemoryDocumentRepository,
+    InMemoryDraftRepository,
+    InMemoryPublicationRepository,
+    InMemorySuggestionRepository,
+    InMemoryTagRepository,
+)
+from .publications import ActiveRecordPublicationRepository, PublicationRepository
+from .search import (
+    ActiveRecordSearchRepository,
+    InMemorySearchRepository,
+    SearchRepository,
+)
+from .suggestions import ActiveRecordSuggestionRepository, SuggestionRepository
+from .tags import ActiveRecordTagRepository, TagLabelDirectory, TagRepository
 
 __all__ = [
+    "AccessibilityAckRepository",
+    "ActiveRecordAccessibilityAckRepository",
+    "ActiveRecordCollectionMemberRepository",
+    "ActiveRecordCollectionRepository",
+    "ActiveRecordCopilotSessionRepository",
     "ActiveRecordDocumentRepository",
+    "ActiveRecordEmbeddingRepository",
+    "ActiveRecordDraftRepository",
+    "ActiveRecordPublicationRepository",
+    "ActiveRecordSearchRepository",
+    "ActiveRecordSuggestionRepository",
+    "ActiveRecordTagRepository",
+    "ActiveRecordTurnStore",
+    "CollectionLabelDirectory",
+    "CollectionMemberRepository",
+    "CollectionRepository",
+    "CopilotSessionRepository",
+    "CopilotSessionRowMapper",
     "DocumentDetail",
     "DocumentRepository",
     "DocumentRowMapper",
+    "DraftRepository",
+    "EmbeddingRepository",
+    "InMemoryAccessibilityAckRepository",
+    "InMemoryCollectionMemberRepository",
+    "InMemoryCollectionRepository",
+    "InMemoryCopilotSessionRepository",
     "InMemoryDocumentRepository",
+    "InMemoryEmbeddingRepository",
+    "InMemoryDraftRepository",
+    "InMemoryPublicationRepository",
+    "InMemorySearchRepository",
+    "InMemorySuggestionRepository",
+    "InMemoryTagRepository",
+    "PublicationRepository",
+    "SearchRepository",
+    "SuggestionRepository",
+    "ActiveRecordTagRepository",
+    "TagLabelDirectory",
+    "TagRepository",
+    "TurnRowMapper",
 ]

@@ -1,0 +1,626 @@
+# src/rhosocial/cms/container.py
+"""The composition root: one place that selects every implementation.
+
+Nothing below this module branches on the identity system's name, on which
+database backend is deployed, or on which media providers are enabled. The
+container reads the typed settings once, builds the concrete objects and hands
+them to the controllers as ports.
+
+Two objects are kept apart on purpose:
+
+* :class:`Container` is a pure value: it assembles repositories, services and
+  adapters without opening a connection.
+* :class:`AsyncContainer` owns the things that must be opened and closed -- the
+  storage pool and the local identity backend -- so a request handler never
+  manages their lifetime.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from rhosocial.activerecord.backend.impl.postgres.backend.async_backend import (
+    AsyncPostgresBackend,
+)
+from rhosocial.activerecord.backend.impl.postgres.config import PostgresConnectionConfig
+from rhosocial.agentplane.assist import TurnStore
+
+from .adapters.identity.access import BearerAccessResolver, LocalCredentialSource
+from .adapters.identity.agentplane import AgentplaneIdentityResolver
+from .adapters.identity.base import IdentityResolver
+from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver
+from .adapters.llm.search_answer import LlmSearchAnswerer
+from .adapters.llm.search_intent import LlmSearchIntentPlanner
+from .adapters.web.base import BrowserAuthenticator
+from .adapters.web.identity import AgentplaneBrowserIdentity, LocalBrowserIdentity
+from .copilot import (
+    AsyncCompletionClient,
+    AsyncCopilotContextService,
+    AsyncCopilotService,
+    CopilotTurnService,
+)
+from .domain.accessibility import AccessibilityGate
+from .domain.copilot_commands import CopilotCommandRegistry
+from .domain.search import SearchAnswerer, SearchPlanner
+from .media import (
+    AsyncLocalMediaStorage,
+    AsyncS3MediaStorage,
+    CdnDelivery,
+    LocalDelivery,
+    LocalMediaSettings,
+    LocalMediaStorage,
+    MediaProvider,
+    MediaRegistry,
+    MediaUploadPolicy,
+    S3MediaSettings,
+    S3MediaStorage,
+)
+from .repositories import (
+    AccessibilityAckRepository,
+    ActiveRecordAccessibilityAckRepository,
+    ActiveRecordCollectionMemberRepository,
+    ActiveRecordCollectionRepository,
+    ActiveRecordCopilotSessionRepository,
+    ActiveRecordDocumentRepository,
+    ActiveRecordDraftRepository,
+    ActiveRecordEmbeddingRepository,
+    ActiveRecordPublicationRepository,
+    ActiveRecordSearchRepository,
+    ActiveRecordSuggestionRepository,
+    ActiveRecordTagRepository,
+    ActiveRecordTurnStore,
+    CollectionLabelDirectory,
+    CollectionMemberRepository,
+    CollectionRepository,
+    CopilotSessionRepository,
+    DocumentRepository,
+    DraftRepository,
+    EmbeddingRepository,
+    InMemoryAccessibilityAckRepository,
+    InMemoryCopilotSessionRepository,
+    InMemoryEmbeddingRepository,
+    InMemorySearchRepository,
+    InMemoryTagRepository,
+    PublicationRepository,
+    SearchRepository,
+    SuggestionRepository,
+    TagLabelDirectory,
+    TagRepository,
+)
+from .services import (
+    AsyncEmbeddingProvider,
+    Clock,
+    CollectionCompositionService,
+    CollectionService,
+    CopilotSessionService,
+    DocumentService,
+    DraftService,
+    EmbeddingService,
+    PublicationService,
+    SearchService,
+    SuggestionService,
+    TagService,
+)
+from .settings import ConfigurationError, IdentitySystem, Settings
+from .site import SiteConfig
+from .storage import PostgresStorage, Storage
+from .tables import ALL_TABLES
+
+__all__ = [
+    "AsyncContainer",
+    "Container",
+    "LocalIdentityBootstrap",
+    "Repositories",
+    "SchemaState",
+    "Services",
+]
+
+
+@dataclass(frozen=True)
+class Repositories:
+    """Every persistence port the actions may use."""
+
+    collections: CollectionRepository
+    collection_members: CollectionMemberRepository
+    documents: DocumentRepository
+    drafts: DraftRepository
+    publications: PublicationRepository
+    suggestions: SuggestionRepository
+    tags: TagRepository | None = None
+    accessibility_acks: AccessibilityAckRepository | None = None
+    copilot_sessions: CopilotSessionRepository | None = None
+    copilot_turns: TurnStore | None = None
+    embeddings: EmbeddingRepository | None = None
+    search: SearchRepository | None = None
+
+
+@dataclass(frozen=True)
+class Services:
+    """Every application service built over the repositories."""
+
+    collections: CollectionService
+    collection_composition: CollectionCompositionService
+    documents: DocumentService
+    drafts: DraftService
+    publications: PublicationService
+    suggestions: SuggestionService
+    tags: TagService
+    copilot_sessions: CopilotSessionService
+    embeddings: EmbeddingService
+    search: SearchService
+
+
+@dataclass(frozen=True)
+class SchemaState:
+    """The tables this deployment expects, for the readiness body."""
+
+    schema: str
+    tables: tuple[str, ...]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Plain data for the probe payload."""
+        return {"schema": self.schema, "tables": list(self.tables)}
+
+
+class LocalIdentityBootstrap:
+    """Bind the bundled user app's models to the identity database.
+
+    Only the models named by :class:`LocalIdentityModels` are configured: the
+    CMS connection never gains access to the identity tables, and the identity
+    connection never gains access to the CMS tables.
+    """
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def connection_config(self) -> PostgresConnectionConfig:
+        database = self._settings.identity.database
+        if database is None:  # pragma: no cover - guarded by IdentitySettings
+            raise ValueError("the local identity system needs identity database coordinates")
+        return PostgresConnectionConfig(
+            host=database.host,
+            port=database.port,
+            database=database.name,
+            username=database.user,
+            password=database.password,
+            default_schema=database.schema,
+        )
+
+    async def configure(self) -> None:
+        """Configure exactly the models the local resolver reads."""
+        config = self.connection_config()
+        for model in LocalIdentityModels.all():
+            await model.configure(config, AsyncPostgresBackend)
+
+
+@dataclass(frozen=True)
+class Container:
+    """The assembled object graph of one CMS process."""
+
+    settings: Settings
+    storage: Storage
+    identity: IdentityResolver
+    access: BearerAccessResolver
+    credential_source: Any
+    media: MediaRegistry
+    site: SiteConfig
+    repositories: Repositories
+    services: Services
+    manages_identity_backend: bool = False
+    browser: BrowserAuthenticator | None = None
+    copilot: AsyncCopilotService | None = None
+    turns: CopilotTurnService | None = None
+    copilot_commands: CopilotCommandRegistry = field(
+        default_factory=CopilotCommandRegistry.standard
+    )
+
+    def real_storage(self) -> Storage:
+        """The storage the readiness probe pings."""
+        return self.storage
+
+    def schema_state(self) -> SchemaState:
+        """The tables this deployment expects."""
+        return SchemaState(schema=self.settings.database.schema, tables=ALL_TABLES)
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: Settings,
+        *,
+        storage: Storage | None = None,
+        identity: IdentityResolver | None = None,
+        credential_source: Any = None,
+        media: MediaRegistry | None = None,
+        site: SiteConfig | None = None,
+        repositories: Repositories | None = None,
+        clock: Clock | None = None,
+        browser: BrowserAuthenticator | None = None,
+        completion: AsyncCompletionClient | None = None,
+        embedding_provider: AsyncEmbeddingProvider | None = None,
+    ) -> Container:
+        """Select one implementation of every port from the typed settings.
+
+        The keyword overrides exist for tests and for embedding the CMS in
+        another host: the defaults are the production selection, and every
+        branch on the identity system's name lives here.
+        """
+        resolved_storage = storage or PostgresStorage(settings)
+        resolved_identity = identity or cls.identity_from(settings)
+        resolved_source = credential_source or cls.credential_source_from(
+            settings, resolved_identity
+        )
+        resolved_repositories = repositories or cls.repositories_from(resolved_storage)
+        resolved_clock = clock if clock is not None else Clock()
+        resolved_copilot = cls.copilot_from(completion)
+
+        return cls(
+            settings=settings,
+            storage=resolved_storage,
+            identity=resolved_identity,
+            access=BearerAccessResolver(resolved_identity),
+            credential_source=resolved_source,
+            media=media or cls.media_from(settings),
+            site=site or cls.site_from(settings),
+            repositories=resolved_repositories,
+            services=cls.services_from(
+                resolved_repositories,
+                resolved_clock,
+                settings.a11y_gate,
+                (
+                    embedding_provider
+                    if embedding_provider is not None
+                    else cls.embedding_provider_from(settings)
+                ),
+                planner=cls.search_planner_from(completion, resolved_repositories),
+                answerer=cls.search_answerer_from(completion),
+            ),
+            manages_identity_backend=(
+                identity is None and settings.identity.system is IdentitySystem.LOCAL
+            ),
+            browser=(
+                browser if browser is not None else cls.browser_from(settings, resolved_identity)
+            ),
+            copilot=resolved_copilot,
+            turns=cls.turns_from(resolved_repositories, resolved_clock, resolved_copilot),
+        )
+
+    @classmethod
+    def identity_from(cls, settings: Settings) -> IdentityResolver:
+        """The one identity adapter the deployment selected."""
+        if settings.identity.system is IdentitySystem.LOCAL:
+            return LocalIdentityResolver()
+        oauth = settings.identity.oauth
+        if oauth is None:  # pragma: no cover - guarded by IdentitySettings
+            raise ValueError("the agentplane identity system needs OAuth settings")
+        return AgentplaneIdentityResolver.from_oauth(oauth)
+
+    @classmethod
+    def credential_source_from(cls, settings: Settings, identity: IdentityResolver) -> Any:
+        """The MCP transport's view of the same identity decision."""
+        if settings.identity.system is IdentitySystem.LOCAL or not isinstance(
+            identity, AgentplaneIdentityResolver
+        ):
+            return LocalCredentialSource(identity)
+        return identity.verifier
+
+    @classmethod
+    def browser_from(
+        cls,
+        settings: Settings,
+        identity: IdentityResolver,
+    ) -> BrowserAuthenticator | None:
+        """The browser identity of the selected system, when Web is on.
+
+        The branch on the identity system's name exists only here. A custom
+        resolver (tests, embedding) has no browser mechanism of its own, so it
+        answers anonymous until the host injects one.
+        """
+        if not settings.surfaces.web:
+            return None
+        if settings.identity.system is IdentitySystem.LOCAL:
+            if not isinstance(identity, LocalIdentityResolver):
+                return None
+            return LocalBrowserIdentity(
+                identity,
+                session_cookie=settings.identity.session_cookie,
+                csrf_cookie=settings.web_csrf_cookie,
+            )
+        if not isinstance(identity, AgentplaneIdentityResolver):
+            return None
+        return AgentplaneBrowserIdentity(
+            identity,
+            access_cookie=settings.web_access_cookie,
+            csrf_cookie=settings.web_csrf_cookie,
+        )
+
+    @classmethod
+    def search_planner_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+        repositories: Repositories,
+    ) -> SearchPlanner | None:
+        """The completion-backed search planner, or ``None`` without a client.
+
+        The two label sources are the repositories' bounded vocabulary
+        lookups: the model names labels, the compiler resolves them, and no
+        lookup can return a row the repository did not just read. No client
+        means no planner, and ``mode=natural`` keeps its explicit
+        "unavailable" answer.
+        """
+        if completion is None:
+            return None
+        return LlmSearchIntentPlanner(
+            completion,
+            tags=TagLabelDirectory(repositories.tags or InMemoryTagRepository()),
+            collections=CollectionLabelDirectory(repositories.collections),
+        )
+
+    @classmethod
+    def search_answerer_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+    ) -> SearchAnswerer | None:
+        """The completion-backed answer synthesizer, or ``None`` without a client.
+
+        No client means no answerer, and an ``answer=true`` request keeps its
+        explicit ``unavailable`` refusal instead of pretending to have
+        synthesized something.
+        """
+        if completion is None:
+            return None
+        return LlmSearchAnswerer(completion)
+
+    @classmethod
+    def copilot_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+    ) -> AsyncCopilotService | None:
+        """The copilot service, or ``None`` when no completion client is wired.
+
+        The llm-center client belongs to a deployment adapter; without one the
+        editor answers with an explicit capability message instead of failing.
+        """
+        if completion is None:
+            return None
+        return AsyncCopilotService(AsyncCopilotContextService({}), completion)
+
+    @classmethod
+    def turns_from(
+        cls,
+        repositories: Repositories,
+        clock: Clock,
+        copilot: AsyncCopilotService | None,
+    ) -> CopilotTurnService | None:
+        """The resumable-turn service, or ``None`` when storage carries no turns.
+
+        The store is the persistence port; the service adds the detached
+        executor and the live fan-out. Without a turn store (an embedding that
+        supplies its own repositories) the editor keeps the one-shot assist
+        path.
+        """
+        store = repositories.copilot_turns
+        if store is None:
+            return None
+        return CopilotTurnService(store, copilot, clock)
+
+    @classmethod
+    def embedding_provider_from(
+        cls,
+        settings: Settings,
+        client: Any = None,
+    ) -> AsyncEmbeddingProvider | None:
+        """The embeddings provider, or ``None`` when the deployment configures none.
+
+        The endpoint coordinates are deployment settings; the HTTP client is
+        injected because the CMS declares no HTTP dependency of its own. When
+        none is given, ``httpx`` is imported lazily and the caller (the process
+        entry point) owns closing the client it gets.
+        """
+        configured = settings.embeddings
+        if not configured.enabled:
+            return None
+        if client is None:
+            try:
+                import httpx
+            except ImportError as exc:  # pragma: no cover - deployment choice
+                raise ConfigurationError(
+                    "CMS_SEARCH_EMBEDDING_URL needs an HTTP client: install httpx " "or inject one"
+                ) from exc
+            client = httpx.AsyncClient(timeout=configured.timeout)
+        from .adapters.llm.embeddings import HttpEmbeddingProvider, HttpEmbeddingSettings
+
+        return HttpEmbeddingProvider(
+            HttpEmbeddingSettings(
+                url=configured.url,
+                model=configured.model,
+                dims=configured.dims,
+                version=configured.version,
+                token=configured.token,
+                timeout=configured.timeout,
+            ),
+            client,
+        )
+
+    @classmethod
+    def repositories_from(cls, storage: Storage) -> Repositories:
+        """The production repositories, all sharing the container's pool."""
+        return Repositories(
+            collections=ActiveRecordCollectionRepository(storage),
+            collection_members=ActiveRecordCollectionMemberRepository(storage),
+            documents=ActiveRecordDocumentRepository(storage),
+            drafts=ActiveRecordDraftRepository(storage),
+            publications=ActiveRecordPublicationRepository(storage),
+            suggestions=ActiveRecordSuggestionRepository(storage),
+            tags=ActiveRecordTagRepository(storage),
+            accessibility_acks=ActiveRecordAccessibilityAckRepository(storage),
+            copilot_sessions=ActiveRecordCopilotSessionRepository(storage),
+            copilot_turns=ActiveRecordTurnStore(storage),
+            embeddings=ActiveRecordEmbeddingRepository(storage),
+            search=ActiveRecordSearchRepository(storage),
+        )
+
+    @classmethod
+    def services_from(
+        cls,
+        repositories: Repositories,
+        clock: Clock,
+        gate: AccessibilityGate = AccessibilityGate.WARN,
+        embedding_provider: AsyncEmbeddingProvider | None = None,
+        planner: SearchPlanner | None = None,
+        answerer: SearchAnswerer | None = None,
+    ) -> Services:
+        """Build every service over the repository set."""
+        tags = TagService(
+            repositories.tags or InMemoryTagRepository(),
+            repositories.documents,
+            clock,
+        )
+        embeddings = repositories.embeddings or InMemoryEmbeddingRepository()
+        return Services(
+            collections=CollectionService(repositories.collections, clock),
+            collection_composition=CollectionCompositionService(
+                repositories.collections,
+                repositories.collection_members,
+                repositories.documents,
+                clock,
+            ),
+            documents=DocumentService(
+                repositories.documents,
+                repositories.collections,
+                clock,
+                tags,
+            ),
+            drafts=DraftService(repositories.documents, repositories.drafts, clock),
+            publications=PublicationService(
+                repositories.documents,
+                repositories.publications,
+                clock,
+                acks=repositories.accessibility_acks or InMemoryAccessibilityAckRepository(),
+                gate=gate,
+            ),
+            suggestions=SuggestionService(
+                repositories.suggestions,
+                repositories.documents,
+                clock,
+            ),
+            tags=tags,
+            copilot_sessions=CopilotSessionService(
+                repositories.copilot_sessions or InMemoryCopilotSessionRepository(),
+                clock,
+            ),
+            search=SearchService(
+                repositories.search or InMemorySearchRepository(),
+                clock,
+                embedding_provider,
+                embeddings,
+                planner,
+                answerer,
+            ),
+            embeddings=EmbeddingService(
+                embeddings,
+                clock,
+                embedding_provider,
+            ),
+        )
+
+    @classmethod
+    def media_from(cls, settings: Settings) -> MediaRegistry:
+        """Register local always, and s3/cdn only when enabled.
+
+        ``cdn`` is a delivery layer over the same keys: its storage is the
+        local provider's, and its delivery produces CDN URLs (signed when a
+        signer is configured). Replication only targets ``s3``; a CDN copy of
+        the same bytes would be the same object under a second name.
+        """
+        media = settings.media
+        local_storage = AsyncLocalMediaStorage(
+            LocalMediaStorage(
+                LocalMediaSettings(
+                    root=Path(media.local_root),
+                    base_url=media.local_url_base,
+                )
+            )
+        )
+        providers = [
+            MediaProvider("local", local_storage, LocalDelivery(media.local_url_base)),
+        ]
+        if "s3" in media.all_providers:
+            providers.append(
+                MediaProvider(
+                    "s3",
+                    AsyncS3MediaStorage(
+                        S3MediaStorage(
+                            S3MediaSettings(
+                                bucket=media.s3_bucket or "",
+                                prefix=media.s3_prefix,
+                                region=media.s3_region,
+                                endpoint_url=media.s3_endpoint_url,
+                            )
+                        )
+                    ),
+                )
+            )
+        if "cdn" in media.all_providers:
+            providers.append(
+                MediaProvider(
+                    "cdn",
+                    local_storage,
+                    CdnDelivery(media.cdn_base_url or ""),
+                )
+            )
+        replicas = ("s3",) if "s3" in media.all_providers else ()
+        return MediaRegistry(providers, MediaUploadPolicy("local", replicas))
+
+    @classmethod
+    def site_from(cls, settings: Settings) -> SiteConfig:
+        """The public-site address book for this deployment."""
+        return SiteConfig(
+            base_url=settings.public_url,
+            title=settings.site_title,
+            description=settings.site_description,
+            language=settings.site_language,
+        )
+
+
+class AsyncContainer:
+    """Owns the opened lifetime of a :class:`Container`'s backends.
+
+    Async only: the PostgreSQL driver and the MCP/FastAPI shells are async, so
+    there is no synchronous twin to provide in this slice.
+    """
+
+    def __init__(self, container: Container) -> None:
+        self._container = container
+        self._started = False
+
+    @classmethod
+    def from_settings(cls, settings: Settings, **overrides: Any) -> AsyncContainer:
+        """Build the object graph without opening a connection."""
+        return cls(Container.from_settings(settings, **overrides))
+
+    @property
+    def container(self) -> Container:
+        """The assembled value this object manages."""
+        return self._container
+
+    @property
+    def started(self) -> bool:
+        """Whether :meth:`start` has opened the backends."""
+        return self._started
+
+    async def start(self) -> Container:
+        """Open the storage pool and, for ``local``, the identity backend."""
+        if not self._started:
+            await self._container.storage.open()
+            if self._container.manages_identity_backend:
+                await LocalIdentityBootstrap(self._container.settings).configure()
+            self._started = True
+        return self._container
+
+    async def stop(self) -> None:
+        """Release every backend this container opened."""
+        if self._started:
+            await self._container.storage.close()
+            self._started = False

@@ -1,0 +1,150 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ru\n"
+"Language-Team: ru <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n "
+"% 100 > 14) ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "Есть более новая автосохранённая копия; перезагрузите страницу."
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "Уже есть другая активная публикация."
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "Документ изменился с момента последнего просмотра."
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "Документ не найден."
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "Метаданные не соответствуют схеме."
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "Указатель публикации не может выполнить это изменение."
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "Версия не найдена."
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "Рабочая копия основана на более старой версии."
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "Нет активного указателя публикации."
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "Нет автосохранённой рабочей копии для фиксации."
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "Предложение не найдено."
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "Предложение основано на более старой версии; отклоните его или явно перебазируйте."
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "По предложению уже принято решение."
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "Медиафайл отклонён (тип, размер или путь)."
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "Медиафайл превышает допустимый размер."
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "Провайдер медиа сейчас недоступен."
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "Объект медиа не найден."
+
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "Коллекция не найдена."
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "Участник коллекции не найден."
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "Этот слаг уже занят другой коллекцией."
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "Документ уже входит в коллекцию."
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "Эта роль уже занята другим участником."
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "Порядок участников не допускает это изменение."
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "Коллекция не может содержать другую коллекцию."
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "У участника нет закреплённой версии; закрепите её или исключите его."
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "Коллекция уже содержит максимальное число участников."
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "Изменение участника коллекции отклонено."
+
+#. English: Тег не найден.
+msgid "domain.tag.not_found"
+msgstr "Тег не найден."
+
+#. English: Другой тег уже использует это имя.
+msgid "domain.tag.name_conflict"
+msgstr "Другой тег уже использует это имя."
+
+#. English: Этот тег не может выполнить такое изменение.
+msgid "domain.tag.state"
+msgstr "Этот тег не может выполнить такое изменение."
+
+#. English: Документ превышает предел числа тегов.
+msgid "domain.tag.limit"
+msgstr "Документ превышает предел числа тегов."
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "Публикация заблокирована, пока каждое предупреждение доступности не подтверждено."
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "Подтверждение указывает на предупреждение, которого нет в этой версии."

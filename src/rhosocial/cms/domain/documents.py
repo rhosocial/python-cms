@@ -9,8 +9,9 @@ same content share a ``translation_group`` and are managed together through
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
-from typing import Annotated, ClassVar, Self
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Self
 from uuid import UUID
 
 from pydantic import (
@@ -28,6 +29,11 @@ from ..errors import (
     RevisionConflictError,
     TranslationGroupMismatchError,
 )
+from .tags import TagRules
+from .visibility import Viewer, Visibility
+
+if TYPE_CHECKING:
+    from .collections import CollectionSchema
 
 
 class Locale(RootModel[str]):
@@ -98,7 +104,8 @@ class Document(BaseModel):
 
     MAX_TITLE_LENGTH: ClassVar[int] = 500
     MAX_SUMMARY_LENGTH: ClassVar[int] = 5_000
-    MAX_TAG_LENGTH: ClassVar[int] = 50
+    MAX_TAG_LENGTH: ClassVar[int] = TagRules.MAX_LENGTH
+    MAX_TAGS: ClassVar[int] = 32
 
     id: UUID
     slug: Slug
@@ -108,6 +115,10 @@ class Document(BaseModel):
     summary: str | None = Field(default=None, max_length=MAX_SUMMARY_LENGTH)
     status: DocumentStatus = DocumentStatus.DRAFT
     tags: tuple[str, ...] = ()
+    collection_id: UUID | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    metadata_schema_version: int | None = Field(default=None, ge=1)
+    visibility: Visibility = Field(default_factory=Visibility)
     head_version_id: UUID | None = None
     revision: int = Field(default=0, ge=0)
     created_by: str = Field(min_length=1, max_length=255)
@@ -115,6 +126,15 @@ class Document(BaseModel):
     created_at: AwareDatetime
     updated_at: AwareDatetime
     deleted_at: AwareDatetime | None = None
+
+    @field_validator("metadata")
+    @classmethod
+    def metadata_must_be_json(cls, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("metadata must be a JSON-serialisable object") from exc
+        return value
 
     @model_validator(mode="after")
     def enforce_consistency(self) -> Self:
@@ -126,9 +146,27 @@ class Document(BaseModel):
             raise ValueError("deleted_at cannot precede created_at")
         if len(set(self.tags)) != len(self.tags):
             raise ValueError("tags must be unique")
-        if any(not tag or len(tag) > self.MAX_TAG_LENGTH for tag in self.tags):
-            raise ValueError(f"tags must be non-empty and at most {self.MAX_TAG_LENGTH} characters")
+        if len(self.tags) > self.MAX_TAGS:
+            raise ValueError(f"a document holds at most {self.MAX_TAGS} tags")
+        folded: dict[str, str] = {}
+        for tag in self.tags:
+            canonical = TagRules.validate(tag)
+            if canonical != tag:
+                raise ValueError(f"tag {tag!r} is not in canonical form ({canonical!r})")
+            key = TagRules.normalize_key(tag)
+            if key in folded:
+                raise ValueError(
+                    f"tags {folded[key]!r} and {tag!r} differ only by case or composition"
+                )
+            folded[key] = tag
+        if self.metadata and self.metadata_schema_version is None:
+            raise ValueError("metadata requires the schema version it was written with")
         return self
+
+    @property
+    def language(self) -> str:
+        """The BCP 47 language tag of this variant (stored as ``locale``)."""
+        return self.locale.root
 
     def check_revision(self, expected: int) -> None:
         """Raise ``RevisionConflictError`` unless ``expected`` is current."""
@@ -138,6 +176,15 @@ class Document(BaseModel):
                 expected=expected,
                 actual=self.revision,
             )
+
+    def is_visible_to(self, viewer: Viewer, at: AwareDatetime | None = None) -> bool:
+        """Whether this document's audience admits ``viewer``.
+
+        The owner is ``created_by``: a private document is readable by the
+        subject that created it. This is not an authorization check -- the
+        credential's scope is enforced by the access feature.
+        """
+        return self.visibility.grants(viewer, owner=self.created_by, at=at)
 
     def advance_head(
         self,
@@ -158,6 +205,50 @@ class Document(BaseModel):
                 **self.model_dump(),
                 "head_version_id": version_id,
                 "revision": self.revision + 1,
+                "updated_at": at,
+            }
+        )
+
+    def with_visibility(
+        self,
+        visibility: Visibility,
+        at: AwareDatetime,
+        *,
+        actor: str | None = None,
+    ) -> Document:
+        """Return the document carrying a new visibility policy.
+
+        Visibility is metadata, not content: the revision and the head do not
+        move, so this is not a versioned change. ``actor``, when given, becomes
+        the new ``updated_by``.
+        """
+        if at < self.updated_at:
+            raise ValueError("a visibility change cannot move time backwards")
+        changes: dict[str, Any] = {"visibility": visibility, "updated_at": at}
+        if actor is not None:
+            changes["updated_by"] = actor
+        return Document.model_validate({**self.model_dump(), **changes})
+
+    def with_metadata(
+        self,
+        metadata: dict[str, Any],
+        schema: CollectionSchema,
+        at: AwareDatetime,
+    ) -> Document:
+        """Validate ``metadata`` against ``schema`` and stamp its version.
+
+        The stamped ``metadata_schema_version`` is the schema version in force
+        at write time, not whatever the collection declares when the article is
+        read later: a schema change never re-interprets stored metadata.
+        """
+        if at < self.updated_at:
+            raise ValueError("a metadata change cannot move time backwards")
+        validated = schema.validate_metadata(metadata)
+        return Document.model_validate(
+            {
+                **self.model_dump(),
+                "metadata": validated,
+                "metadata_schema_version": schema.version,
                 "updated_at": at,
             }
         )

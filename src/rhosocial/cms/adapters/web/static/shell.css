@@ -1,0 +1,254 @@
+/* src/rhosocial/cms/adapters/web/static/shell.css
+   The interface shell's preference menus: language, theme, scheme and font.
+   Interface state only — nothing here touches the article, its versions or
+   its rendering. Logical properties throughout, so right-to-left pages
+   mirror without an override; colours come from the shared webui tokens
+   except the theme previews, which show the theme's own palette. */
+
+.cms-menu {
+  position: relative;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cms-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+  list-style: none;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-control);
+}
+
+.cms-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cms-menu > summary:hover,
+.cms-menu[open] > summary {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.cms-menu > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cms-menu__icon {
+  line-height: 1;
+}
+
+.cms-menu__label {
+  white-space: nowrap;
+}
+
+.cms-menu__value {
+  max-inline-size: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.cms-menu__caret {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.cms-menu__list {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  min-inline-size: 12rem;
+  max-block-size: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.cms-menu__item {
+  margin: 0;
+  padding: 0;
+}
+
+.cms-menu__link,
+.cms-menu__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cms-menu__link:hover,
+.cms-menu__option:hover {
+  background: var(--bg);
+}
+
+.cms-menu__link.is-current,
+.cms-menu__option.is-current,
+.cms-menu__link[aria-current="true"],
+.cms-menu__option[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.cms-menu__link.is-current::after,
+.cms-menu__option.is-current::after {
+  content: "✓";
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+
+/* An entry the deployment has no catalogue for: the name stays, the marker
+   says which catalogue actually answers, and the row reads as secondary. */
+.cms-menu__fallback {
+  margin-inline-start: auto;
+  padding-block: 0;
+  padding-inline: 0.35em;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-badge);
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.cms-menu__link:has(.cms-menu__fallback) {
+  color: var(--muted);
+}
+
+/* Theme entries preview the theme itself: its own label in the theme's
+   display font, on the theme's background, with its accent as the swatch. */
+.cms-theme-option {
+  font-family: var(--preview-font, var(--font-display));
+  color: var(--preview-text, var(--text));
+  background: var(--preview-bg, transparent);
+}
+
+.cms-theme-option::before {
+  content: "";
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: var(--preview-accent, var(--accent));
+}
+
+.cms-theme-option[data-theme-preview="default"] {
+  --preview-bg: #f7f8fa;
+  --preview-text: #1d2430;
+  --preview-accent: #2f6fed;
+}
+
+.cms-theme-option[data-theme-preview="terminal"] {
+  --preview-bg: #0a0f0a;
+  --preview-text: #c8f0c8;
+  --preview-accent: #35d07f;
+  --preview-font: var(--font-mono);
+}
+
+.cms-theme-option[data-theme-preview="synthwave"] {
+  --preview-bg: #140b24;
+  --preview-text: #f4e9ff;
+  --preview-accent: #ff4ecd;
+}
+
+.cms-theme-option[data-theme-preview="paper"] {
+  --preview-bg: #faf7f0;
+  --preview-text: #2b2620;
+  --preview-accent: #8a4b2a;
+  --preview-font: Georgia, "Times New Roman", "Noto Serif", serif;
+}
+
+.cms-theme-option[data-theme-preview="nord"] {
+  --preview-bg: #2e3440;
+  --preview-text: #eceff4;
+  --preview-accent: #88c0d0;
+}
+
+.cms-theme-option[data-theme-preview="solarized"] {
+  --preview-bg: #fdf6e3;
+  --preview-text: #586e75;
+  --preview-accent: #268bd2;
+}
+
+.cms-theme-option[data-theme-preview="dracula"] {
+  --preview-bg: #282a36;
+  --preview-text: #f8f8f2;
+  --preview-accent: #bd93f9;
+}
+
+.cms-theme-option[data-theme-preview="high-contrast"] {
+  --preview-bg: #000000;
+  --preview-text: #ffffff;
+  --preview-accent: #ffff00;
+}
+
+/* Font entries are set in the family they name, from the same stacks the
+   webui font packs install through data-font. */
+.cms-font-option {
+  font-size: 0.95rem;
+}
+
+.cms-font-option[data-font-preview="sans"] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+
+.cms-font-option[data-font-preview="serif"] {
+  font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+}
+
+.cms-font-option[data-font-preview="mono"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cms-font-option[data-font-preview="humanist"] {
+  font-family: "Seravek", "Gill Sans", "Trebuchet MS", "Noto Sans", sans-serif;
+}
+
+/* No webfont is vendored for this one: the stack names families with wide,
+   distinctly shaped letters that ship with the operating systems. */
+.cms-font-option[data-font-preview="dyslexic"] {
+  font-family: Verdana, Tahoma, "Trebuchet MS", sans-serif;
+}
+
+:root[data-font="dyslexic"] {
+  --font-sans: Verdana, Tahoma, "Trebuchet MS", sans-serif;
+  --font-display: Verdana, Tahoma, "Trebuchet MS", sans-serif;
+}
+
+/* The reading panel: one labelled select per axis, then the reset. */
+.cms-reading-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 16rem;
+  padding: var(--space-2);
+}
+
+.cms-reading-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+}

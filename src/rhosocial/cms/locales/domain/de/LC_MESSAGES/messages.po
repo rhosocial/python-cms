@@ -1,0 +1,155 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# German translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 14:05+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "Das Dokument ist bereits Mitglied."
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "Die Änderung am Sammlungsmitglied wurde abgelehnt."
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "Die Sammlung enthält bereits die maximal zulässige Zahl an Mitgliedern."
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "Das Sammlungsmitglied wurde nicht gefunden."
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "Eine Sammlung kann keine andere Sammlung enthalten."
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "Die Sammlung wurde nicht gefunden."
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "Die Mitgliederreihenfolge kann diese Änderung nicht vornehmen."
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "Diese Rolle ist bereits von einem anderen Mitglied belegt."
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "Eine andere Sammlung verwendet diesen Slug bereits."
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "Ein Mitglied hat keine gebundene Version; binden Sie es oder schließen Sie es aus."
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "Das Dokument wurde nicht gefunden."
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "Das Dokument hat sich seit Ihrem letzten Blick geändert."
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "Es gibt eine neuere automatische Speicherung; laden Sie vor dem Bearbeiten neu."
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "Es gibt keine automatisch gespeicherte Arbeitskopie zum Festschreiben."
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "Die Arbeitskopie beruht auf einer älteren Version."
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "Das Medienobjekt wurde nicht gefunden."
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "Die Mediendatei wurde abgelehnt (Typ, Größe oder Pfad)."
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "Die Mediendatei ist größer als die erlaubte Grenze."
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "Der Medienanbieter ist gerade nicht verfügbar."
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "Die Metadaten erfüllen ihr Schema nicht."
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "Es gibt bereits eine andere aktive Veröffentlichung."
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "Es gibt keinen aktiven Veröffentlichungszeiger."
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "Der Veröffentlichungszeiger kann diese Änderung nicht vornehmen."
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "Der Vorschlag wurde nicht gefunden."
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr ""
+"Der Vorschlag beruht auf einer älteren Version; lehnen Sie ihn ab oder binden Sie ihn "
+"ausdrücklich neu an."
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "Über den Vorschlag wurde bereits entschieden."
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "Die Version wurde nicht gefunden."
+
+#. English: Das Schlagwort wurde nicht gefunden.
+msgid "domain.tag.not_found"
+msgstr "Das Schlagwort wurde nicht gefunden."
+
+#. English: Ein anderes Schlagwort verwendet diesen Namen bereits.
+msgid "domain.tag.name_conflict"
+msgstr "Ein anderes Schlagwort verwendet diesen Namen bereits."
+
+#. English: Das Schlagwort kann diese Änderung nicht ausführen.
+msgid "domain.tag.state"
+msgstr "Das Schlagwort kann diese Änderung nicht ausführen."
+
+#. English: Das Dokument überschreitet die Schlagwortgrenze.
+msgid "domain.tag.limit"
+msgstr "Das Dokument überschreitet die Schlagwortgrenze."
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "Die Veröffentlichung ist blockiert, bis jeder Barrierefreiheits-Hinweis bestätigt ist."
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "Eine Bestätigung nennt einen Hinweis, den diese Version nicht trägt."

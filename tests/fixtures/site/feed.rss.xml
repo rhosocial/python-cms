@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>RhoSocial Knowledge</title>
+    <link>https://example.com/kb/</link>
+    <description>Notes &amp; guides</description>
+    <language>en</language>
+    <atom:link href="https://example.com/kb/feeds/rss.xml" rel="self" type="application/rss+xml"/>
+    <lastBuildDate>Mon, 21 Dec 2026 08:15:00 +0000</lastBuildDate>
+    <item>
+      <title>中文 &amp; &lt;em&gt;指南&lt;/em&gt;</title>
+      <link>https://example.com/kb/zh-CN/a/zh-guide</link>
+      <guid isPermaLink="false">urn:uuid:018f4a1e-0000-7000-8000-000000000012</guid>
+      <pubDate>Mon, 21 Dec 2026 08:00:00 +0000</pubDate>
+      <description>&lt;p&gt;你好，世界。&lt;/p&gt;</description>
+      <category>指南</category>
+      <category>cms &amp; more</category>
+      <dc:creator>张三</dc:creator>
+    </item>
+    <item>
+      <title>Getting started with &lt;blocks&gt; &amp; more</title>
+      <link>https://example.com/kb/en/a/getting-started</link>
+      <guid isPermaLink="false">urn:uuid:018f4a1e-0000-7000-8000-000000000011</guid>
+      <pubDate>Sun, 20 Dec 2026 09:00:00 +0000</pubDate>
+      <description>&lt;p&gt;Hello &amp; welcome, &lt;em&gt;reader&lt;/em&gt;.&lt;/p&gt;</description>
+      <category>cms</category>
+      <category>guide</category>
+      <dc:creator>Ada Lovelace</dc:creator>
+      <dc:creator>Grace Hopper</dc:creator>
+    </item>
+  </channel>
+</rss>

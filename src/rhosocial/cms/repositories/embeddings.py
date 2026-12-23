@@ -1,0 +1,804 @@
+# src/rhosocial/cms/repositories/embeddings.py
+"""The embedding port, its ActiveRecord implementation and its in-memory fake.
+
+The port is domain-typed: callers claim :class:`EmbeddingJob` values, ask for
+an already stored :class:`EmbeddingVector` and store an :class:`EmbeddingRecord`
+-- never a row model, never SQL.
+
+Both implementations enforce the design's three invariants:
+
+- **idempotent target**: one vector per (version, block, part, model, width);
+  storing the same content digest again is a no-op, so a re-run never
+  duplicates a row;
+- **content reuse**: a vector already embedded for the same (digest, model,
+  width) is returned for a new target, so the same text is never sent to a
+  provider twice;
+- **bounded retry**: only pending or failed jobs under the attempt cap are
+  claimable; the cap itself is the domain's (``EmbeddingJob.failed``).
+
+The ActiveRecord implementation builds its outbox statements with the
+expression layer: the claim is one ``UPDATE ... WHERE id IN (SELECT ... FOR
+UPDATE SKIP LOCKED) RETURNING *``, the write is an insert with ``ON CONFLICT DO
+NOTHING`` (versions are immutable, so a conflict is the same content) plus an
+update when a stale digest must be replaced. The nearest-neighbour scan is the
+one hand-written statement (:meth:`EmbeddingSql.nearest`): pgvector's cosine
+operator and the ``::vector`` cast are outside the expression vocabulary, so
+that statement keeps the same discipline by hand -- fixed text, every value a
+bind parameter, and the audience predicate inside the query.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any, cast
+from uuid import UUID, uuid4
+
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+from rhosocial.activerecord.backend.expression import (
+    AllColumnsWildcard,
+    Column,
+    ComparisonPredicate,
+    ForUpdateClause,
+    InPredicate,
+    InsertStatement,
+    LimitOffsetClause,
+    LockStrength,
+    LogicalPredicate,
+    OnConflictClause,
+    OrderByClause,
+    OrderByItem,
+    QueryStatement,
+    ReturningClause,
+    SQLPredicate,
+    Subquery,
+    UpdateStatement,
+    ValuesSource,
+)
+
+#: The inline value expression was called ``Literal`` and is ``Parameter`` after
+#: the parameter refactor; both take ``(dialect, value, inline=...)``.
+try:  # pragma: no cover - the branch is the core version, not CMS logic
+    from rhosocial.activerecord.backend.expression import Parameter as Literal
+except ImportError:  # pragma: no cover
+    from rhosocial.activerecord.backend.expression import Literal
+from rhosocial.activerecord.backend.expression.objects import Table
+
+from ..domain import Document, Viewer
+from ..domain.embeddings import (
+    EmbeddingJob,
+    EmbeddingJobState,
+    EmbeddingPart,
+    EmbeddingRules,
+    EmbeddingVector,
+)
+from ..models.search_embedding import (
+    SEARCH_EMBEDDING,
+    SEARCH_EMBEDDING_JOB,
+    SearchEmbeddingModel,
+)
+from ..storage import ConnectionSource
+from .search import SqlParameters, VisibilitySql
+
+__all__ = [
+    "ActiveRecordEmbeddingRepository",
+    "EmbeddingNeighbour",
+    "EmbeddingRecord",
+    "EmbeddingRepository",
+    "EmbeddingRowMapper",
+    "EmbeddingSql",
+    "EmbeddingStatement",
+    "EmbeddingTarget",
+    "InMemoryEmbeddingRepository",
+]
+
+#: How many nearest versions one recall keeps; the design's vector pool.
+NEIGHBOUR_POOL: int = 200
+
+
+class EmbeddingTarget(BaseModel):
+    """The unique identity of one stored vector.
+
+    The fields are exactly the columns of ``ux_search_embedding_target`` plus
+    the document the row hangs off and the digest of the embedded text. A
+    target is a value: two targets with the same :attr:`key` are the same row.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document_id: UUID
+    version_id: UUID
+    block_id: str = Field(default="", max_length=EmbeddingRules.MAX_BLOCK_ID_CHARS)
+    part: EmbeddingPart = EmbeddingPart.TITLE
+    model: str = Field(min_length=1, max_length=EmbeddingRules.MAX_MODEL_CHARS)
+    dims: int = Field(ge=EmbeddingRules.MIN_DIMS, le=EmbeddingRules.MAX_DIMS)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @property
+    def key(self) -> tuple[UUID, str, int, str, int]:
+        """The vector unique key, in the index's column order."""
+        return EmbeddingRules.target_key(
+            version_id=self.version_id,
+            block_id=self.block_id,
+            part=int(self.part),
+            model=self.model,
+            dims=self.dims,
+        )
+
+    @property
+    def content_key(self) -> tuple[str, str, int]:
+        """The already-embedded key: same text, model and width."""
+        return EmbeddingRules.content_key(
+            self.content_hash,
+            model=self.model,
+            dims=self.dims,
+        )
+
+
+class EmbeddingRecord(BaseModel):
+    """One vector to persist, with the target it belongs to.
+
+    The vector's identity must agree with the target's: a record whose vector
+    was produced by another model or width would write a row the index cannot
+    serve, so the mismatch is refused here, not in a repository.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: UUID = Field(default_factory=uuid4)
+    target: EmbeddingTarget
+    vector: EmbeddingVector
+    created_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def enforce_identity(self) -> EmbeddingRecord:
+        if self.vector.model != self.target.model:
+            raise ValueError("the vector's model is not the target's")
+        if self.vector.dims != self.target.dims:
+            raise ValueError("the vector's width is not the target's")
+        return self
+
+
+class EmbeddingNeighbour(BaseModel):
+    """One version found by a nearest-neighbour scan, with its distance.
+
+    The identity is the version, not the vector row: a version has a title
+    vector and a body vector, and a recall keeps the closest of them. The
+    distance is pgvector's cosine distance (``1 - similarity``), so smaller is
+    closer; callers that want a similarity convert it as
+    ``greatest(0, 1 - distance)``.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    version_id: UUID
+    distance: float
+
+
+class EmbeddingRepository(ABC):
+    """Persistence port of the vector rows and the outbox."""
+
+    @abstractmethod
+    async def enqueue(self, jobs: Sequence[EmbeddingJob]) -> None:
+        """Insert outbox rows; an existing (version, block, part) is a no-op."""
+
+    @abstractmethod
+    async def nearest(
+        self,
+        query: EmbeddingVector,
+        *,
+        viewer: Viewer,
+        limit: int = NEIGHBOUR_POOL,
+        parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
+    ) -> tuple[EmbeddingNeighbour, ...]:
+        """Return the nearest versions the caller may read, closest first.
+
+        Only rows of the query's own model and width are compared -- a vector
+        of another identity is not on the same scale -- and the audience rule
+        is applied while scanning, never to an already bounded page.
+        """
+
+    @abstractmethod
+    async def claim(
+        self,
+        *,
+        now: datetime,
+        limit: int = EmbeddingRules.BATCH,
+        max_attempts: int = EmbeddingRules.MAX_ATTEMPTS,
+    ) -> tuple[EmbeddingJob, ...]:
+        """Claim up to ``limit`` retryable jobs, moving them to running."""
+
+    @abstractmethod
+    async def vector_for(
+        self,
+        content_hash: str,
+        *,
+        model: str,
+        dims: int,
+    ) -> EmbeddingVector | None:
+        """A stored vector of the same content, model and width, if any."""
+
+    @abstractmethod
+    async def store(self, record: EmbeddingRecord) -> bool:
+        """Persist one vector; False when the target already has this digest."""
+
+    @abstractmethod
+    async def finish(self, job: EmbeddingJob) -> None:
+        """Persist a claimed job's terminal state (done, failed or skipped)."""
+
+
+class InMemoryEmbeddingRepository(EmbeddingRepository):
+    """A dictionary-backed :class:`EmbeddingRepository` for offline tests.
+
+    It applies the same keys as the database indexes: the outbox key without
+    the model, the vector key with it, and the content key across targets.
+    ``documents`` is optional because vectors alone are enough for the outbox
+    tests; a test that exercises the audience rule of :meth:`nearest` hands the
+    document values in, and the fake then applies the same rule the SQL does
+    (head pointer, soft delete, visibility).
+    """
+
+    def __init__(self, documents: Iterable[Document] = ()) -> None:
+        self._jobs: dict[int, EmbeddingJob] = {}
+        self._records: dict[tuple[UUID, str, int, str, int], EmbeddingRecord] = {}
+        self._content: dict[tuple[str, str, int], EmbeddingVector] = {}
+        self._documents: dict[UUID, Document] = {document.id: document for document in documents}
+        self._sequence = 0
+
+    @property
+    def jobs(self) -> tuple[EmbeddingJob, ...]:
+        """Every outbox row, in insertion order."""
+        return tuple(self._jobs[key] for key in sorted(self._jobs))
+
+    @property
+    def records(self) -> tuple[EmbeddingRecord, ...]:
+        """Every stored vector row."""
+        return tuple(self._records.values())
+
+    async def enqueue(self, jobs: Sequence[EmbeddingJob]) -> None:
+        for job in jobs:
+            existing = next(
+                (row for row in self._jobs.values() if row.job_key == job.job_key),
+                None,
+            )
+            if existing is not None:
+                continue
+            self._sequence += 1
+            self._jobs[self._sequence] = job.model_copy(update={"id": self._sequence})
+
+    async def claim(
+        self,
+        *,
+        now: datetime,
+        limit: int = EmbeddingRules.BATCH,
+        max_attempts: int = EmbeddingRules.MAX_ATTEMPTS,
+    ) -> tuple[EmbeddingJob, ...]:
+        claimed: list[EmbeddingJob] = []
+        for job_id in sorted(self._jobs):
+            if len(claimed) >= limit:
+                break
+            job = self._jobs[job_id]
+            if not job.claimable(max_attempts):
+                continue
+            running = job.claim(now)
+            self._jobs[job_id] = running
+            claimed.append(running)
+        return tuple(claimed)
+
+    async def nearest(
+        self,
+        query: EmbeddingVector,
+        *,
+        viewer: Viewer,
+        limit: int = NEIGHBOUR_POOL,
+        parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
+    ) -> tuple[EmbeddingNeighbour, ...]:
+        closest: dict[UUID, float] = {}
+        for record in self._records.values():
+            target = record.target
+            if target.part not in parts:
+                continue
+            if target.model != query.model or target.dims != query.dims:
+                continue
+            if not self.readable(target.document_id, target.version_id, viewer):
+                continue
+            distance = 1.0 - record.vector.cosine_to(query)
+            closest[target.version_id] = min(distance, closest.get(target.version_id, distance))
+        ordered = sorted(closest.items(), key=lambda item: (item[1], str(item[0])))
+        return tuple(
+            EmbeddingNeighbour(version_id=version_id, distance=distance)
+            for version_id, distance in ordered[:limit]
+        )
+
+    def readable(self, document_id: UUID, version_id: UUID, viewer: Viewer) -> bool:
+        """The in-memory twin of the SQL's audience, head and delete filter."""
+        if not self._documents:
+            return True
+        document = self._documents.get(document_id)
+        if document is None or document.deleted_at is not None:
+            return False
+        if document.head_version_id != version_id:
+            return False
+        return document.is_visible_to(viewer)
+
+    async def vector_for(
+        self,
+        content_hash: str,
+        *,
+        model: str,
+        dims: int,
+    ) -> EmbeddingVector | None:
+        return self._content.get(EmbeddingRules.content_key(content_hash, model=model, dims=dims))
+
+    async def store(self, record: EmbeddingRecord) -> bool:
+        existing = self._records.get(record.target.key)
+        if existing is not None and existing.target.content_hash == record.target.content_hash:
+            return False
+        self._records[record.target.key] = record
+        self._content[record.target.content_key] = record.vector
+        return True
+
+    async def finish(self, job: EmbeddingJob) -> None:
+        if job.id is None:
+            raise ValueError("a job must be stored before it can be finished")
+        self._jobs[job.id] = job
+
+
+class EmbeddingStatement(BaseModel):
+    """One parameterised statement: SQL text plus its binds."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    sql: str
+    params: tuple[Any, ...] = ()
+
+
+class EmbeddingSql:
+    """Compiles the outbox, vector and nearest-neighbour statements.
+
+    One statement per repository operation; every caller value is a bind
+    parameter, and only fixed identifiers and the enum vocabulary appear as
+    SQL text. All statements but :meth:`nearest` are built with the expression
+    layer; the scan needs pgvector's operator and cast, which it writes by
+    hand under the same binding discipline.
+    """
+
+    @classmethod
+    def render(cls, statement: Any) -> EmbeddingStatement:
+        """Render one expression into text plus binds."""
+        sql, params = statement.to_sql()
+        return EmbeddingStatement(sql=sql, params=tuple(params))
+
+    @classmethod
+    def enqueue(cls, dialect: Any, jobs: Sequence[EmbeddingJob]) -> EmbeddingStatement:
+        """Insert outbox rows, ignoring targets that already exist."""
+        values = ValuesSource(
+            dialect,
+            [
+                [
+                    Literal(dialect, job.document_id),
+                    Literal(dialect, job.version_id),
+                    Literal(dialect, job.block_id),
+                    Literal(dialect, int(job.part)),
+                ]
+                for job in jobs
+            ],
+        )
+        return cls.render(
+            InsertStatement(
+                dialect,
+                into=Table(dialect, SEARCH_EMBEDDING_JOB),
+                source=values,
+                columns=["document_id", "version_id", "block_id", "part"],
+                on_conflict=OnConflictClause(
+                    dialect,
+                    ["version_id", "block_id", "part"],
+                    do_nothing=True,
+                ),
+            )
+        )
+
+    @classmethod
+    def claim(
+        cls,
+        dialect: Any,
+        *,
+        now: datetime,
+        limit: int,
+        max_attempts: int,
+    ) -> EmbeddingStatement:
+        """Claim retryable jobs in one locked statement."""
+        table = Table(dialect, SEARCH_EMBEDDING_JOB)
+        retryable = LogicalPredicate(
+            dialect,
+            "AND",
+            LogicalPredicate(
+                dialect,
+                "OR",
+                *(
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "state"),
+                        Literal(dialect, state.value),
+                    )
+                    for state in (EmbeddingJobState.PENDING, EmbeddingJobState.FAILED)
+                ),
+            ),
+            ComparisonPredicate(
+                dialect,
+                "<",
+                Column(dialect, "attempts"),
+                Literal(dialect, max_attempts),
+            ),
+        )
+        selectable = QueryStatement(
+            dialect,
+            select=[Column(dialect, "id")],
+            from_=table,
+            where=retryable,
+            order_by=OrderByClause(dialect, [OrderByItem(dialect, Column(dialect, "id"))]),
+            limit_offset=LimitOffsetClause(dialect, limit=limit),
+            for_update=ForUpdateClause(dialect, LockStrength.UPDATE, skip_locked=True),
+        )
+        return cls.render(
+            UpdateStatement(
+                dialect,
+                table=table,
+                assignments={
+                    "state": Literal(dialect, EmbeddingJobState.RUNNING.value),
+                    "updated_at": Literal(dialect, now),
+                },
+                where=InPredicate(dialect, Column(dialect, "id"), Subquery(dialect, selectable)),
+                returning=ReturningClause(dialect, [AllColumnsWildcard(dialect)]),
+            )
+        )
+
+    @classmethod
+    def vector_for(
+        cls,
+        dialect: Any,
+        content_hash: str,
+        *,
+        model: str,
+        dims: int,
+    ) -> EmbeddingStatement:
+        """Read one stored vector by content, model and width."""
+        return cls.render(
+            QueryStatement(
+                dialect,
+                select=[Column(dialect, "embedding")],
+                from_=Table(dialect, SEARCH_EMBEDDING),
+                where=LogicalPredicate(
+                    dialect,
+                    "AND",
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "content_hash"),
+                        Literal(dialect, content_hash),
+                    ),
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "model"),
+                        Literal(dialect, model),
+                    ),
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "dims"),
+                        Literal(dialect, dims),
+                    ),
+                ),
+                limit_offset=LimitOffsetClause(dialect, limit=1),
+            )
+        )
+
+    @classmethod
+    def nearest(
+        cls,
+        query: EmbeddingVector,
+        *,
+        viewer: Viewer,
+        limit: int = NEIGHBOUR_POOL,
+        parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
+    ) -> EmbeddingStatement:
+        """The ANN scan of one query vector, narrowed to what the caller may read.
+
+        Hand-written SQL for the pgvector half: the cosine-distance operator
+        (``<=>``) and the ``::vector`` cast of a bound text are outside the
+        expression vocabulary, exactly like ``tsvector @@ tsquery`` in the
+        search repository. Every value is a placeholder; identifiers and the
+        operator are fixed text. The audience predicate is the same
+        :class:`VisibilitySql` the lexical query uses and is part of this
+        statement -- filtering afterwards would page over invisible documents
+        -- and ``model``/``dims`` keep the scan to vectors the query can be
+        compared with.
+        """
+        parameters = SqlParameters()
+        distance = parameters.add(query.to_text())
+        model = parameters.add(query.model)
+        dims = parameters.add(query.dims)
+        wanted = parameters.add([int(part) for part in parts])
+        visibility = VisibilitySql.predicate("d", viewer, parameters)
+        order = parameters.add(query.to_text())
+        bound = parameters.add(limit)
+        sql = (
+            f'SELECT e."version_id", (e."embedding" <=> {distance}::vector) AS "distance"\n'
+            '  FROM "search_embedding" e\n'
+            '  JOIN "documents" d ON d."id" = e."document_id"'
+            ' AND d."head_version_id" = e."version_id"\n'
+            f' WHERE e."model" = {model} AND e."dims" = {dims}'
+            f' AND e."part" = ANY({wanted}::smallint[])\n'
+            '   AND d."deleted_at" IS NULL\n'
+            f"   AND {visibility}\n"
+            f' ORDER BY e."embedding" <=> {order}::vector\n'
+            f" LIMIT {bound}"
+        )
+        return EmbeddingStatement(sql=sql, params=parameters.values)
+
+    @classmethod
+    def target_predicate(cls, dialect: Any, target: EmbeddingTarget) -> SQLPredicate:
+        """The unique target key as a predicate of bound values."""
+        pairs = (
+            ("version_id", target.version_id),
+            ("block_id", target.block_id),
+            ("part", int(target.part)),
+            ("model", target.model),
+            ("dims", target.dims),
+        )
+        return LogicalPredicate(
+            dialect,
+            "AND",
+            *(
+                ComparisonPredicate(dialect, "=", Column(dialect, name), Literal(dialect, value))
+                for name, value in pairs
+            ),
+        )
+
+    @classmethod
+    def stored_hash(cls, dialect: Any, target: EmbeddingTarget) -> EmbeddingStatement:
+        """Read the digest already stored for a target, if any."""
+        return cls.render(
+            QueryStatement(
+                dialect,
+                select=[Column(dialect, "content_hash")],
+                from_=Table(dialect, SEARCH_EMBEDDING),
+                where=cls.target_predicate(dialect, target),
+                limit_offset=LimitOffsetClause(dialect, limit=1),
+            )
+        )
+
+    @classmethod
+    def insert_vector(cls, dialect: Any, record: EmbeddingRecord) -> EmbeddingStatement:
+        """Insert one vector row; a concurrent duplicate is a no-op."""
+        target = record.target
+        values = ValuesSource(
+            dialect,
+            [
+                [
+                    Literal(dialect, record.id),
+                    Literal(dialect, target.document_id),
+                    Literal(dialect, target.version_id),
+                    Literal(dialect, target.block_id),
+                    Literal(dialect, int(target.part)),
+                    Literal(dialect, target.model),
+                    Literal(dialect, target.dims),
+                    Literal(dialect, target.content_hash),
+                    Literal(dialect, record.vector.to_text()),
+                    Literal(dialect, record.created_at),
+                ]
+            ],
+        )
+        return cls.render(
+            InsertStatement(
+                dialect,
+                into=Table(dialect, SEARCH_EMBEDDING),
+                source=values,
+                columns=[
+                    "id",
+                    "document_id",
+                    "version_id",
+                    "block_id",
+                    "part",
+                    "model",
+                    "dims",
+                    "content_hash",
+                    "embedding",
+                    "created_at",
+                ],
+                on_conflict=OnConflictClause(
+                    dialect,
+                    ["version_id", "block_id", "part", "model", "dims"],
+                    do_nothing=True,
+                ),
+            )
+        )
+
+    @classmethod
+    def update_vector(cls, dialect: Any, record: EmbeddingRecord) -> EmbeddingStatement:
+        """Replace the vector of an existing target whose digest changed."""
+        return cls.render(
+            UpdateStatement(
+                dialect,
+                table=Table(dialect, SEARCH_EMBEDDING),
+                assignments={
+                    "content_hash": Literal(dialect, record.target.content_hash),
+                    "embedding": Literal(dialect, record.vector.to_text()),
+                    "created_at": Literal(dialect, record.created_at),
+                },
+                where=cls.target_predicate(dialect, record.target),
+            )
+        )
+
+    @classmethod
+    def finish(cls, dialect: Any, job: EmbeddingJob) -> EmbeddingStatement:
+        """Write a job's state, attempts, model and error after a claim."""
+        if job.id is None:
+            raise ValueError("a job must be stored before it can be finished")
+        return cls.render(
+            UpdateStatement(
+                dialect,
+                table=Table(dialect, SEARCH_EMBEDDING_JOB),
+                assignments={
+                    "state": Literal(dialect, job.state.value),
+                    "attempts": Literal(dialect, job.attempts),
+                    "model": Literal(dialect, job.model),
+                    "last_error": Literal(dialect, job.last_error),
+                    "updated_at": Literal(dialect, job.updated_at),
+                },
+                where=ComparisonPredicate(
+                    dialect,
+                    "=",
+                    Column(dialect, "id"),
+                    Literal(dialect, job.id),
+                ),
+            )
+        )
+
+
+class EmbeddingRowMapper:
+    """Projects an outbox or recall SQL row into the domain value."""
+
+    @classmethod
+    def neighbour(cls, row: Mapping[str, Any]) -> EmbeddingNeighbour:
+        """One ``(version_id, distance)`` row of the nearest-neighbour scan."""
+        return EmbeddingNeighbour(
+            version_id=row["version_id"],
+            distance=float(row["distance"]),
+        )
+
+    @classmethod
+    def job(cls, row: Mapping[str, Any]) -> EmbeddingJob:
+        """One ``RETURNING *`` row as an :class:`EmbeddingJob`."""
+        return EmbeddingJob(
+            id=int(row["id"]),
+            document_id=row["document_id"],
+            version_id=row["version_id"],
+            block_id=str(row.get("block_id") or ""),
+            part=EmbeddingPart(int(row.get("part") or 0)),
+            state=EmbeddingJobState(str(row.get("state") or EmbeddingJobState.PENDING.value)),
+            attempts=int(row.get("attempts") or 0),
+            model=row.get("model"),
+            last_error=row.get("last_error"),
+            created_at=row["created_at"],
+            updated_at=row.get("updated_at"),
+        )
+
+
+class ActiveRecordEmbeddingRepository(EmbeddingRepository):
+    """The vector rows and outbox over the CMS connection pool."""
+
+    def __init__(self, connections: ConnectionSource | None = None) -> None:
+        self._connections = connections
+
+    @asynccontextmanager
+    async def scope(self) -> AsyncIterator[Any]:
+        """Yield the backend of this section (pooled or class-level)."""
+        if self._connections is None:
+            yield SearchEmbeddingModel.backend()
+            return
+        async with self._connections.connection() as backend:
+            yield backend
+
+    async def enqueue(self, jobs: Sequence[EmbeddingJob]) -> None:
+        if not jobs:
+            return
+        async with self.scope() as backend:
+            statement = EmbeddingSql.enqueue(backend.dialect, jobs)
+            await backend.execute(statement.sql, statement.params)
+
+    async def claim(
+        self,
+        *,
+        now: datetime,
+        limit: int = EmbeddingRules.BATCH,
+        max_attempts: int = EmbeddingRules.MAX_ATTEMPTS,
+    ) -> tuple[EmbeddingJob, ...]:
+        async with self.scope() as backend:
+            statement = EmbeddingSql.claim(
+                backend.dialect,
+                now=now,
+                limit=limit,
+                max_attempts=max_attempts,
+            )
+            result = await backend.execute(statement.sql, statement.params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        return tuple(EmbeddingRowMapper.job(row) for row in rows)
+
+    async def vector_for(
+        self,
+        content_hash: str,
+        *,
+        model: str,
+        dims: int,
+    ) -> EmbeddingVector | None:
+        async with self.scope() as backend:
+            statement = EmbeddingSql.vector_for(
+                backend.dialect,
+                content_hash,
+                model=model,
+                dims=dims,
+            )
+            result = await backend.execute(statement.sql, statement.params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        if not rows:
+            return None
+        return EmbeddingVector(
+            model=model,
+            dims=dims,
+            values=EmbeddingRules.parse_values(rows[0]["embedding"]),
+        )
+
+    async def nearest(
+        self,
+        query: EmbeddingVector,
+        *,
+        viewer: Viewer,
+        limit: int = NEIGHBOUR_POOL,
+        parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
+    ) -> tuple[EmbeddingNeighbour, ...]:
+        statement = EmbeddingSql.nearest(
+            query,
+            viewer=viewer,
+            limit=limit,
+            parts=parts,
+        )
+        async with self.scope() as backend:
+            result = await backend.execute(statement.sql, statement.params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        return tuple(EmbeddingRowMapper.neighbour(row) for row in rows)
+
+    async def store(self, record: EmbeddingRecord) -> bool:
+        async with self.scope() as backend:
+            existing = await self.stored_hash(backend, record.target)
+            if existing == record.target.content_hash:
+                return False
+            if existing is None:
+                statement = EmbeddingSql.insert_vector(backend.dialect, record)
+            else:
+                statement = EmbeddingSql.update_vector(backend.dialect, record)
+            result = await backend.execute(statement.sql, statement.params)
+        return (result.affected_rows or 0) > 0
+
+    @classmethod
+    async def stored_hash(cls, backend: Any, target: EmbeddingTarget) -> str | None:
+        """The digest an existing target holds, read before writing."""
+        statement = EmbeddingSql.stored_hash(backend.dialect, target)
+        result = await backend.execute(statement.sql, statement.params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        return str(rows[0]["content_hash"]) if rows else None
+
+    async def finish(self, job: EmbeddingJob) -> None:
+        async with self.scope() as backend:
+            statement = EmbeddingSql.finish(backend.dialect, job)
+            await backend.execute(statement.sql, statement.params)

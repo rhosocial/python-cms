@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_collection_macros.html" import scope_label with context %}
+{# src/rhosocial/cms/adapters/web/templates/collections.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/collections.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ gettext("web.collections.title") }}</h1>
+<p class="cms-meta">{{ gettext("web.collections.index_hint") }}</p>
+{% if page.items %}
+<ul class="cms-doc-list">
+  {% for item in page.items %}
+  <li class="cms-doc-list-item">
+    <a class="cms-doc-title" href="{{ links.url('/collections/' ~ item.id) }}">{{ item.title }}</a>
+    <span class="cms-meta">
+      {{ item.slug }} ·
+      {{ ngettext("web.collections.member_count", "web.collections.member_count.plural", item.member_count) % {"count": format_number(item.member_count)} }} ·
+      {{ gettext("web.collections.numbering_scope") % {"scope": scope_label(item.numbering_scope)} }}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="cms-empty">{{ gettext("web.collections.empty") }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,476 @@
+{# src/rhosocial/cms/adapters/web/templates/_macros.html #}
+{% macro csrf_field(token) -%}
+<input type="hidden" name="csrf_token" value="{{ token or '' }}">
+{%- endmacro %}
+
+{% macro hidden(name, value="") -%}
+<input type="hidden" name="{{ name }}" value="{{ value }}">
+{%- endmacro %}
+
+{% macro audience_label(value) -%}
+{% if value == 'private' %}{{ gettext("web.audience.private") }}
+{% elif value == 'users' %}{{ gettext("web.audience.users") }}
+{% elif value == 'groups' %}{{ gettext("web.audience.groups") }}
+{% elif value == 'organization' %}{{ gettext("web.audience.organization") }}
+{% elif value == 'public' %}{{ gettext("web.audience.public") }}
+{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{% macro finding_label(code) -%}
+{%- if code == 'heading_level_skipped' %}{{ gettext("web.a11y.finding_heading_level_skipped") }}
+{%- elif code == 'heading_level_one_in_content' %}{{ gettext("web.a11y.finding_heading_level_one_in_content") }}
+{%- elif code == 'table_no_header' %}{{ gettext("web.a11y.finding_table_no_header") }}
+{%- elif code == 'table_no_caption' %}{{ gettext("web.a11y.finding_table_no_caption") }}
+{%- elif code == 'table_large_no_summary' %}{{ gettext("web.a11y.finding_table_large_no_summary") }}
+{%- elif code == 'image_no_description' %}{{ gettext("web.a11y.finding_image_no_description") }}
+{%- elif code == 'math_no_speech' %}{{ gettext("web.a11y.finding_math_no_speech") }}
+{%- elif code == 'chem_no_speech' %}{{ gettext("web.a11y.finding_chem_no_speech") }}
+{%- elif code == 'diagram_no_description' %}{{ gettext("web.a11y.finding_diagram_no_description") }}
+{%- elif code == 'video_no_captions' %}{{ gettext("web.a11y.finding_video_no_captions") }}
+{%- elif code == 'audio_no_transcript' %}{{ gettext("web.a11y.finding_audio_no_transcript") }}
+{%- elif code == 'video_no_transcript' %}{{ gettext("web.a11y.finding_video_no_transcript") }}
+{%- elif code == 'pdf_no_description' %}{{ gettext("web.a11y.finding_pdf_no_description") }}
+{%- else %}{{ code }}{% endif -%}
+{%- endmacro %}
+
+{% macro finding_detail(finding) -%}
+{%- if finding.code == 'heading_level_skipped' %}{{ gettext("web.a11y.detail_heading_level_skipped") % {"from": finding.params['from'], "to": finding.params['to']} }}
+{%- elif finding.code == 'table_no_header' %}{{ gettext("web.a11y.detail_table_no_header") % {"rows": finding.params['rows']} }}
+{%- elif finding.code == 'table_large_no_summary' %}{{ gettext("web.a11y.detail_table_large_no_summary") % {"rows": finding.params['rows'], "columns": finding.params['columns']} }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro block_label(kind) -%}{%- if kind == 'paragraph' %}{{ gettext("web.blocks.type_paragraph") }}
+{%- elif kind == 'heading' %}{{ gettext("web.blocks.type_heading") }}
+{%- elif kind == 'list' %}{{ gettext("web.blocks.type_list") }}
+{%- elif kind == 'quote' %}{{ gettext("web.blocks.type_quote") }}
+{%- elif kind == 'code' %}{{ gettext("web.blocks.type_code") }}
+{%- elif kind == 'markdown' %}{{ gettext("web.blocks.type_markdown") }}
+{%- elif kind == 'latex' %}{{ gettext("web.blocks.type_latex") }}
+{%- elif kind == 'mermaid' %}{{ gettext("web.blocks.type_mermaid") }}
+{%- elif kind == 'table' %}{{ gettext("web.blocks.type_table") }}
+{%- elif kind == 'image' %}{{ gettext("web.blocks.type_image") }}
+{%- elif kind == 'divider' %}{{ gettext("web.blocks.type_divider") }}
+{%- elif kind == 'embed' %}{{ gettext("web.blocks.type_embed") }}
+{%- elif kind == 'group' %}{{ gettext("web.blocks.type_group") }}
+{%- elif kind == 'audio' %}{{ gettext("web.blocks.type_audio") }}
+{%- elif kind == 'video' %}{{ gettext("web.blocks.type_video") }}
+{%- elif kind == 'file' %}{{ gettext("web.blocks.type_file") }}
+{%- elif kind == 'document' %}{{ gettext("web.blocks.type_document") }}
+{%- elif kind == 'chemistry' %}{{ gettext("web.blocks.type_chemistry") }}
+{%- elif kind == 'card' %}{{ gettext("web.blocks.type_card") }}
+{%- else %}{{ kind }}{% endif -%}
+{%- endmacro %}
+
+{% macro media_preview(row) -%}
+{% if row.type == 'image' and row.media_url %}
+<img class="cms-media-preview" src="{{ row.media_url }}" alt="{{ row.alt }}">
+{% endif %}
+{%- endmacro %}
+
+{#
+  The block style controls: role pickers for the typed presentational
+  overrides. Every field is emitted for every row (an unset property selects
+  the empty "default" option), so the repeated fields stay aligned index by
+  index. `row` is an editor row, or none for the palette's insert form; the
+  values are only ever role names, never colours or CSS.
+#}
+{% macro style_fields(row, prefix) -%}
+{% set fg = row.style_foreground if row else '' %}
+{% set bg = row.style_background if row else '' %}
+{% set angle = row.style_gradient_direction if row else '' %}
+{% set stop_a = row.style_gradient_start if row else '' %}
+{% set stop_b = row.style_gradient_end if row else '' %}
+{% set border = row.style_border_color if row else '' %}
+{% set weight = row.style_border_weight if row else '' %}
+{% set radius = row.style_radius if row else '' %}
+{% set align = row.style_align if row else '' %}
+{% set ink_roles = {
+  "ink": gettext("web.blocks.role_ink"),
+  "ink-muted": gettext("web.blocks.role_ink_muted"),
+  "accent": gettext("web.blocks.role_accent"),
+  "ok": gettext("web.blocks.role_ok"),
+  "warn": gettext("web.blocks.role_warn"),
+  "danger": gettext("web.blocks.role_danger"),
+  "on-accent": gettext("web.blocks.role_on_accent"),
+  "on-danger": gettext("web.blocks.role_on_danger"),
+} %}
+{% set surface_roles = {
+  "canvas": gettext("web.blocks.role_canvas"),
+  "surface": gettext("web.blocks.role_surface"),
+  "accent": gettext("web.blocks.role_accent"),
+  "danger": gettext("web.blocks.role_danger"),
+} %}
+{% set stop_roles = {
+  "canvas": gettext("web.blocks.role_canvas"),
+  "surface": gettext("web.blocks.role_surface"),
+} %}
+{% set border_roles = {
+  "border": gettext("web.blocks.role_border"),
+  "accent": gettext("web.blocks.role_accent"),
+  "danger": gettext("web.blocks.role_danger"),
+} %}
+<details class="cms-style-fields"{% if row and row.styled %} open{% endif %}>
+  <summary>{{ gettext("web.blocks.style") }}</summary>
+  <p class="cms-meta">{{ gettext("web.blocks.style_hint") }}</p>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_foreground") }}</span>
+    <select name="{{ prefix }}_style_foreground">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      {% for value, label in ink_roles.items() %}
+      <option value="{{ value }}"{% if fg == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_background") }}</span>
+    <select name="{{ prefix }}_style_background">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      {% for value, label in surface_roles.items() %}
+      <option value="{{ value }}"{% if bg == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_direction") }}</span>
+    <select name="{{ prefix }}_style_gradient_direction">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      <option value="to-end"{% if angle == 'to-end' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_end") }}</option>
+      <option value="to-start"{% if angle == 'to-start' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_start") }}</option>
+      <option value="to-bottom"{% if angle == 'to-bottom' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_bottom") }}</option>
+      <option value="to-top"{% if angle == 'to-top' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_top") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_start") }}</span>
+    <select name="{{ prefix }}_style_gradient_start">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      {% for value, label in stop_roles.items() %}
+      <option value="{{ value }}"{% if stop_a == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_end") }}</span>
+    <select name="{{ prefix }}_style_gradient_end">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      {% for value, label in stop_roles.items() %}
+      <option value="{{ value }}"{% if stop_b == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <p class="cms-meta">{{ gettext("web.blocks.style_gradient_hint") }}</p>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_border_color") }}</span>
+    <select name="{{ prefix }}_style_border_color">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      {% for value, label in border_roles.items() %}
+      <option value="{{ value }}"{% if border == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_border_weight") }}</span>
+    <select name="{{ prefix }}_style_border_weight">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      <option value="hairline"{% if weight == 'hairline' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_hairline") }}</option>
+      <option value="thick"{% if weight == 'thick' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_thick") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_radius") }}</span>
+    <select name="{{ prefix }}_style_radius">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      <option value="none"{% if radius == 'none' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_none") }}</option>
+      <option value="sm"{% if radius == 'sm' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_sm") }}</option>
+      <option value="md"{% if radius == 'md' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_md") }}</option>
+      <option value="pill"{% if radius == 'pill' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_pill") }}</option>
+    </select>
+  </label>
+  {% if row and row.type == 'divider' %}
+  {{ hidden(prefix ~ "_style_align") }}
+  {% else %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.style_align") }}</span>
+    <select name="{{ prefix }}_style_align">
+      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+      <option value="start"{% if align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.style_align_start") }}</option>
+      <option value="center"{% if align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.style_align_center") }}</option>
+      <option value="end"{% if align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.style_align_end") }}</option>
+    </select>
+  </label>
+  {% endif %}
+</details>
+{%- endmacro %}
+
+{#
+  Type-specific editor inputs for one row. Every field is emitted for every
+  row (as a hidden empty input when the type does not use it), so the
+  repeated fields stay aligned index by index. `prefix` is `block` for an
+  existing row and `new` for the palette's insert form.
+#}
+{% macro typed_fields(row, prefix) -%}
+<div class="cms-block-fields">
+  {% if row.type == 'group' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.group_layout") }}</span>
+    <select name="{{ prefix }}_layout">
+      <option value="stack"{% if row.layout == 'stack' %} selected{% endif %}>{{ gettext("web.blocks.layout_stack") }}</option>
+      <option value="row"{% if row.layout == 'row' %} selected{% endif %}>{{ gettext("web.blocks.layout_row") }}</option>
+      <option value="grid"{% if row.layout == 'grid' %} selected{% endif %}>{{ gettext("web.blocks.layout_grid") }}</option>
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_layout") }}{% endif %}
+
+  {% if row.parent %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.width") }}</span>
+    <input type="number" step="0.01" min="0.01" max="24" name="{{ prefix }}_width" value="{{ row.width }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.align") }}</span>
+    <select name="{{ prefix }}_align">
+      <option value="">{{ gettext("web.blocks.align_default") }}</option>
+      <option value="start"{% if row.align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.align_start") }}</option>
+      <option value="center"{% if row.align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.align_center") }}</option>
+      <option value="end"{% if row.align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.align_end") }}</option>
+      <option value="stretch"{% if row.align == 'stretch' %} selected{% endif %}>{{ gettext("web.blocks.align_stretch") }}</option>
+    </select>
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_width") }}
+  {{ hidden(prefix ~ "_align") }}
+  {% endif %}
+
+  <label class="cms-field"><span>{{ gettext("web.blocks.block_lang") }}</span>
+    <input type="text" name="{{ prefix }}_lang" value="{{ row.lang }}" maxlength="64">
+  </label>
+
+  {% if row.type == 'heading' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.heading_level") }}</span>
+    <select name="{{ prefix }}_level">
+      {% for level in range(1, 7) %}
+      <option value="{{ level }}"{% if row.level == level %} selected{% endif %}>{{ level }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_level") }}{% endif %}
+
+  {% if row.type == 'code' %}
+  <label class="cms-field"><span>{{ gettext("web.common.language") }}</span>
+    <input type="text" name="{{ prefix }}_language" value="{{ row.language }}" maxlength="64" placeholder="{{ gettext("web.blocks.code_language_placeholder") }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_language") }}{% endif %}
+
+  {% if row.type == 'latex' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.formula_layout") }}</span>
+    <select name="{{ prefix }}_display">
+      <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
+      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("web.blocks.formula_display") }}</option>
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_display") }}{% endif %}
+
+  {% if row.type == 'list' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.list_style") }}</span>
+    <select name="{{ prefix }}_ordered">
+      <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
+      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("web.blocks.list_numbered") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.list_items") }}</span>
+    <textarea name="{{ prefix }}_items" rows="3">{{ row.items_text }}</textarea>
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_ordered") }}
+  {{ hidden(prefix ~ "_items") }}
+  {% endif %}
+
+  {% if row.type == 'table' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.table_header") }}</span>
+    <input type="text" name="{{ prefix }}_table_header" value="{{ row.header_text }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.table_caption") }}</span>
+    <input type="text" name="{{ prefix }}_table_caption" value="{{ row.table_caption }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.table_rows") }}</span>
+    <textarea name="{{ prefix }}_table_rows" rows="3">{{ row.rows_text }}</textarea>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.table_column_align") }}</span>
+    <input type="text" name="{{ prefix }}_table_column_align" value="{{ row.table_column_align }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.table_emphasis_rows") }}</span>
+    <input type="text" name="{{ prefix }}_table_emphasis_rows" value="{{ row.table_emphasis_rows }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_table_header") }}
+  {{ hidden(prefix ~ "_table_rows") }}
+  {{ hidden(prefix ~ "_table_caption") }}
+  {{ hidden(prefix ~ "_table_column_align") }}
+  {{ hidden(prefix ~ "_table_emphasis_rows") }}
+  {% endif %}
+
+  {% if row.type in ('image', 'audio', 'video', 'file', 'document', 'card') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.media_id") }}</span>
+    <input type="text" name="{{ prefix }}_media_id" value="{{ row.media_id }}" list="cms-media-ids">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_media_id") }}{% endif %}
+
+  {% if row.type in ('image', 'audio', 'video', 'file', 'document', 'card', 'chemistry') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.alt_text") }}</span>
+    <input type="text" name="{{ prefix }}_alt" value="{{ row.alt }}" maxlength="2000">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.caption") }}</span>
+    <input type="text" name="{{ prefix }}_caption" value="{{ row.caption }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_alt") }}
+  {{ hidden(prefix ~ "_caption") }}
+  {% endif %}
+
+  {% if row.type in ('code', 'latex', 'mermaid', 'table', 'chemistry') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.speech") }}</span>
+    <textarea name="{{ prefix }}_speech" rows="2" maxlength="2000">{{ row.speech }}</textarea>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_speech") }}{% endif %}
+
+  {% if row.type in ('image', 'table', 'mermaid', 'chemistry') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.alternative_id") }}</span>
+    <input type="text" name="{{ prefix }}_alternative_id" value="{{ row.alternative_id }}" maxlength="80">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_alternative_id") }}{% endif %}
+
+  {% if row.type == 'image' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.image_purpose") }}</span>
+    <select name="{{ prefix }}_decorative">
+      <option value="">{{ gettext("web.blocks.image_described") }}</option>
+      <option value="1"{% if row.decorative %} selected{% endif %}>{{ gettext("web.blocks.image_decorative") }}</option>
+    </select>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_decorative") }}{% endif %}
+  {{ media_preview(row) }}
+
+  {% if row.type == 'quote' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.attribution") }}</span>
+    <input type="text" name="{{ prefix }}_attribution" value="{{ row.attribution }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_attribution") }}{% endif %}
+
+  {% if row.type == 'embed' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.embed_url") }}</span>
+    <input type="url" name="{{ prefix }}_url" value="{{ row.url }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.embed_title") }}</span>
+    <input type="text" name="{{ prefix }}_embed_title" value="{{ row.embed_title }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_url") }}
+  {{ hidden(prefix ~ "_embed_title") }}
+  {% endif %}
+
+  {% if row.type in ('audio', 'video', 'card') %}
+  <label class="cms-field"><span>{{ gettext("web.common.title") }}</span>
+    <input type="text" name="{{ prefix }}_title" value="{{ row.title }}" maxlength="200">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_title") }}{% endif %}
+
+  {% if row.type in ('file', 'document') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.display_name") }}</span>
+    <input type="text" name="{{ prefix }}_display_name" value="{{ row.display_name }}" maxlength="200">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_display_name") }}{% endif %}
+
+  {% if row.type in ('audio', 'video') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.transcript") }}</span>
+    <textarea name="{{ prefix }}_transcript" rows="3">{{ row.transcript }}</textarea>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_transcript") }}{% endif %}
+
+  {% if row.type in ('audio', 'video') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.duration") }}</span>
+    <input type="number" min="1" step="1" name="{{ prefix }}_duration" value="{{ row.duration }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_duration") }}{% endif %}
+
+  {% if row.type == 'video' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.poster_media_id") }}</span>
+    <input type="text" name="{{ prefix }}_poster_media_id" value="{{ row.poster_media_id }}" list="cms-media-ids">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.captions_language") }}</span>
+    <input type="text" name="{{ prefix }}_captions_language" value="{{ row.captions_language }}" maxlength="64">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.captions_label") }}</span>
+    <input type="text" name="{{ prefix }}_captions_label" value="{{ row.captions_label }}" maxlength="200">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.captions_media_id") }}</span>
+    <input type="text" name="{{ prefix }}_captions_media_id" value="{{ row.captions_media_id }}" list="cms-media-ids">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_poster_media_id") }}
+  {{ hidden(prefix ~ "_captions_language") }}
+  {{ hidden(prefix ~ "_captions_label") }}
+  {{ hidden(prefix ~ "_captions_media_id") }}
+  {% endif %}
+
+  {% if row.type == 'file' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.mime_type") }}</span>
+    <input type="text" name="{{ prefix }}_mime_type" value="{{ row.mime_type }}" maxlength="255">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.byte_size") }}</span>
+    <input type="number" min="0" step="1" name="{{ prefix }}_byte_size" value="{{ row.byte_size }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_mime_type") }}
+  {{ hidden(prefix ~ "_byte_size") }}
+  {% endif %}
+
+  {% if row.type == 'document' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.page_count") }}</span>
+    <input type="number" min="1" step="1" name="{{ prefix }}_page_count" value="{{ row.page_count }}">
+  </label>
+  {% else %}{{ hidden(prefix ~ "_page_count") }}{% endif %}
+
+  {% if row.type in ('file', 'document', 'image', 'table', 'mermaid', 'chemistry') %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.description") }}</span>
+    <textarea name="{{ prefix }}_description" rows="2">{{ row.description }}</textarea>
+  </label>
+  {% else %}{{ hidden(prefix ~ "_description") }}{% endif %}
+
+  {% if row.type == 'chemistry' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.chemistry_kind") }}</span>
+    <select name="{{ prefix }}_chem_kind">
+      <option value="reaction"{% if row.chem_kind == 'reaction' %} selected{% endif %}>{{ gettext("web.blocks.chemistry_reaction") }}</option>
+      <option value="formula"{% if row.chem_kind == 'formula' %} selected{% endif %}>{{ gettext("web.blocks.chemistry_formula") }}</option>
+      <option value="structure"{% if row.chem_kind == 'structure' %} selected{% endif %}>{{ gettext("web.blocks.chemistry_structure") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.chemistry_source") }}</span>
+    <textarea class="textarea" name="{{ prefix }}_source" rows="2">{{ row.source }}</textarea>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.structure_notation") }}</span>
+    <select name="{{ prefix }}_notation">
+      <option value="smiles"{% if row.notation == 'smiles' %} selected{% endif %}>{{ gettext("web.blocks.notation_smiles") }}</option>
+      <option value="inchi"{% if row.notation == 'inchi' %} selected{% endif %}>{{ gettext("web.blocks.notation_inchi") }}</option>
+      <option value="molfile"{% if row.notation == 'molfile' %} selected{% endif %}>{{ gettext("web.blocks.notation_molfile") }}</option>
+    </select>
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.compound_name") }}</span>
+    <input type="text" name="{{ prefix }}_compound_name" value="{{ row.compound_name }}" maxlength="200">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.conditions") }}</span>
+    <input type="text" name="{{ prefix }}_conditions" value="{{ row.conditions }}">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_chem_kind") }}
+  {{ hidden(prefix ~ "_source") }}
+  {{ hidden(prefix ~ "_notation") }}
+  {{ hidden(prefix ~ "_compound_name") }}
+  {{ hidden(prefix ~ "_conditions") }}
+  {% endif %}
+
+  {% if row.type == 'card' %}
+  <label class="cms-field"><span>{{ gettext("web.blocks.eyebrow") }}</span>
+    <input type="text" name="{{ prefix }}_eyebrow" value="{{ row.eyebrow }}" maxlength="200">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.card_link_url") }}</span>
+    <input type="url" name="{{ prefix }}_link_url" value="{{ row.link_url }}">
+  </label>
+  <label class="cms-field"><span>{{ gettext("web.blocks.card_link_label") }}</span>
+    <input type="text" name="{{ prefix }}_link_label" value="{{ row.link_label }}" maxlength="200">
+  </label>
+  {% else %}
+  {{ hidden(prefix ~ "_eyebrow") }}
+  {{ hidden(prefix ~ "_link_url") }}
+  {{ hidden(prefix ~ "_link_label") }}
+  {% endif %}
+  {{ style_fields(row, prefix) }}
+</div>
+{%- endmacro %}
