@@ -354,9 +354,7 @@ class TestFloatingEditor:
 
     def test_the_edit_layer_is_anchored_capped_and_logical(self) -> None:
         css = (SCRIPT.parent / "cms.css").read_text(encoding="utf-8")
-        rule = css[
-            css.index('[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {') :
-        ]
+        rule = css[css.index('[data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {') :]
         rule = rule[: rule.index("}")]
 
         assert "position: absolute" in rule
@@ -388,4 +386,4 @@ class TestFloatingEditor:
         # The keyboard path stays: Escape closes and returns focus to the view.
         assert 'event.key === "Escape"' in script
         assert "view.focus()" in script
-        assert "setAttribute(\"inert\"" not in dismissal
+        assert 'setAttribute("inert"' not in dismissal

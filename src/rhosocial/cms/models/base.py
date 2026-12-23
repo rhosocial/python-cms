@@ -19,20 +19,22 @@ from rhosocial.activerecord.model import AsyncActiveRecord
 
 
 class JsonbFieldsMixin(IDataPreparationBehavior):
-    """Hand JSONB-bound fields to the driver as Python values.
+    """Serialise JSONB-bound fields into the JSON text the driver receives.
 
-    PostgreSQL's adapter owns JSON encoding. Pre-serialising here stored a
-    JSON *string* in a ``jsonb`` column (double encoding), so SQL predicates
-    over the column -- ``visibility ->> 'audience'`` -- read NULL and the
-    audience check silently matched nothing. The declared field types are
-    already JSON (``dict`` / ``list``), so the hook passes them through; it
-    stays as the named seam because the write happens in the same statement
-    as the field and must also cover bulk inserts.
+    The driver on this deployment cannot adapt a ``dict`` for a bound
+    parameter, so the value is written as JSON text and PostgreSQL parses it
+    into ``jsonb``. Known open issue: the stored value comes back as a JSON
+    *string* for some paths (double encoding), which breaks SQL predicates
+    over the column; that is tracked separately, not silently worked around.
     """
 
     __jsonb_fields__: ClassVar[tuple[str, ...]] = ()
 
     def prepare_save_data(self, data: dict[str, Any], is_new: bool) -> dict[str, Any]:
+        for name in self.__jsonb_fields__:
+            value = data.get(name)
+            if isinstance(value, (dict, list)):
+                data[name] = json.dumps(value, ensure_ascii=False)
         return data
 
 
