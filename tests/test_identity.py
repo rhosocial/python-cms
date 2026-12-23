@@ -69,18 +69,11 @@ class Verified:
         subject: str,
         scopes: set[str],
         *,
-        client_id: str = "self",
-        kind: str = "user",
+        claims: dict[str, object] | None = None,
     ) -> None:
         self.subject = subject
         self.scopes = scopes
-        self.client_id = client_id
-        self.kind = kind
-
-    @property
-    def effective_subject(self) -> str:
-        """The identity the principal acts as, as the framework projects it."""
-        return self.client_id if self.kind == "service" else self.subject
+        self.claims = claims or {}
 
 
 class FakeVerifier:
@@ -200,14 +193,17 @@ async def test_agentplane_bearer_projects_the_verified_principal() -> None:
     assert verifier.calls == ["jwt-value"]
 
 
-async def test_agentplane_service_principal_is_keyed_by_its_client_id() -> None:
-    """A service acts as its client, never as its service-account user."""
+async def test_agentplane_claims_project_groups_and_display_name() -> None:
+    """Optional token claims fill the CMS principal's projection fields."""
     verifier = FakeVerifier(
         Verified(
-            "service-account-svc",
+            "kc-123",
             {"cms.documents:read"},
-            client_id="svc-client",
-            kind="service",
+            claims={
+                "groups": ["editors", "reviewers"],
+                "preferred_username": "alice",
+                "email": "alice@example.test",
+            },
         )
     )
     resolver = AgentplaneIdentityResolver(verifier)
@@ -215,17 +211,45 @@ async def test_agentplane_service_principal_is_keyed_by_its_client_id() -> None:
     principal = await resolver.resolve_bearer("jwt-value")
 
     assert principal == Principal(
-        subject="svc-client",
+        subject="kc-123",
         scopes=frozenset({"cms.documents:read"}),
-        kind="service",
+        display_name="alice",
+        groups=frozenset({"editors", "reviewers"}),
     )
+
+
+async def test_agentplane_single_group_claim_is_wrapped() -> None:
+    verifier = FakeVerifier(Verified("kc-123", set(), claims={"groups": "editors"}))
+
+    principal = await AgentplaneIdentityResolver(verifier).resolve_bearer("jwt-value")
+
     assert principal is not None
-    assert principal.kind == "service"
+    assert principal.groups == frozenset({"editors"})
 
 
-async def test_agentplane_user_principal_keeps_its_subject_and_kind() -> None:
-    """An ordinary user token is projected exactly as before."""
-    verifier = FakeVerifier(Verified("kc-123", {"cms.documents:read"}, client_id="web"))
+@pytest.mark.parametrize(
+    ("claims", "expected"),
+    [
+        ({"name": "Alice", "preferred_username": "alice", "email": "a@e.test"}, "Alice"),
+        ({"preferred_username": "alice", "email": "a@e.test"}, "alice"),
+        ({"email": "a@e.test"}, "a@e.test"),
+        ({}, None),
+    ],
+)
+async def test_agentplane_display_name_prefers_the_most_specific_claim(
+    claims: dict[str, object], expected: str | None
+) -> None:
+    verifier = FakeVerifier(Verified("kc-123", set(), claims=claims))
+
+    principal = await AgentplaneIdentityResolver(verifier).resolve_bearer("jwt-value")
+
+    assert principal is not None
+    assert principal.display_name == expected
+
+
+async def test_agentplane_user_principal_keeps_its_subject() -> None:
+    """An ordinary user token is projected from the verified principal."""
+    verifier = FakeVerifier(Verified("kc-123", {"cms.documents:read"}))
     resolver = AgentplaneIdentityResolver(verifier)
 
     principal = await resolver.resolve_bearer("jwt-value")
