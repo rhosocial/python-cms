@@ -185,7 +185,7 @@
           {{ hidden("block_parent", row.parent) }}
           <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
 
-          <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" data-block-edit>
+          <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" id="block-edit-{{ row.id }}" data-block-edit>
             {% if row.editable or row.type == 'card' %}
             <label class="field cms-block-source-label"><span>{{ gettext("web.common.content") }}</span>
               <textarea class="textarea cms-block-source" name="block_text" rows="3">{{ row.text }}</textarea>
