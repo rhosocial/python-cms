@@ -1112,7 +1112,7 @@ class TestSqlPredicate:
             VIEWER,
             trigram=False,
         )
-        assert 'lower(t."name") >= %s' in statement.sql
+        assert 'LOWER("t"."name") >= %s' in statement.sql
         assert "word_similarity" not in statement.sql
         assert statement.sql.count("%s") == len(statement.params)
 
@@ -1122,7 +1122,7 @@ class TestSqlPredicate:
             VIEWER,
             trigram=True,
         )
-        assert "word_similarity" in statement.sql
+        assert "WORD_SIMILARITY" in statement.sql
         assert '"d"."created_by" = %s' in statement.sql
         assert statement.sql.count("%s") == len(statement.params)
 
