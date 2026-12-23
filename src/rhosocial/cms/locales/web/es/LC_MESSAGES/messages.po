@@ -1,0 +1,2484 @@
+# rhosocial-cms: the web component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-21 19:15+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: No catalogue for this language; the interface falls back to %(language)s.
+msgid "web.shell.fallback"
+msgstr "No hay catálogo para este idioma; la interfaz se muestra en %(language)s."
+
+#. English: Font
+msgid "web.shell.font"
+msgstr "Fuente"
+
+#. English: Humanist
+msgid "web.shell.font_humanist"
+msgstr "Humanista"
+
+#. English: Mono
+msgid "web.shell.font_mono"
+msgstr "Monoespaciada"
+
+#. English: Sans
+msgid "web.shell.font_sans"
+msgstr "Sin remates"
+
+#. English: Serif
+msgid "web.shell.font_serif"
+msgstr "Con remates"
+
+#. English: Interface preferences
+msgid "web.shell.preferences"
+msgstr "Preferencias de la interfaz"
+
+#. English: Color scheme
+msgid "web.shell.scheme"
+msgstr "Esquema de color"
+
+#. English: Auto
+msgid "web.shell.scheme_auto"
+msgstr "Automático"
+
+#. English: Dark
+msgid "web.shell.scheme_dark"
+msgstr "Oscuro"
+
+#. English: Light
+msgid "web.shell.scheme_light"
+msgstr "Claro"
+
+#. English: Theme
+msgid "web.shell.theme"
+msgstr "Tema"
+
+#. English: Default
+msgid "web.shell.theme_default"
+msgstr "Predeterminado"
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.documents.count"
+msgid_plural "web.documents.count.plural"
+msgstr[0] "%(count)s documento"
+msgstr[1] "%(count)s documentos"
+msgstr[2] "%(count)s documents"
+
+#. English: %(count)s version | %(count)s versions
+msgid "web.editor.version_count"
+msgid_plural "web.editor.version_count.plural"
+msgstr[0] "%(count)s versión"
+msgstr[1] "%(count)s versiones"
+msgstr[2] "%(count)s versions"
+
+#. English: Autosave
+msgid "web.editor.autosave"
+msgstr "Autoguardar"
+
+#. English: Autosave failed; your edits stay in this page.
+msgid "web.editor.status_failed"
+msgstr "El autoguardado falló; tus cambios siguen en esta página."
+
+#. English: Autosave first: there is no working copy to commit.
+msgid "web.editor.autosave_first"
+msgstr "Autoguarda primero: no hay copia de trabajo que confirmar."
+
+#. English: Autosave refused (%(status)s).
+msgid "web.editor.status_refused"
+msgstr "Autoguardado rechazado (%(status)s)."
+
+#. English: Autosaved (working copy only).
+msgid "web.editor.status_saved"
+msgstr "Autoguardado (solo copia de trabajo)."
+
+#. English: Autosaving…
+msgid "web.editor.status_saving"
+msgstr "Autoguardando…"
+
+#. English: Back to documents
+msgid "web.errors.back_to_documents"
+msgstr "Volver a los documentos"
+
+#. English: Document revision %(revision)s
+msgid "web.editor.document_revision"
+msgstr "Revisión del documento %(revision)s"
+
+#. English: Documents
+msgid "web.nav.documents"
+msgstr "Documentos"
+
+#. English: Edit
+msgid "web.common.edit"
+msgstr "Editar"
+
+#. English: Edit %(title)s
+msgid "web.editor.title"
+msgstr "Editar %(title)s"
+
+#. English: Edit this document
+msgid "web.document.edit"
+msgstr "Editar este documento"
+
+#. English: Forbidden
+msgid "web.errors.forbidden"
+msgstr "Prohibido"
+
+#. English: Head version %(number)s
+msgid "web.editor.head_version"
+msgstr "Versión actual %(number)s"
+
+#. English: Language
+msgid "web.common.language"
+msgstr "Idioma"
+
+#. English: More documents exist than this page shows.
+msgid "web.documents.more"
+msgstr "Existen más documentos de los que muestra esta página."
+
+#. English: Move down
+msgid "web.common.move_down"
+msgstr "Bajar"
+
+#. English: Move up
+msgid "web.common.move_up"
+msgstr "Subir"
+
+#. English: New block text
+msgid "web.editor.new_block_text"
+msgstr "Texto del bloque nuevo"
+
+#. English: No CSRF token is available; writes will be refused.
+msgid "web.editor.no_csrf"
+msgstr "No hay token CSRF; las escrituras se rechazarán."
+
+#. English: No documents are visible to you.
+msgid "web.documents.empty"
+msgstr "No hay documentos visibles para ti."
+
+#. English: Not published
+msgid "web.document.not_published"
+msgstr "Sin publicar"
+
+#. English: Note
+msgid "web.common.note"
+msgstr "Nota"
+
+#. English: Publication
+msgid "web.editor.publication"
+msgstr "Publicación"
+
+#. English: Publication pointer deactivated.
+msgid "web.notices.publication_deactivated"
+msgstr "Puntero de publicación desactivado."
+
+#. English: Publication pointer moved.
+msgid "web.notices.publication_moved"
+msgstr "Puntero de publicación movido."
+
+#. English: Publish version
+msgid "web.editor.publish"
+msgstr "Publicar versión"
+
+#. English: Published
+msgid "web.document.published"
+msgstr "Publicado"
+
+#. English: Published on %(channel)s
+msgid "web.editor.published_on"
+msgstr "Publicado en %(channel)s"
+
+#. English: Read page
+msgid "web.editor.read_page"
+msgstr "Página de lectura"
+
+#. English: Remove
+msgid "web.common.remove"
+msgstr "Eliminar"
+
+#. English: Request refused
+msgid "web.errors.refused"
+msgstr "Solicitud rechazada"
+
+#. English: Save
+msgid "web.common.save"
+msgstr "Guardar"
+
+#. English: Save version
+msgid "web.editor.save_version"
+msgstr "Guardar versión"
+
+#. English: Saved as a new immutable version.
+msgid "web.notices.version_saved"
+msgstr "Guardado como nueva versión inmutable."
+
+#. English: Saving commits the autosaved working copy as a new immutable version.
+msgid "web.editor.save_hint"
+msgstr "Guardar confirma la copia de trabajo como nueva versión inmutable."
+
+#. English: The CSRF token is missing or does not match the session.
+msgid "web.errors.csrf_invalid"
+msgstr "Falta el token CSRF o no coincide con la sesión."
+
+#. English: The request could not be completed.
+msgid "web.errors.unexpected"
+msgstr "No se pudo completar la solicitud."
+
+#. English: The submitted form is invalid.
+msgid "web.errors.invalid_form"
+msgstr "El formulario enviado no es válido."
+
+#. English: Title
+msgid "web.common.title"
+msgstr "Título"
+
+#. English: Unpublish %(channel)s
+msgid "web.editor.unpublish"
+msgstr "Despublicar %(channel)s"
+
+#. English: Unsaved changes…
+msgid "web.editor.status_dirty"
+msgstr "Cambios sin guardar…"
+
+#. English: Version %(number)s
+msgid "web.document.version"
+msgstr "Versión %(number)s"
+
+#. English: Working copy autosaved (no version was created).
+msgid "web.notices.working_copy_autosaved"
+msgstr "Copia de trabajo autoguardada (no se creó versión)."
+
+#. English: Working copy revision %(revision)s, based on %(base)s
+msgid "web.editor.draft_revision"
+msgstr "Revisión de la copia de trabajo %(revision)s, basada en %(base)s"
+
+#. English: head
+msgid "web.versions.head"
+msgstr "actual"
+
+#. English: An old version was restored as a new version.
+msgid "web.notices.version_restored"
+msgstr "Se restauró una versión antigua como nueva versión."
+
+#. English: Suggestion accepted and committed as a new version.
+msgid "web.notices.suggestion_accepted"
+msgstr "Sugerencia aceptada y confirmada como nueva versión."
+
+#. English: Suggestion rejected; the document is unchanged.
+msgid "web.notices.suggestion_rejected"
+msgstr "Sugerencia rechazada; el documento no cambia."
+
+#. English: Sharing updated.
+msgid "web.notices.sharing_updated"
+msgstr "Se actualizó el uso compartido."
+
+#. English: Versions of %(title)s
+msgid "web.versions.title"
+msgstr "Versiones de %(title)s"
+
+#. English: Version difference
+msgid "web.versions.difference_title"
+msgstr "Diferencia entre versiones"
+
+#. English: Suggestions of %(title)s
+msgid "web.suggestions.title"
+msgstr "Sugerencias de %(title)s"
+
+#. English: Sharing of %(title)s
+msgid "web.sharing.title"
+msgstr "Uso compartido de %(title)s"
+
+#. English: Preview of %(title)s
+msgid "web.preview.title"
+msgstr "Vista previa de %(title)s"
+
+#. English: Added
+msgid "web.diff.added"
+msgstr "Añadido"
+
+#. English: Removed
+msgid "web.diff.removed"
+msgstr "Eliminado"
+
+#. English: Changed
+msgid "web.diff.changed"
+msgstr "Cambiado"
+
+#. English: Before
+msgid "web.diff.before"
+msgstr "Antes"
+
+#. English: After
+msgid "web.diff.after"
+msgstr "Después"
+
+#. English: The two versions have the same blocks.
+msgid "web.diff.same"
+msgstr "Las dos versiones tienen los mismos bloques."
+
+#. English: Private
+msgid "web.audience.private"
+msgstr "Privado"
+
+#. English: Named users
+msgid "web.audience.users"
+msgstr "Usuarios nombrados"
+
+#. English: Named groups
+msgid "web.audience.groups"
+msgstr "Grupos nombrados"
+
+#. English: Organization
+msgid "web.audience.organization"
+msgstr "Organización"
+
+#. English: Public
+msgid "web.audience.public"
+msgstr "Público"
+
+#. English: Versions
+msgid "web.nav.versions"
+msgstr "Versiones"
+
+#. English: Preview
+msgid "web.nav.preview"
+msgstr "Vista previa"
+
+#. English: Suggestions
+msgid "web.nav.suggestions"
+msgstr "Sugerencias"
+
+#. English: Sharing
+msgid "web.nav.sharing"
+msgstr "Uso compartido"
+
+#. English: This rendering is not published; only signed-in readers who may see the document can open it.
+msgid "web.preview.unpublished"
+msgstr "Esta representación no está publicada; solo pueden abrirla los lectores autenticados que pueden ver el documento."
+
+#. English: Working copy revision %(revision)s, based on version %(number)s
+msgid "web.preview.draft_base_version"
+msgstr "Revisión de la copia de trabajo %(revision)s, basada en la versión %(number)s"
+
+#. English: Showing version %(number)s
+msgid "web.preview.showing_version"
+msgstr "Mostrando la versión %(number)s"
+
+#. English: Back to the editor
+msgid "web.editor.back"
+msgstr "Volver al editor"
+
+#. English: Choose a valid audience.
+msgid "web.sharing.audience_invalid"
+msgstr "Elige una audiencia válida."
+
+#. English: Expiry must be a valid date and time.
+msgid "web.sharing.expiry_invalid"
+msgstr "La caducidad debe ser una fecha y hora válidas."
+
+#. English: The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the
+#. other audiences.
+msgid "web.sharing.subjects_invalid"
+msgstr ""
+"Los sujetos no coinciden con la audiencia elegida: da ids únicos para usuarios o grupos nombrados y ninguno para las "
+"demás audiencias."
+
+#. English: Audience
+msgid "web.sharing.audience"
+msgstr "Audiencia"
+
+#. English: Subjects
+msgid "web.sharing.subjects"
+msgstr "Sujetos"
+
+#. English: One user or group id per line; only the named users and named groups audiences read them.
+msgid "web.sharing.subjects_hint"
+msgstr "Un id de usuario o grupo por línea; solo los leen las audiencias de usuarios y grupos nombrados."
+
+#. English: Expires at (UTC)
+msgid "web.sharing.expires_at"
+msgstr "Caduca el (UTC)"
+
+#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+msgid "web.sharing.expiry_hint"
+msgstr "Tras la caducidad el documento se comporta como privado; déjalo vacío sin caducidad."
+
+#. English: Save sharing
+msgid "web.sharing.save"
+msgstr "Guardar uso compartido"
+
+#. English: Based on version %(number)s
+msgid "web.suggestions.based_on"
+msgstr "Basada en la versión %(number)s"
+
+#. English: stale
+msgid "web.suggestions.stale"
+msgstr "obsoleta"
+
+#. English: Accept suggestion
+msgid "web.suggestions.accept"
+msgstr "Aceptar sugerencia"
+
+#. English: Reject suggestion
+msgid "web.suggestions.reject"
+msgstr "Rechazar sugerencia"
+
+#. English: There are no pending suggestions.
+msgid "web.suggestions.empty"
+msgstr "No hay sugerencias pendientes."
+
+#. English: Difference from version %(from)s to %(to)s
+msgid "web.diff.title"
+msgstr "Diferencia de la versión %(from)s a la %(to)s"
+
+#. English: Added %(added)s, removed %(removed)s, changed %(changed)s
+msgid "web.diff.summary"
+msgstr "Añadidos %(added)s, eliminados %(removed)s, cambiados %(changed)s"
+
+#. English: Back to the timeline
+msgid "web.diff.back"
+msgstr "Volver a la cronología"
+
+#. English: Restore note
+msgid "web.versions.restore_note"
+msgstr "Nota de restauración"
+
+#. English: Restore as new version
+msgid "web.versions.restore"
+msgstr "Restaurar como nueva versión"
+
+#. English: Compare two versions
+msgid "web.versions.compare"
+msgstr "Comparar dos versiones"
+
+#. English: From version
+msgid "web.versions.from"
+msgstr "Desde la versión"
+
+#. English: To version
+msgid "web.versions.to"
+msgstr "Hasta la versión"
+
+#. English: Show difference
+msgid "web.versions.show_difference"
+msgstr "Mostrar diferencia"
+
+#. English: Media stored and inserted into the working copy.
+msgid "web.notices.media_inserted"
+msgstr "Medio almacenado e insertado en la copia de trabajo."
+
+#. English: Paragraph
+msgid "web.blocks.type_paragraph"
+msgstr "Párrafo"
+
+#. English: Heading
+msgid "web.blocks.type_heading"
+msgstr "Encabezado"
+
+#. English: List
+msgid "web.blocks.type_list"
+msgstr "Lista"
+
+#. English: Quote
+msgid "web.blocks.type_quote"
+msgstr "Cita"
+
+#. English: Code
+msgid "web.blocks.type_code"
+msgstr "Código"
+
+#. English: Markdown
+msgid "web.blocks.type_markdown"
+msgstr "Markdown"
+
+#. English: Math (LaTeX)
+msgid "web.blocks.type_latex"
+msgstr "Matemáticas (LaTeX)"
+
+#. English: Mermaid diagram
+msgid "web.blocks.type_mermaid"
+msgstr "Diagrama Mermaid"
+
+#. English: Table
+msgid "web.blocks.type_table"
+msgstr "Tabla"
+
+#. English: Image
+msgid "web.blocks.type_image"
+msgstr "Imagen"
+
+#. English: Divider
+msgid "web.blocks.type_divider"
+msgstr "Separador"
+
+#. English: Embed
+msgid "web.blocks.type_embed"
+msgstr "Inserción"
+
+#. English: Group
+msgid "web.blocks.type_group"
+msgstr "Grupo"
+
+#. English: Group layout
+msgid "web.blocks.group_layout"
+msgstr "Disposición del grupo"
+
+#. English: Stacked
+msgid "web.blocks.layout_stack"
+msgstr "Apilado"
+
+#. English: Row
+msgid "web.blocks.layout_row"
+msgstr "Fila"
+
+#. English: Grid
+msgid "web.blocks.layout_grid"
+msgstr "Cuadrícula"
+
+#. English: The new block joins the parent of the block at that position.
+msgid "web.editor.insert_position_hint"
+msgstr "El bloque nuevo se une al padre del bloque en esa posición."
+
+#. English: Heading level
+msgid "web.blocks.heading_level"
+msgstr "Nivel de encabezado"
+
+#. English: python
+msgid "web.blocks.code_language_placeholder"
+msgstr "python"
+
+#. English: Formula layout
+msgid "web.blocks.formula_layout"
+msgstr "Disposición de la fórmula"
+
+#. English: Inline
+msgid "web.blocks.formula_inline"
+msgstr "Fórmula en línea"
+
+#. English: Display
+msgid "web.blocks.formula_display"
+msgstr "Fórmula en bloque"
+
+#. English: List style
+msgid "web.blocks.list_style"
+msgstr "Estilo de lista"
+
+#. English: Bulleted
+msgid "web.blocks.list_bulleted"
+msgstr "Con viñetas"
+
+#. English: Numbered
+msgid "web.blocks.list_numbered"
+msgstr "Numerada"
+
+#. English: List items (one per line)
+msgid "web.blocks.list_items"
+msgstr "Elementos de la lista (uno por línea)"
+
+#. English: Header cells (separated by |)
+msgid "web.blocks.table_header"
+msgstr "Celdas de encabezado (separadas por |)"
+
+#. English: Rows (one per line, cells separated by |)
+msgid "web.blocks.table_rows"
+msgstr "Filas (una por línea, celdas separadas por |)"
+
+#. English: Media id
+msgid "web.blocks.media_id"
+msgstr "Id del medio"
+
+#. English: Alternative text
+msgid "web.blocks.alt_text"
+msgstr "Texto alternativo"
+
+#. English: Caption
+msgid "web.blocks.caption"
+msgstr "Leyenda"
+
+#. English: Image purpose
+msgid "web.blocks.image_purpose"
+msgstr "Propósito de la imagen"
+
+#. English: Described
+msgid "web.blocks.image_described"
+msgstr "Descrita"
+
+#. English: Decorative
+msgid "web.blocks.image_decorative"
+msgstr "Decorativa"
+
+#. English: Attribution
+msgid "web.blocks.attribution"
+msgstr "Atribución"
+
+#. English: Embed URL
+msgid "web.blocks.embed_url"
+msgstr "URL de inserción"
+
+#. English: Embed title
+msgid "web.blocks.embed_title"
+msgstr "Título de la inserción"
+
+#. English: Undo
+msgid "web.common.undo"
+msgstr "Deshacer"
+
+#. English: Redo
+msgid "web.common.redo"
+msgstr "Rehacer"
+
+#. English: Undo and redo apply to this editing session only; they create no version.
+msgid "web.editor.history_hint"
+msgstr "Deshacer y rehacer solo afectan a esta sesión de edición; no crean ninguna versión."
+
+#. English: Autosave conflict: reload before editing further.
+msgid "web.editor.status_conflict"
+msgstr "Conflicto de guardado automático: recarga antes de seguir editando."
+
+#. English: Drag to reorder
+msgid "web.common.drag_to_reorder"
+msgstr "Arrastra para reordenar"
+
+#. English: Duplicate
+msgid "web.common.duplicate"
+msgstr "Duplicar"
+
+#. English: Domain metadata (read-only)
+msgid "web.editor.domain_metadata"
+msgstr "Metadatos de dominio (solo lectura)"
+
+#. English: Content
+msgid "web.common.content"
+msgstr "Contenido"
+
+#. English: Block palette
+msgid "web.editor.block_palette"
+msgstr "Paleta de bloques"
+
+#. English: Insert through the form (works without JavaScript)
+msgid "web.editor.insert_form_hint"
+msgstr "Insertar mediante el formulario (funciona sin JavaScript)"
+
+#. English: Block type
+msgid "web.editor.block_type"
+msgstr "Tipo de bloque"
+
+#. English: Insert position
+msgid "web.editor.insert_position"
+msgstr "Posición de inserción"
+
+#. English: At the top
+msgid "web.editor.position_top"
+msgstr "Al principio"
+
+#. English: At the end
+msgid "web.editor.position_end"
+msgstr "Al final"
+
+#. English: After block %(number)s
+msgid "web.editor.position_after"
+msgstr "Después del bloque %(number)s"
+
+#. English: Insert block
+msgid "web.editor.insert_block"
+msgstr "Insertar bloque"
+
+#. English: Media
+msgid "web.common.media"
+msgstr "Medios"
+
+#. English: The file is stored by the local media provider and referenced by id; the working copy is autosaved, not
+#. versioned.
+msgid "web.editor.media_hint"
+msgstr ""
+"El proveedor local de medios almacena el archivo, al que se hace referencia por id; la copia de trabajo se guarda "
+"automáticamente, sin crear una versión."
+
+#. English: File
+msgid "web.common.file"
+msgstr "Archivo"
+
+#. English: Upload and insert media
+msgid "web.editor.upload_media"
+msgstr "Subir e insertar medio"
+
+#. English: Outline
+msgid "web.outline.title"
+msgstr "Esquema"
+
+#. English: Headings in this document appear here.
+msgid "web.outline.empty"
+msgstr "Los títulos de este documento aparecen aquí."
+
+#. English: Select a heading to jump to its block.
+msgid "web.outline.hint"
+msgstr "Selecciona un título para ir a su bloque."
+
+#. English: Working copy
+msgid "web.editor.eyebrow"
+msgstr "Copia de trabajo"
+
+#. English: Document title
+msgid "web.editor.title_label"
+msgstr "Título del documento"
+
+#. English: Updated %(when)s
+msgid "web.editor.updated"
+msgstr "Actualizado %(when)s"
+
+#. English: Editor panels
+msgid "web.rail.label"
+msgstr "Paneles del editor"
+
+#. English: Chat
+msgid "web.tabs.chat"
+msgstr "Chat"
+
+#. English: Inspector
+msgid "web.tabs.inspector"
+msgstr "Inspector"
+
+#. English: Meta
+msgid "web.tabs.meta"
+msgstr "Metadatos"
+
+#. English: History
+msgid "web.tabs.history"
+msgstr "Historial"
+
+#. English: Copilot
+msgid "web.chat.title"
+msgstr "Copiloto"
+
+#. English: CMS copilot
+msgid "web.chat.model"
+msgstr "Copiloto CMS"
+
+#. English: Copilot conversation
+msgid "web.chat.messages"
+msgstr "Conversación con el copiloto"
+
+#. English: Ask the copilot
+msgid "web.chat.empty_title"
+msgstr "Pregunta al copiloto"
+
+#. English: It can read this document and the blocks you reference.
+msgid "web.chat.empty_hint"
+msgstr "Puede leer este documento y los bloques a los que haces referencia."
+
+#. English: You
+msgid "web.assist.user"
+msgstr "Tú"
+
+#. English: Copilot
+msgid "web.assist.copilot"
+msgstr "Copiloto"
+
+#. English: Some context was unavailable: %(warnings)s
+msgid "web.assist.degraded"
+msgstr "Parte del contexto no estaba disponible: %(warnings)s"
+
+#. English: The copilot is unavailable in this deployment: no completion client is configured.
+msgid "web.assist.unavailable"
+msgstr "El copiloto no está disponible en este despliegue: no hay ningún cliente de completado configurado."
+
+#. English: The message references a block that is not in this document.
+msgid "web.assist.unknown_reference"
+msgstr "El mensaje hace referencia a un bloque que no está en este documento."
+
+#. English: The copilot could not answer; the document is unchanged. Try again.
+msgid "web.assist.failed"
+msgstr "El copiloto no pudo responder; el documento no cambió. Inténtalo de nuevo."
+
+#. English: The copilot message is invalid.
+msgid "web.assist.invalid"
+msgstr "El mensaje para el copiloto no es válido."
+
+#. English: The assistant can make mistakes; verify important information.
+msgid "web.assist.disclaimer"
+msgstr "El asistente puede equivocarse; verifica la información importante."
+
+#. English: Message the copilot
+msgid "web.composer.label"
+msgstr "Escribe al copiloto"
+
+#. English: Ask about this document…
+msgid "web.composer.placeholder"
+msgstr "Pregunta sobre este documento…"
+
+#. English: Mod+J
+msgid "web.composer.shortcut"
+msgstr "Mod+J"
+
+#. English: inserts the current block reference
+msgid "web.composer.selection_hint"
+msgstr "inserta la referencia del bloque actual"
+
+#. English: Send
+msgid "web.composer.send"
+msgstr "Enviar"
+
+#. English: Type @block-id to reference a block, or press Mod+J.
+msgid "web.composer.references_hint"
+msgstr "Escribe @block-id para referenciar un bloque, o pulsa Mod+J."
+
+#. English: Remove reference %(id)s
+msgid "web.composer.reference_remove"
+msgstr "Quitar la referencia %(id)s"
+
+#. English: Jump to block
+msgid "web.inspector.jump"
+msgstr "Ir al bloque"
+
+#. English: This block carries no x-* metadata.
+msgid "web.inspector.no_metadata"
+msgstr "Este bloque no tiene metadatos x-*."
+
+#. English: There is no block to inspect.
+msgid "web.inspector.empty"
+msgstr "No hay ningún bloque que inspeccionar."
+
+#. English: Document metadata
+msgid "web.meta.title"
+msgstr "Metadatos del documento"
+
+#. English: Title and content are edited in the canvas.
+msgid "web.meta.readonly_hint"
+msgstr "El título y el contenido se editan en el lienzo."
+
+#. English: Slug
+msgid "web.meta.slug"
+msgstr "Identificador"
+
+#. English: Summary
+msgid "web.meta.summary"
+msgstr "Resumen"
+
+#. English: Tags
+msgid "web.meta.tags"
+msgstr "Etiquetas"
+
+#. English: No tags.
+msgid "web.meta.tags_empty"
+msgstr "Sin etiquetas."
+
+#. English: Manage sharing
+msgid "web.meta.share"
+msgstr "Gestionar el uso compartido"
+
+#. English: Version history
+msgid "web.history.title"
+msgstr "Historial de versiones"
+
+#. English: Open the timeline
+msgid "web.history.timeline"
+msgstr "Abrir la cronología"
+
+#. English: Compare with previous
+msgid "web.history.compare"
+msgstr "Comparar con la anterior"
+
+#. English: No versions yet.
+msgid "web.history.empty"
+msgstr "Aún no hay versiones."
+
+#. English: %(count)s blocks
+msgid "web.editor.block_summary"
+msgstr "Bloques: %(count)s"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.editor.word_count"
+msgid_plural "web.editor.word_count.plural"
+msgstr[0] "%(count)s palabra"
+msgstr[1] "%(count)s de palabras"
+msgstr[2] "%(count)s palabras"
+
+#. English: Document canvas
+msgid "web.editor.canvas_label"
+msgstr "Lienzo del documento"
+
+#. English: Click a block to edit it in place; Escape finishes editing.
+msgid "web.editor.canvas_hint"
+msgstr "Haga clic en un bloque para editarlo en el lugar; Escape termina la edición."
+
+#. English: Block actions
+msgid "web.editor.block_toolbar"
+msgstr "Acciones del bloque"
+
+#. English: Rendered block
+msgid "web.editor.block_view"
+msgstr "Bloque renderizado"
+
+#. English: Edit block
+msgid "web.editor.edit_block"
+msgstr "Editar bloque"
+
+#. English: Done editing
+msgid "web.editor.done_editing"
+msgstr "Terminar la edición"
+
+#. English: Block settings
+msgid "web.editor.block_settings"
+msgstr "Ajustes del bloque"
+
+#. English: Insert block here
+msgid "web.editor.insert_here"
+msgstr "Insertar bloque aquí"
+
+#. English: Your edits are kept in this page; reload to see the latest working copy before saving again.
+msgid "web.editor.conflict_help"
+msgstr "Sus cambios se conservan en esta página; recargue para ver la última copia de trabajo antes de volver a guardar."
+
+#. English: Type / in an empty block to insert another one.
+msgid "web.editor.slash_hint"
+msgstr "Escriba / en un bloque vacío para insertar otro."
+
+#. English: The copilot declined this request.
+msgid "web.assist.refused"
+msgstr "El copiloto rechazó esta solicitud."
+
+#. English: Pick a start and a target version; the compare controls follow your choice.
+msgid "web.versions.selection_hint"
+msgstr "Elija una versión inicial y una de destino; los controles de comparación siguen su elección."
+
+#. English: View
+msgid "web.diff.view"
+msgstr "Vista"
+
+#. English: Inline
+msgid "web.diff.view_inline"
+msgstr "Integrado"
+
+#. English: Side by side
+msgid "web.diff.view_side_by_side"
+msgstr "Lado a lado"
+
+#. English: Change navigation
+msgid "web.diff.navigation"
+msgstr "Navegación de cambios"
+
+#. English: Previous change
+msgid "web.diff.previous_change"
+msgstr "Cambio anterior"
+
+#. English: Next change
+msgid "web.diff.next_change"
+msgstr "Cambio siguiente"
+
+#. English: %(current)s / %(total)s
+msgid "web.diff.counter"
+msgstr "%(current)s / %(total)s"
+
+#. English: Changed blocks
+msgid "web.diff.jump_list"
+msgstr "Bloques modificados"
+
+#. English: Jump to change %(number)s
+msgid "web.diff.jump_to"
+msgstr "Ir al cambio %(number)s"
+
+#. English: Unchanged blocks (%(count)s)
+msgid "web.diff.unchanged"
+msgstr "Bloques sin cambios (%(count)s)"
+
+#. English: Expand up
+msgid "web.diff.expand_up"
+msgstr "Expandir hacia arriba"
+
+#. English: Expand down
+msgid "web.diff.expand_down"
+msgstr "Expandir hacia abajo"
+
+#. English: Show all
+msgid "web.diff.expand_all"
+msgstr "Mostrar todo"
+
+#. English: Search the changes
+msgid "web.diff.search_label"
+msgstr "Buscar en los cambios"
+
+#. English: Search this diff
+msgid "web.diff.search_placeholder"
+msgstr "Buscar en este diff"
+
+#. English: %(total)s: both %(both)s · new %(new)s · old %(old)s
+msgid "web.diff.search_counter"
+msgstr "%(total)s: ambos %(both)s · nuevo %(new)s · antiguo %(old)s"
+
+#. English: No matches
+msgid "web.diff.search_none"
+msgstr "Sin coincidencias"
+
+#. English: Wrapped around
+msgid "web.diff.search_wrap"
+msgstr "Se pasó al otro extremo"
+
+#. English: Previous match
+msgid "web.diff.match_previous"
+msgstr "Coincidencia anterior"
+
+#. English: Next match
+msgid "web.diff.match_next"
+msgstr "Coincidencia siguiente"
+
+#. English: Shortcuts
+msgid "web.diff.shortcuts_open"
+msgstr "Atajos"
+
+#. English: Keyboard shortcuts
+msgid "web.diff.shortcuts_title"
+msgstr "Atajos de teclado"
+
+#. English: First change / last change
+msgid "web.diff.shortcut_first_last"
+msgstr "Primer / último cambio"
+
+#. English: Next match / previous match
+msgid "web.diff.shortcut_matches"
+msgstr "Coincidencia siguiente / anterior"
+
+#. English: Clear the search or close this sheet
+msgid "web.diff.shortcut_escape"
+msgstr "Borrar la búsqueda o cerrar este panel"
+
+#. English: This sheet
+msgid "web.diff.shortcut_sheet"
+msgstr "Este panel"
+
+#. English: The browser's own find stays available: Ctrl/⌘+F.
+msgid "web.diff.shortcuts_native_find"
+msgstr "La búsqueda nativa del navegador sigue disponible: Ctrl/⌘+F."
+
+#. English: “Change N” and “match N” are two different counters.
+msgid "web.diff.shortcuts_counters"
+msgstr "«Cambio N» y «coincidencia N» son dos contadores distintos."
+
+#. English: Close
+msgid "web.diff.shortcuts_close"
+msgstr "Cerrar"
+
+#. English: Swap versions
+msgid "web.diff.swap"
+msgstr "Intercambiar versiones"
+
+#. English: Collections
+msgid "web.nav.collections"
+msgstr "Colecciones"
+
+#. English: Collections
+msgid "web.collections.title"
+msgstr "Colecciones"
+
+#. English: Collections group articles and state how to combine them.
+msgid "web.collections.index_hint"
+msgstr "Las colecciones agrupan artículos y definen cómo combinarlos."
+
+#. English: There are no collections yet.
+msgid "web.collections.empty"
+msgstr "Todavía no hay colecciones."
+
+#. English: Numbering %(scope)s
+msgid "web.collections.numbering_scope"
+msgstr "Numeración %(scope)s"
+
+#. English: Local
+msgid "web.collections.scope_local"
+msgstr "Local"
+
+#. English: Document
+msgid "web.collections.scope_document"
+msgstr "Documento"
+
+#. English: Collection
+msgid "web.collections.scope_collection"
+msgstr "Colección"
+
+#. English: Members
+msgid "web.collections.members"
+msgstr "Miembros"
+
+#. English: This collection has no members yet.
+msgid "web.collections.members_empty"
+msgstr "Esta colección todavía no tiene miembros."
+
+#. English: Role
+msgid "web.collections.role"
+msgstr "Rol"
+
+#. English: Cover
+msgid "web.collections.role_cover"
+msgstr "Portada"
+
+#. English: Front matter
+msgid "web.collections.role_front_matter"
+msgstr "Preliminares"
+
+#. English: Chapter
+msgid "web.collections.role_chapter"
+msgstr "Capítulo"
+
+#. English: Appendix
+msgid "web.collections.role_appendix"
+msgstr "Apéndice"
+
+#. English: References
+msgid "web.collections.role_references"
+msgstr "Referencias"
+
+#. English: Back matter
+msgid "web.collections.role_back_matter"
+msgstr "Finales"
+
+#. English: Custom
+msgid "web.collections.role_custom"
+msgstr "Personalizado"
+
+#. English: Pinned to version %(number)s
+msgid "web.collections.pinned_version"
+msgstr "Fijado a la versión %(number)s"
+
+#. English: Pinned version
+msgid "web.collections.pinned_version_label"
+msgstr "Versión fijada"
+
+#. English: Not pinned
+msgid "web.collections.unpinned"
+msgstr "Sin fijar"
+
+#. English: Excluded
+msgid "web.collections.excluded"
+msgstr "Excluido"
+
+#. English: Included
+msgid "web.collections.included"
+msgstr "Incluido"
+
+#. English: In compilation
+msgid "web.collections.exclusion"
+msgstr "En la compilación"
+
+#. English: Set role
+msgid "web.collections.set_role"
+msgstr "Establecer rol"
+
+#. English: Move %(title)s up
+msgid "web.collections.member_move_up"
+msgstr "Subir %(title)s"
+
+#. English: Move %(title)s down
+msgid "web.collections.member_move_down"
+msgstr "Bajar %(title)s"
+
+#. English: Save role for %(title)s
+msgid "web.collections.member_save_role"
+msgstr "Guardar el rol de %(title)s"
+
+#. English: Save pinned version for %(title)s
+msgid "web.collections.member_save_pin"
+msgstr "Guardar la versión fijada de %(title)s"
+
+#. English: Save exclusion for %(title)s
+msgid "web.collections.member_save_exclusion"
+msgstr "Guardar la exclusión de %(title)s"
+
+#. English: Remove %(title)s
+msgid "web.collections.member_remove"
+msgstr "Eliminar %(title)s"
+
+#. English: Add member
+msgid "web.collections.add_member"
+msgstr "Añadir miembro"
+
+#. English: Document
+msgid "web.collections.document"
+msgstr "Documento"
+
+#. English: Document id or slug
+msgid "web.collections.document_hint"
+msgstr "Id o slug del documento"
+
+#. English: Not readable
+msgid "web.collections.unreadable"
+msgstr "No legible"
+
+#. English: Compilation manifest
+msgid "web.collections.manifest"
+msgstr "Manifiesto de compilación"
+
+#. English: Manifest of %(title)s
+msgid "web.collections.manifest_of"
+msgstr "Manifiesto de %(title)s"
+
+#. English: Digest %(digest)s
+msgid "web.collections.manifest_digest"
+msgstr "Resumen %(digest)s"
+
+#. English: Compilation id %(id)s
+msgid "web.collections.manifest_compilation"
+msgstr "Id de compilación %(id)s"
+
+#. English: This collection cannot be compiled yet.
+msgid "web.collections.manifest_refused"
+msgstr "Esta colección aún no se puede compilar."
+
+#. English: %(document)s has no pinned version; pin it or exclude it.
+msgid "web.collections.manifest_unpinned"
+msgstr "%(document)s no tiene versión fijada; fíjela o excluya el documento."
+
+#. English: Open the manifest
+msgid "web.collections.open_manifest"
+msgstr "Abrir el manifiesto"
+
+#. English: Download as JSON
+msgid "web.collections.download_manifest"
+msgstr "Descargar como JSON"
+
+#. English: Back to the collection
+msgid "web.collections.back"
+msgstr "Volver a la colección"
+
+#. English: Collection %(title)s
+msgid "web.collections.detail_title"
+msgstr "Colección %(title)s"
+
+#. English: TOC depth %(depth)s
+msgid "web.collections.toc_depth"
+msgstr "Profundidad del índice %(depth)s"
+
+#. English: Media %(mode)s
+msgid "web.collections.media_mode"
+msgstr "Medios %(mode)s"
+
+#. English: inline
+msgid "web.collections.media_inline"
+msgstr "integrados"
+
+#. English: linked
+msgid "web.collections.media_linked"
+msgstr "enlazados"
+
+#. English: omitted
+msgid "web.collections.media_omit"
+msgstr "omitidos"
+
+#. English: RSS
+msgid "web.feed.rss"
+msgstr "RSS"
+
+#. English: Atom
+msgid "web.feed.atom"
+msgstr "Atom"
+
+#. English: Member added to the collection.
+msgid "web.notices.member_added"
+msgstr "Miembro añadido a la colección."
+
+#. English: Member removed from the collection.
+msgid "web.notices.member_removed"
+msgstr "Miembro eliminado de la colección."
+
+#. English: Member order updated.
+msgid "web.notices.member_moved"
+msgstr "Orden de los miembros actualizado."
+
+#. English: Member role updated.
+msgid "web.notices.role_changed"
+msgstr "Rol del miembro actualizado."
+
+#. English: Member pinned to a version.
+msgid "web.notices.version_pinned"
+msgstr "Miembro fijado a una versión."
+
+#. English: Member unpinned.
+msgid "web.notices.version_unpinned"
+msgstr "Fijación del miembro retirada."
+
+#. English: Member compilation flag updated.
+msgid "web.notices.exclusion_changed"
+msgstr "Indicador de compilación del miembro actualizado."
+
+#. English: %(count)s member | %(count)s members
+msgid "web.collections.member_count"
+msgid_plural "web.collections.member_count.plural"
+msgstr[0] "%(count)s miembro"
+msgstr[1] "%(count)s millones de miembros"
+msgstr[2] "%(count)s miembros"
+
+#. English: The server working copy is at revision %(revision)s.
+msgid "web.editor.conflict_revision"
+msgstr "La copia de trabajo del servidor está en la revisión %(revision)s."
+
+#. English: Your edits stay in this page until you reload.
+msgid "web.editor.conflict_keep"
+msgstr "Tus cambios permanecen en esta página hasta que recargues."
+
+#. English: Copy my changes
+msgid "web.editor.conflict_copy"
+msgstr "Copiar mis cambios"
+
+#. English: Download my changes
+msgid "web.editor.conflict_download"
+msgstr "Descargar mis cambios"
+
+#. English: Reload the server copy
+msgid "web.editor.conflict_reload"
+msgstr "Recargar la copia del servidor"
+
+#. English: Reload and discard your local edits?
+msgid "web.editor.conflict_reload_confirm"
+msgstr "¿Recargar y descartar tus cambios locales?"
+
+#. English: Copied to the clipboard.
+msgid "web.editor.conflict_copied"
+msgstr "Copiado al portapapeles."
+
+#. English: Could not copy; download the file instead.
+msgid "web.editor.conflict_copy_failed"
+msgstr "No se pudo copiar; descarga el archivo."
+
+#. English: Word-level changes
+msgid "web.diff.inline_words"
+msgstr "Cambios palabra por palabra"
+
+#. English: Collections
+msgid "web.document.collections"
+msgstr "Colecciones"
+
+#. English: Article info
+msgid "web.article.meta.info"
+msgstr "Información del artículo"
+
+#. English: Article metadata
+msgid "web.article.meta.info_label"
+msgstr "Metadatos del artículo"
+
+#. English: Updated
+msgid "web.article.meta.field.updated"
+msgstr "Actualizado"
+
+#. English: Word count
+msgid "web.article.meta.field.words"
+msgstr "Número de palabras"
+
+#. English: Reading time
+msgid "web.article.meta.field.reading_time"
+msgstr "Tiempo de lectura"
+
+#. English: Version
+msgid "web.article.meta.field.version"
+msgstr "Versión"
+
+#. English: Author
+msgid "web.article.meta.field.author"
+msgstr "Autor"
+
+#. English: Updated %(when)s
+msgid "web.article.meta.updated"
+msgstr "Actualizado %(when)s"
+
+#. English: %(count)s word | %(count)s words
+msgid "web.article.meta.words"
+msgid_plural "web.article.meta.words.plural"
+msgstr[0] "%(count)s palabra"
+msgstr[1] "%(count)s palabras"
+msgstr[2] "%(count)s palabras"
+
+#. English: %(minutes)s min read
+msgid "web.article.meta.reading_time"
+msgstr "%(minutes)s min de lectura"
+
+#. English: By %(name)s
+msgid "web.article.meta.author"
+msgstr "Por %(name)s"
+
+#. English: Reading time assumes %(rate)s words per minute.
+msgid "web.article.meta.rate_hint"
+msgstr "El tiempo de lectura supone %(rate)s palabras por minuto."
+
+#. English: Audio
+msgid "web.blocks.type_audio"
+msgstr "Audio"
+
+#. English: Video
+msgid "web.blocks.type_video"
+msgstr "Vídeo"
+
+#. English: File
+msgid "web.blocks.type_file"
+msgstr "Archivo"
+
+#. English: PDF
+msgid "web.blocks.type_document"
+msgstr "PDF"
+
+#. English: Chemistry
+msgid "web.blocks.type_chemistry"
+msgstr "Química"
+
+#. English: Card
+msgid "web.blocks.type_card"
+msgstr "Tarjeta"
+
+#. English: Display name
+msgid "web.blocks.display_name"
+msgstr "Nombre visible"
+
+#. English: Transcript
+msgid "web.blocks.transcript"
+msgstr "Transcripción"
+
+#. English: Duration (seconds)
+msgid "web.blocks.duration"
+msgstr "Duración (segundos)"
+
+#. English: Poster media id
+msgid "web.blocks.poster_media_id"
+msgstr "Identificador del póster"
+
+#. English: Captions language
+msgid "web.blocks.captions_language"
+msgstr "Idioma de los subtítulos"
+
+#. English: Captions label
+msgid "web.blocks.captions_label"
+msgstr "Etiqueta de los subtítulos"
+
+#. English: MIME type
+msgid "web.blocks.mime_type"
+msgstr "Tipo MIME"
+
+#. English: Size (bytes)
+msgid "web.blocks.byte_size"
+msgstr "Tamaño (bytes)"
+
+#. English: Description
+msgid "web.blocks.description"
+msgstr "Descripción"
+
+#. English: Page count
+msgid "web.blocks.page_count"
+msgstr "Número de páginas"
+
+#. English: Chemistry kind
+msgid "web.blocks.chemistry_kind"
+msgstr "Tipo de química"
+
+#. English: Reaction
+msgid "web.blocks.chemistry_reaction"
+msgstr "Reacción"
+
+#. English: Molecular formula
+msgid "web.blocks.chemistry_formula"
+msgstr "Fórmula molecular"
+
+#. English: Structure
+msgid "web.blocks.chemistry_structure"
+msgstr "Estructura"
+
+#. English: Source (mhchem or structure notation)
+msgid "web.blocks.chemistry_source"
+msgstr "Fuente (mhchem o notación de estructura)"
+
+#. English: Structure notation
+msgid "web.blocks.structure_notation"
+msgstr "Notación de estructura"
+
+#. English: SMILES
+msgid "web.blocks.notation_smiles"
+msgstr "SMILES"
+
+#. English: InChI
+msgid "web.blocks.notation_inchi"
+msgstr "InChI"
+
+#. English: Molfile
+msgid "web.blocks.notation_molfile"
+msgstr "Molfile"
+
+#. English: Compound name
+msgid "web.blocks.compound_name"
+msgstr "Nombre del compuesto"
+
+#. English: Conditions
+msgid "web.blocks.conditions"
+msgstr "Condiciones"
+
+#. English: Eyebrow
+msgid "web.blocks.eyebrow"
+msgstr "Antetítulo"
+
+#. English: Link URL
+msgid "web.blocks.card_link_url"
+msgstr "URL del enlace"
+
+#. English: Link label
+msgid "web.blocks.card_link_label"
+msgstr "Texto del enlace"
+
+#. English: Width (relative weight)
+msgid "web.blocks.width"
+msgstr "Ancho (peso relativo)"
+
+#. English: Alignment
+msgid "web.blocks.align"
+msgstr "Alineación"
+
+#. English: Default
+msgid "web.blocks.align_default"
+msgstr "Predeterminado"
+
+#. English: Start
+msgid "web.blocks.align_start"
+msgstr "Inicio"
+
+#. English: Center
+msgid "web.blocks.align_center"
+msgstr "Centro"
+
+#. English: End
+msgid "web.blocks.align_end"
+msgstr "Fin"
+
+#. English: Stretch
+msgid "web.blocks.align_stretch"
+msgstr "Estirar"
+
+#. English: Column alignment (start, center, end)
+msgid "web.blocks.table_column_align"
+msgstr "Alineación de columnas (inicio, centro, fin)"
+
+#. English: Emphasis rows (comma separated)
+msgid "web.blocks.table_emphasis_rows"
+msgstr "Filas destacadas (separadas por comas)"
+
+#. English: Style
+msgid "web.blocks.style"
+msgstr "Estilo"
+
+#. English: Colours come from the reader's theme; an override names a role, never a colour.
+msgid "web.blocks.style_hint"
+msgstr "Los colores vienen del tema del lector; una anulación nombra un rol, nunca un color."
+
+#. English: Text colour
+msgid "web.blocks.style_foreground"
+msgstr "Color del texto"
+
+#. English: Background
+msgid "web.blocks.style_background"
+msgstr "Fondo"
+
+#. English: Gradient direction
+msgid "web.blocks.style_gradient_direction"
+msgstr "Dirección del degradado"
+
+#. English: Gradient from
+msgid "web.blocks.style_gradient_start"
+msgstr "Degradado desde"
+
+#. English: Gradient to
+msgid "web.blocks.style_gradient_end"
+msgstr "Degradado hasta"
+
+#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+msgid "web.blocks.style_gradient_hint"
+msgstr "Un degradado mantiene un solo color de texto entre sus paradas, así que solo recorre superficies."
+
+#. English: Border colour
+msgid "web.blocks.style_border_color"
+msgstr "Color del borde"
+
+#. English: Border weight
+msgid "web.blocks.style_border_weight"
+msgstr "Grosor del borde"
+
+#. English: Corner radius
+msgid "web.blocks.style_radius"
+msgstr "Radio de las esquinas"
+
+#. English: Text alignment
+msgid "web.blocks.style_align"
+msgstr "Alineación del texto"
+
+#. English: Default (theme)
+msgid "web.blocks.style_default"
+msgstr "Predeterminado (tema)"
+
+#. English: Body text
+msgid "web.blocks.role_ink"
+msgstr "Texto del cuerpo"
+
+#. English: Muted text
+msgid "web.blocks.role_ink_muted"
+msgstr "Texto atenuado"
+
+#. English: Accent
+msgid "web.blocks.role_accent"
+msgstr "Acento"
+
+#. English: Success
+msgid "web.blocks.role_ok"
+msgstr "Éxito"
+
+#. English: Warning
+msgid "web.blocks.role_warn"
+msgstr "Aviso"
+
+#. English: Danger
+msgid "web.blocks.role_danger"
+msgstr "Peligro"
+
+#. English: On accent
+msgid "web.blocks.role_on_accent"
+msgstr "Sobre acento"
+
+#. English: On danger
+msgid "web.blocks.role_on_danger"
+msgstr "Sobre peligro"
+
+#. English: Page background
+msgid "web.blocks.role_canvas"
+msgstr "Fondo de página"
+
+#. English: Panel background
+msgid "web.blocks.role_surface"
+msgstr "Fondo de panel"
+
+#. English: Border
+msgid "web.blocks.role_border"
+msgstr "Borde"
+
+#. English: Square
+msgid "web.blocks.style_radius_none"
+msgstr "Recto"
+
+#. English: Small
+msgid "web.blocks.style_radius_sm"
+msgstr "Pequeño"
+
+#. English: Medium
+msgid "web.blocks.style_radius_md"
+msgstr "Medio"
+
+#. English: Pill
+msgid "web.blocks.style_radius_pill"
+msgstr "Píldora"
+
+#. English: Hairline
+msgid "web.blocks.style_weight_hairline"
+msgstr "Fina"
+
+#. English: Thick
+msgid "web.blocks.style_weight_thick"
+msgstr "Gruesa"
+
+#. English: To the end
+msgid "web.blocks.style_direction_to_end"
+msgstr "Hacia el final"
+
+#. English: To the start
+msgid "web.blocks.style_direction_to_start"
+msgstr "Hacia el inicio"
+
+#. English: Down
+msgid "web.blocks.style_direction_to_bottom"
+msgstr "Hacia abajo"
+
+#. English: Up
+msgid "web.blocks.style_direction_to_top"
+msgstr "Hacia arriba"
+
+#. English: Start
+msgid "web.blocks.style_align_start"
+msgstr "Inicio"
+
+#. English: Center
+msgid "web.blocks.style_align_center"
+msgstr "Centro"
+
+#. English: End
+msgid "web.blocks.style_align_end"
+msgstr "Final"
+
+# --- non-prose differences ---
+
+#. English: Source difference
+msgid "web.diff.source_diff"
+msgstr "Diferencia de origen"
+
+#. English: CSV
+msgid "web.diff.source_kind_csv"
+msgstr "CSV"
+
+#. English: JSON
+msgid "web.diff.source_kind_json"
+msgstr "JSON"
+
+#. English: XML
+msgid "web.diff.source_kind_xml"
+msgstr "XML"
+
+#. English: YAML
+msgid "web.diff.source_kind_yaml"
+msgstr "YAML"
+
+#. English: HTML
+msgid "web.diff.source_kind_html"
+msgstr "HTML"
+
+#. English: Changed nodes: %(count)s
+msgid "web.diff.node_summary"
+msgstr "Nodos cambiados: %(count)s"
+
+#. English: element
+msgid "web.diff.node_element"
+msgstr "elemento"
+
+#. English: attribute
+msgid "web.diff.node_attribute"
+msgstr "atributo"
+
+#. English: text
+msgid "web.diff.node_text"
+msgstr "texto"
+
+#. English: Showing the first %(count)s changed nodes.
+msgid "web.diff.node_truncated"
+msgstr "Se muestran los primeros %(count)s nodos cambiados."
+
+#. English: %(kind)s could not be parsed; showing the plain-text difference.
+msgid "web.diff.parse_warning"
+msgstr "No se pudo analizar %(kind)s; se muestra la diferencia de texto."
+
+#. English: Table cells
+msgid "web.diff.table_summary"
+msgstr "Celdas de la tabla"
+
+#. English: %(before)s → %(after)s columns
+msgid "web.diff.table_columns"
+msgstr "%(before)s → %(after)s columnas"
+
+#. English: %(added)s rows added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_rows"
+msgstr "%(added)s filas añadidas · %(removed)s eliminadas · %(changed)s cambiadas"
+
+#. English: %(added)s cells added · %(removed)s removed · %(changed)s changed
+msgid "web.diff.table_cells"
+msgstr "%(added)s celdas añadidas · %(removed)s eliminadas · %(changed)s cambiadas"
+
+#. English: Header
+msgid "web.diff.table_header"
+msgstr "Encabezado"
+
+#. English: header changed
+msgid "web.diff.table_header_changed"
+msgstr "encabezado cambiado"
+
+#. English: Row %(index)s
+msgid "web.diff.table_row"
+msgstr "Fila %(index)s"
+
+#. English: Column %(index)s
+msgid "web.diff.table_column"
+msgstr "Columna %(index)s"
+
+#. English: %(count)s unchanged rows
+msgid "web.diff.table_unchanged_rows"
+msgstr "%(count)s filas sin cambios"
+
+#. English: Show more rows
+msgid "web.diff.table_expand"
+msgstr "Mostrar más filas"
+
+#. English: Media fields
+msgid "web.diff.media_summary"
+msgstr "Campos de medios"
+
+#. English: Media replaced
+msgid "web.diff.media_replaced"
+msgstr "Medio reemplazado"
+
+#. English: Group members
+msgid "web.diff.group_membership"
+msgstr "Miembros del grupo"
+
+#. English: %(count)s added
+msgid "web.diff.group_added"
+msgstr "%(count)s añadidos"
+
+#. English: %(count)s removed
+msgid "web.diff.group_removed"
+msgstr "%(count)s eliminados"
+
+#. English: Changed fields
+msgid "web.diff.field_summary"
+msgstr "Campos cambiados"
+
+#. English: (empty)
+msgid "web.diff.field_empty"
+msgstr "(vacío)"
+
+#. English: Body
+msgid "web.diff.field_body"
+msgstr "Cuerpo"
+
+#. English: Text %(count)s
+msgid "web.diff.category_text"
+msgstr "Texto %(count)s"
+
+#. English: Structure %(count)s
+msgid "web.diff.category_structure"
+msgstr "Estructura %(count)s"
+
+#. English: Media %(count)s
+msgid "web.diff.category_media"
+msgstr "Medios %(count)s"
+
+#. English: Etiquetas
+msgid "web.nav.tags"
+msgstr "Etiquetas"
+
+#. English: Etiquetas
+msgid "web.tags.title"
+msgstr "Etiquetas"
+
+#. English: Todas las etiquetas
+msgid "web.tags.index_title"
+msgstr "Todas las etiquetas"
+
+#. English: Aún no hay etiquetas.
+msgid "web.tags.empty"
+msgstr "Aún no hay etiquetas."
+
+#. English: Quitar filtro
+msgid "web.tags.filter_clear"
+msgstr "Quitar filtro"
+
+#. English: Una etiqueta por línea, separadas por comas.
+msgid "web.tags.editor.placeholder"
+msgstr "Una etiqueta por línea, separadas por comas."
+
+#. English: Los nombres se normalizan: mayúsculas y espacios no crean otra etiqueta.
+msgid "web.tags.editor.hint"
+msgstr "Los nombres se normalizan: mayúsculas y espacios no crean otra etiqueta."
+
+#. English: Guardar etiquetas
+msgid "web.tags.editor.save"
+msgstr "Guardar etiquetas"
+
+#. English: No se pudieron leer las etiquetas; como máximo 32 nombres, de hasta 50 caracteres cada uno, sin duplicados.
+msgid "web.tags.error.invalid"
+msgstr "No se pudieron leer las etiquetas; como máximo 32 nombres, de hasta 50 caracteres cada uno, sin duplicados."
+
+#. English: Página anterior
+msgid "web.tags.page_previous"
+msgstr "Página anterior"
+
+#. English: Página siguiente
+msgid "web.tags.page_next"
+msgstr "Página siguiente"
+
+#. English: Documentos etiquetados «%(name)s»
+msgid "web.documents.filtered_by_tag"
+msgstr "Documentos etiquetados «%(name)s»"
+
+#. English: Etiquetas actualizadas.
+msgid "web.notices.tags_changed"
+msgstr "Etiquetas actualizadas."
+
+#. English: %(count)s document | %(count)s documents
+msgid "web.tags.count"
+msgid_plural "web.tags.count.plural"
+msgstr[0] "%(count)s documento"
+msgstr[1] "%(count)s documentos"
+msgstr[2] "%(count)s documentos"
+
+#. English: Skip to content
+msgid "web.a11y.skip"
+msgstr "Ir al contenido"
+
+#. English: %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_view_name"
+msgstr "Bloque %(type)s %(number)s de %(total)s"
+
+#. English: Toolbar for %(type)s block %(number)s of %(total)s
+msgid "web.editor.block_toolbar_of"
+msgstr "Barra de herramientas del bloque %(type)s %(number)s de %(total)s"
+
+#. English: Move %(type)s block %(number)s up
+msgid "web.editor.block_action_move_up"
+msgstr "Mover el bloque %(type)s %(number)s hacia arriba"
+
+#. English: Move %(type)s block %(number)s down
+msgid "web.editor.block_action_move_down"
+msgstr "Mover el bloque %(type)s %(number)s hacia abajo"
+
+#. English: Duplicate %(type)s block %(number)s
+msgid "web.editor.block_action_duplicate"
+msgstr "Duplicar el bloque %(type)s %(number)s"
+
+#. English: Remove %(type)s block %(number)s
+msgid "web.editor.block_action_remove"
+msgstr "Eliminar el bloque %(type)s %(number)s"
+
+#. English: Inspect %(type)s block %(number)s
+msgid "web.editor.block_action_inspect"
+msgstr "Inspeccionar el bloque %(type)s %(number)s"
+
+#. English: Finish editing %(type)s block %(number)s
+msgid "web.editor.block_action_done"
+msgstr "Terminar de editar el bloque %(type)s %(number)s"
+
+#. English: Insert a block after %(type)s block %(number)s
+msgid "web.editor.insert_after_block"
+msgstr "Insertar un bloque después del bloque %(type)s %(number)s"
+
+#. English: Block language (BCP 47)
+msgid "web.blocks.block_lang"
+msgstr "Idioma del bloque (BCP 47)"
+
+#. English: Table caption
+msgid "web.blocks.table_caption"
+msgstr "Título de la tabla"
+
+#. English: The copilot answered.
+msgid "web.assist.answered"
+msgstr "El copiloto ha respondido."
+
+#. English: Accessibility
+msgid "web.tabs.a11y"
+msgstr "Accesibilidad"
+
+#. English: Accessibility
+msgid "web.a11y.title"
+msgstr "Accesibilidad"
+
+#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+msgid "web.a11y.hint"
+msgstr "Avisos que lleva la versión que se va a publicar. El modo aviso nunca bloquea; el modo bloqueo exige un motivo escrito para cada aviso."
+
+#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+msgid "web.a11y.ack_hint"
+msgstr "Indica por qué publicar a pesar de este aviso es aceptable; el motivo se registra junto a la versión."
+
+#. English: Why this is acceptable
+msgid "web.a11y.ack_placeholder"
+msgstr "Por qué es aceptable"
+
+#. English: Publish with these reasons
+msgid "web.a11y.ack_publish"
+msgstr "Publicar con estos motivos"
+
+#. English: Publish a version first: acknowledgements are recorded per version.
+msgid "web.a11y.ack_needs_version"
+msgstr "Publica primero una versión: las confirmaciones se registran por versión."
+
+#. English: No accessibility warnings in this version.
+msgid "web.a11y.empty"
+msgstr "Esta versión no tiene avisos de accesibilidad."
+
+#. English: A heading skips a level
+msgid "web.a11y.finding_heading_level_skipped"
+msgstr "Un encabezado se salta un nivel"
+
+#. English: A content heading uses level 1
+msgid "web.a11y.finding_heading_level_one_in_content"
+msgstr "Un encabezado de contenido usa el nivel 1"
+
+#. English: A table has no header row
+msgid "web.a11y.finding_table_no_header"
+msgstr "Una tabla no tiene fila de encabezado"
+
+#. English: A numbered table has no caption
+msgid "web.a11y.finding_table_no_caption"
+msgstr "Una tabla numerada no tiene título"
+
+#. English: Audio has no transcript
+msgid "web.a11y.finding_audio_no_transcript"
+msgstr "El audio no tiene transcripción"
+
+#. English: Video has no transcript
+msgid "web.a11y.finding_video_no_transcript"
+msgstr "El vídeo no tiene transcripción"
+
+#. English: The PDF has no description
+msgid "web.a11y.finding_pdf_no_description"
+msgstr "El PDF no tiene descripción"
+
+#. English: Jumps from level %(from)s to level %(to)s.
+msgid "web.a11y.detail_heading_level_skipped"
+msgstr "Salta del nivel %(from)s al nivel %(to)s."
+
+#. English: %(rows)s data rows with no header.
+msgid "web.a11y.detail_table_no_header"
+msgstr "%(rows)s filas de datos sin encabezado."
+
+#. English: A numbered formula has no spoken text
+msgid "web.a11y.finding_math_no_speech"
+msgstr "Una fórmula numerada no tiene texto hablado"
+
+#. English: Chemical content has no spoken text
+msgid "web.a11y.finding_chem_no_speech"
+msgstr "El contenido químico no tiene texto hablado"
+
+#. English: The diagram has no description
+msgid "web.a11y.finding_diagram_no_description"
+msgstr "El diagrama no tiene descripción"
+
+#. English: Long alt text: consider a description
+msgid "web.a11y.finding_image_no_description"
+msgstr "Texto alternativo largo: considere una descripción"
+
+#. English: A large table has no summary
+msgid "web.a11y.finding_table_large_no_summary"
+msgstr "Una tabla grande no tiene resumen"
+
+#. English: Video has no captions file
+msgid "web.a11y.finding_video_no_captions"
+msgstr "El vídeo no tiene archivo de subtítulos"
+
+#. English: %(rows)s rows and %(columns)s columns; add a one-line summary.
+msgid "web.a11y.detail_table_large_no_summary"
+msgstr "%(rows)s filas y %(columns)s columnas; añada un resumen de una línea."
+
+msgid "web.blocks.speech"
+msgstr "Texto hablado"
+
+msgid "web.blocks.alternative_id"
+msgstr "Id del bloque equivalente"
+
+msgid "web.blocks.captions_media_id"
+msgstr "Id del archivo de subtítulos"
+
+msgid "web.shell.reading"
+msgstr "Lectura"
+
+msgid "web.shell.reading_size"
+msgstr "Tamaño del texto"
+
+msgid "web.shell.reading_size_md"
+msgstr "Predeterminado"
+
+msgid "web.shell.reading_size_sm"
+msgstr "Pequeño"
+
+msgid "web.shell.reading_size_lg"
+msgstr "Grande"
+
+msgid "web.shell.reading_size_xl"
+msgstr "Muy grande"
+
+msgid "web.shell.reading_spacing"
+msgstr "Interlineado"
+
+msgid "web.shell.reading_spacing_normal"
+msgstr "Normal"
+
+msgid "web.shell.reading_spacing_relaxed"
+msgstr "Amplio"
+
+msgid "web.shell.reading_spacing_loose"
+msgstr "Muy amplio"
+
+msgid "web.shell.reading_letters"
+msgstr "Espaciado de letras"
+
+msgid "web.shell.reading_letters_normal"
+msgstr "Normal"
+
+msgid "web.shell.reading_letters_wide"
+msgstr "Amplio"
+
+msgid "web.shell.reading_measure"
+msgstr "Ancho de línea"
+
+msgid "web.shell.reading_measure_normal"
+msgstr "Normal"
+
+msgid "web.shell.reading_measure_narrow"
+msgstr "Estrecho"
+
+msgid "web.shell.reading_reset"
+msgstr "Restablecer lectura"
+
+msgid "web.shell.theme_high_contrast"
+msgstr "Alto contraste"
+
+msgid "web.shell.font_dyslexic"
+msgstr "Fuente para dislexia"
+
+#. English: Visibility
+msgid "web.collections.visibility"
+msgstr "Visibilidad"
+
+#. English: Audience decides who may see this collection; write access is decided separately by scope.
+msgid "web.collections.visibility_hint"
+msgstr "La audiencia decide quién puede ver esta colección; el acceso de escritura lo decide por separado el scope."
+
+#. English: Collection visibility updated.
+msgid "web.notices.collection_visibility_changed"
+msgstr "Visibilidad de la colección actualizada."
+
+#. English: Search
+msgid "web.search.title"
+msgstr "Buscar"
+
+#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+msgid "web.search.hint"
+msgstr "Las palabras se combinan; una frase entre comillas permanece unida; OR une alternativas; un - inicial excluye."
+
+#. English: Query
+msgid "web.search.query"
+msgstr "Consulta"
+
+#. English: Mode
+msgid "web.search.mode"
+msgstr "Modo"
+
+#. English: Lexical
+msgid "web.search.mode_lexical"
+msgstr "Léxico"
+
+#. English: Hybrid
+msgid "web.search.mode_hybrid"
+msgstr "Híbrido"
+
+#. English: Language
+msgid "web.search.locale"
+msgstr "Idioma"
+
+#. English: Tag
+msgid "web.search.tag"
+msgstr "Etiqueta"
+
+#. English: Collection
+msgid "web.search.collection"
+msgstr "Colección"
+
+#. English: Block type
+msgid "web.search.block_type"
+msgstr "Tipo de bloque"
+
+#. English: Sort
+msgid "web.search.sort"
+msgstr "Orden"
+
+#. English: Relevance
+msgid "web.search.sort_relevance"
+msgstr "Relevancia"
+
+#. English: Recently changed
+msgid "web.search.sort_recent"
+msgstr "Modificado recientemente"
+
+#. English: Title
+msgid "web.search.sort_title"
+msgstr "Título"
+
+#. English: Results per page
+msgid "web.search.limit"
+msgstr "Resultados por página"
+
+#. English: Any
+msgid "web.search.any"
+msgstr "Cualquiera"
+
+#. English: Search
+msgid "web.search.submit"
+msgstr "Buscar"
+
+#. English: Clear filters
+msgid "web.search.clear"
+msgstr "Borrar filtros"
+
+#. English: Results
+msgid "web.search.results"
+msgstr "Resultados"
+
+#. English: No documents matched. Search only reads documents you are allowed to see.
+msgid "web.search.empty"
+msgstr "Ningún documento coincide. La búsqueda solo lee documentos que puedes ver."
+
+#. English: Vector search is not available here; these results are lexical.
+msgid "web.search.degraded"
+msgstr "La búsqueda vectorial no está disponible aquí; estos resultados son léxicos."
+
+#. English: Ran: %(mode)s
+msgid "web.search.mode_ran"
+msgstr "Modo ejecutado: %(mode)s"
+
+#. English: Score
+msgid "web.search.score"
+msgstr "Puntuación"
+
+#. English: Lexical
+msgid "web.search.signal_lexical"
+msgstr "Léxico"
+
+#. English: Vector
+msgid "web.search.signal_vector"
+msgstr "Vectorial"
+
+#. English: Version history
+msgid "web.search.version_history"
+msgstr "Historial de versiones"
+
+#. English: Previous page
+msgid "web.search.previous"
+msgstr "Página anterior"
+
+#. English: Next page
+msgid "web.search.next"
+msgstr "Página siguiente"
+
+#. English: Result pages
+msgid "web.search.pagination"
+msgstr "Páginas de resultados"
+
+#. English: Natural language
+msgid "web.search.natural"
+msgstr "Lenguaje natural"
+
+#. English: Ask a question; the planner turns it into filters and keywords.
+msgid "web.search.natural_hint"
+msgstr "Haz una pregunta; el planificador la convierte en filtros y palabras clave."
+
+#. English: Natural-language search is not enabled in this deployment.
+msgid "web.search.natural_unavailable"
+msgstr "La búsqueda en lenguaje natural no está activada en este despliegue."
+
+#. English: Ask
+msgid "web.search.natural_submit"
+msgstr "Preguntar"
+
+#. English: Generate an answer
+msgid "web.search.answer_generate"
+msgstr "Generar una respuesta"
+
+#. English: Answer
+msgid "web.search.answer_title"
+msgstr "Respuesta"
+
+#. English: Sources
+msgid "web.search.answer_citations"
+msgstr "Fuentes"
+
+#. English: Assumptions
+msgid "web.search.answer_assumptions"
+msgstr "Suposiciones"
+
+#. English: No documents matched, so no answer was written.
+msgid "web.search.answer_refused_no_results"
+msgstr "Ningún documento coincidió, así que no se escribió ninguna respuesta."
+
+#. English: The sources do not support a confident answer.
+msgid "web.search.answer_refused_low_confidence"
+msgstr "Las fuentes no sostienen una respuesta fiable."
+
+#. English: The answer budget was used up before an answer was written.
+msgid "web.search.answer_refused_budget"
+msgstr "El presupuesto de respuesta se agotó antes de escribir una respuesta."
+
+#. English: Answer generation is not enabled in this deployment.
+msgid "web.search.answer_refused_unavailable"
+msgstr "La generación de respuestas no está habilitada en este despliegue."
+
+#. English: The answer could not be generated; the results below are unchanged.
+msgid "web.search.answer_refused_failed"
+msgstr "No se pudo generar la respuesta; los resultados de abajo no cambian."
+
+#. English: No tag is named %(name)s.
+msgid "web.search.tag_unknown"
+msgstr "Ninguna etiqueta se llama %(name)s."
+
+#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+msgid "web.search.invalid"
+msgstr "No se pudieron leer los parámetros de búsqueda; revisa el idioma, el estado, el id de colección y el cursor de página."
+
+#. English: Draft
+msgid "web.status.draft"
+msgstr "Borrador"
+
+#. English: In review
+msgid "web.status.review"
+msgstr "En revisión"
+
+#. English: Scheduled
+msgid "web.status.scheduled"
+msgstr "Programado"
+
+#. English: Published
+msgid "web.status.published"
+msgstr "Publicado"
+
+#. English: Archived
+msgid "web.status.archived"
+msgstr "Archivado"
+
+
+#. English: Status
+msgid "web.search.status"
+msgstr "Estado"
+
+
+msgid "web.search.plan_title"
+msgstr "Cómo se entendió la pregunta"
+
+msgid "web.search.plan_text"
+msgstr "Texto de búsqueda: %(text)s"
+
+msgid "web.search.plan_degraded"
+msgstr "La pregunta no se entendió del todo; estos resultados usan el texto literal."
+
+msgid "web.search.plan_assumptions"
+msgstr "Supuestos"
+
+msgid "web.search.plan_issues"
+msgstr "Filtros sin resolver"
+
+msgid "web.search.plan_candidates"
+msgstr "Candidatos: %(labels)s"
+
+msgid "web.search.assume_locale_all"
+msgstr "Todos los idiomas"
+
+msgid "web.search.assume_scope_head"
+msgstr "Versiones actuales"
+
+msgid "web.search.assume_limit_20"
+msgstr "Primeros 20 resultados"
+
+msgid "web.search.issue_unknown"
+msgstr "ningún valor coincide"
+
+msgid "web.search.issue_ambiguous"
+msgstr "varios valores coinciden"
+
+msgid "web.search.issue_conflicts"
+msgstr "los valores se contradicen"
+
+msgid "web.search.issue_unsupported"
+msgstr "no admitido"
+
+msgid "web.search.updated"
+msgstr "Actualizado"
+
+#. English: Context
+msgid "web.context.title"
+msgstr "Contexto"
+
+#. English: Budget: %(tokens)s tokens
+msgid "web.context.budget"
+msgstr "Presupuesto: %(tokens)s tokens"
+
+#. English: from the current model
+msgid "web.context.budget_model"
+msgstr "del modelo actual"
+
+#. English: deployment default
+msgid "web.context.budget_deployment"
+msgstr "valor predeterminado del despliegue"
+
+#. English: %(percent)s cached
+msgid "web.context.cache_hit"
+msgstr "%(percent)s en caché"
+
+#. English: Cache data unavailable
+msgid "web.context.cache_unavailable"
+msgstr "Datos de caché no disponibles"
+
+#. English: System instruction
+msgid "web.context.source.system"
+msgstr "Instrucción del sistema"
+
+#. English: Tool catalogue
+msgid "web.context.source.tool_catalogue"
+msgstr "Catálogo de herramientas"
+
+#. English: Summary
+msgid "web.context.source.summary"
+msgstr "Resumen"
+
+#. English: Recent turns
+msgid "web.context.source.recent_turns"
+msgstr "Turnos recientes"
+
+#. English: Referenced content
+msgid "web.context.source.references"
+msgstr "Contenido referenciado"
+
+#. English: Current message
+msgid "web.context.source.current_message"
+msgstr "Mensaje actual"
+
+#. English: Stable
+msgid "web.context.stable"
+msgstr "Estable"
+
+#. English: Stable prefix: %(tokens)s tokens
+msgid "web.context.stable_tokens"
+msgstr "Prefijo estable: %(tokens)s tokens"
+
+#. English: Context composition: %(used)s of %(budget)s tokens
+msgid "web.context.bar_label"
+msgstr "Composición del contexto: %(used)s de %(budget)s tokens"
+
+#. English: Context per turn
+msgid "web.context.chart_label"
+msgstr "Contexto por turno"
+
+#. English: Previous
+msgid "web.context.previous_turn"
+msgstr "Anterior"
+
+#. English: Current
+msgid "web.context.current_turn"
+msgstr "Actual"
+
+#. English: Change since the previous turn: %(delta)s tokens
+msgid "web.context.delta"
+msgstr "Cambio desde el turno anterior: %(delta)s tokens"
+
+#. English: No previous turn to compare
+msgid "web.context.delta_none"
+msgstr "No hay turno anterior para comparar"
+
+#. English: Token counts are estimates.
+msgid "web.context.estimate_hint"
+msgstr "Los recuentos de tokens son estimaciones."
+
+#. English: No context has been assembled yet.
+msgid "web.context.empty"
+msgstr "Aún no se ha ensamblado ningún contexto."
+
+#. English: Saving…
+msgid "web.busy.saving"
+msgstr "Guardando…"
+
+#. English: Editing block %(number)s…
+msgid "web.busy.editing_block"
+msgstr "Editando el bloque %(number)s…"
+
+#. English: Stop
+msgid "web.assist.stop"
+msgstr "Detener"
+
+#. English: The answer was stopped.
+msgid "web.assist.cancelled"
+msgstr "La respuesta se detuvo."
+
+#. English: Connection lost; reconnecting…
+msgid "web.assist.reconnecting"
+msgstr "Se perdió la conexión; reconectando…"
+
+#. English: The copilot is answering…
+msgid "web.assist.streaming"
+msgstr "El copiloto está respondiendo…"

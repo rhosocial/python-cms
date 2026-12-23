@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {# src/rhosocial/cms/adapters/web/templates/error.html #}
 {% block content %}
-<h1>{{ gettext("Request refused") }}</h1>
+<h1>{{ gettext("web.errors.refused") }}</h1>
 <p class="cms-error-code"><code>{{ code }}</code></p>
 <p class="cms-error">{{ message }}</p>
 {% if detail %}<p class="cms-meta">{{ detail }}</p>{% endif %}
-<p><a href="{{ links.url('/documents') }}">{{ gettext("Back to documents") }}</a></p>
+<p><a href="{{ links.url('/documents') }}">{{ gettext("web.errors.back_to_documents") }}</a></p>
 {% endblock %}

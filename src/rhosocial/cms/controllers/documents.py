@@ -20,18 +20,26 @@ from ..inputs import (
     DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
+    DocumentNarrationInput,
     DocumentRestoreInput,
     DocumentSectionInput,
     DocumentShareInput,
+    DocumentTagsInput,
     DocumentVersionGetInput,
     DocumentVersionListInput,
+    SearchQueryInput,
+    SearchSuggestInput,
 )
-from ..services import DocumentService
+from ..services import DocumentService, SearchService, TagService
 from ..site import SiteConfig
 from ..views import (
     DocumentDetailView,
     DocumentListView,
+    DocumentTagsView,
     DraftCreatedView,
+    NarrationView,
+    SearchResultListView,
+    SearchSuggestionListView,
     SectionView,
     VersionDiffView,
     VersionTimelineView,
@@ -59,6 +67,18 @@ class GetDocument(AsyncAction):
         viewer = CmsController.viewer(ctx)
         request = DocumentGetInput.coerce(ctx.input)
         return await self._service.get(request, viewer=viewer)
+
+
+class GetDocumentNarration(AsyncAction):
+    """Project one version (the head by default) to its spoken plan."""
+
+    def __init__(self, service: DocumentService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = DocumentNarrationInput.coerce(ctx.input)
+        return await self._service.narration(request, viewer=viewer)
 
 
 class CreateDocument(AsyncAction):
@@ -159,6 +179,19 @@ class ShareDocument(AsyncAction):
         return await self._service.share(request, viewer=viewer, actor=actor)
 
 
+class SetDocumentTags(AsyncAction):
+    """Replace one document's classification vocabulary set."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        actor = ctx.require_identity().subject
+        request = DocumentTagsInput.coerce(ctx.input)
+        return await self._service.assign(request, viewer=viewer, actor=actor)
+
+
 class CreateDraft(AsyncAction):
     """Create a draft article and return the links a client opens."""
 
@@ -179,13 +212,48 @@ class CreateDraft(AsyncAction):
         )
 
 
+class SearchDocuments(AsyncAction):
+    """Search the corpus, optionally asking for a cited answer.
+
+    The viewer is read from the context like every other action: the audience
+    predicate is evaluated for the caller the credential named, never for a
+    subject in the request (project rule 1).
+    """
+
+    def __init__(self, service: SearchService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = SearchQueryInput.coerce(ctx.input)
+        return await self._service.query(request, viewer=viewer)
+
+
+class SuggestDocuments(AsyncAction):
+    """Complete a title or tag prefix over the vocabulary the caller may see."""
+
+    def __init__(self, service: SearchService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = SearchSuggestInput.coerce(ctx.input)
+        return await self._service.suggest(request, viewer=viewer)
+
+
 class DocumentsController(CmsController):
     """The document domain's actions, declared once for every surface."""
 
     #: The REST-only permalink read; MCP reads sections instead of whole versions.
     unsupported_mcp_tools = {"cms_documents_version": "document.version"}
 
-    def __init__(self, service: DocumentService, site: SiteConfig) -> None:
+    def __init__(
+        self,
+        service: DocumentService,
+        site: SiteConfig,
+        tags: TagService,
+        search: SearchService,
+    ) -> None:
         self._actions = (
             ActionSpec(
                 id="document.get",
@@ -204,6 +272,18 @@ class DocumentsController(CmsController):
                     description="Read one CMS document and its head version.",
                     read_only_hint=True,
                 ),
+            ),
+            ActionSpec(
+                id="document.narration",
+                action=GetDocumentNarration(service),
+                track="async",
+                summary="Project a version to the spoken plan",
+                input=DocumentNarrationInput,
+                output=NarrationView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                surfaces=frozenset({"rest"}),
+                rest=RestBinding(path="/documents/{document_id}/narration", method="GET"),
             ),
             ActionSpec(
                 id="document.create",
@@ -318,6 +398,32 @@ class DocumentsController(CmsController):
                 ),
             ),
             ActionSpec(
+                id="document.tags",
+                action=SetDocumentTags(tags),
+                track="async",
+                summary="Replace the tags of a document without a version",
+                input=DocumentTagsInput,
+                output=DocumentTagsView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(
+                    path="/documents/{document_id}/tags",
+                    method="PUT",
+                ),
+                mcp=McpBinding(
+                    tool="cms_documents_tags",
+                    title="Set document tags",
+                    description=(
+                        "Replace the tag set of a CMS document; names are folded and "
+                        "missing vocabulary entries are created. No version is created."
+                    ),
+                    destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
                 id="document.section",
                 action=ReadDocumentSection(service),
                 track="async",
@@ -357,6 +463,50 @@ class DocumentsController(CmsController):
                         "{article_id, version, url, edit_url}."
                     ),
                     destructive_hint=False,
+                ),
+            ),
+            ActionSpec(
+                id="search.query",
+                action=SearchDocuments(search),
+                track="async",
+                summary="Search documents, and optionally answer a question with citations",
+                input=SearchQueryInput,
+                output=SearchResultListView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"mcp"}),
+                mcp=McpBinding(
+                    tool="cms_search_query",
+                    title="Search documents",
+                    description=(
+                        "Search CMS documents by text and structured filters. "
+                        "Hybrid fuses lexical and vector ranks when a vector "
+                        "backend is wired; every request reports the mode that "
+                        "actually ran."
+                    ),
+                    read_only_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="search.suggest",
+                action=SuggestDocuments(search),
+                track="async",
+                summary="Complete a document title or tag prefix",
+                input=SearchSuggestInput,
+                output=SearchSuggestionListView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"mcp"}),
+                mcp=McpBinding(
+                    tool="cms_search_suggest",
+                    title="Suggest documents",
+                    description=(
+                        "Complete a title or tag prefix over the vocabulary the "
+                        "caller may read. Returns suggestions, never document content."
+                    ),
+                    read_only_hint=True,
                 ),
             ),
         )

@@ -4,14 +4,15 @@
 The production backend is PostgreSQL, but the shell's behaviour -- identity
 gating, route/tool binding, dispatch errors -- must be testable without a live
 database. SQLite through the same ActiveRecord stack is the substitute, with
-two test-only adaptations:
+one test-only adaptation:
 
-* the models are unqualified (SQLite has no ``cms`` schema namespace);
 * the JSONB save hook is disabled, because SQLite's own JSON adapter already
   serialises dict/list columns and would otherwise receive pre-serialised text.
 
-Neither adaptation touches production code: both are applied with
-``monkeypatch`` inside a fixture.
+The models are unqualified in production too -- the PostgreSQL schema is a
+connection concern (``search_path``), not a model property -- so SQLite needs
+no schema adaptation. The adaptation is applied with ``monkeypatch`` inside a
+fixture and never touches production code.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from rhosocial.activerecord.connection.pool.context import (
 )
 
 from rhosocial.cms.models import MODELS, DocumentModel
-from rhosocial.cms.models.base import CmsRowModel, JsonbFieldsMixin
+from rhosocial.cms.models.base import JsonbFieldsMixin
 
 
 class SqliteSchema:
@@ -48,6 +49,9 @@ class SqliteSchema:
             metadata_schema TEXT NOT NULL,
             schema_version INTEGER NOT NULL,
             visibility TEXT NOT NULL,
+            numbering_scope TEXT NOT NULL DEFAULT 'collection',
+            toc_depth INTEGER NOT NULL DEFAULT 0,
+            default_media_mode TEXT NOT NULL DEFAULT 'linked',
             created_by TEXT NOT NULL,
             updated_by TEXT NOT NULL,
             created_at TEXT NOT NULL,
@@ -97,6 +101,18 @@ class SqliteSchema:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS collection_members (
+            collection_id TEXT NOT NULL,
+            document_id TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            pinned_version_id TEXT,
+            excluded INTEGER NOT NULL,
+            PRIMARY KEY (collection_id, document_id),
+            UNIQUE (collection_id, position)
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS suggestions (
             id TEXT PRIMARY KEY,
             document_id TEXT NOT NULL,
@@ -113,6 +129,28 @@ class SqliteSchema:
             decided_by TEXT,
             decided_at TEXT,
             applied_version_id TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS tags (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            normalized_name TEXT NOT NULL,
+            merged_into_id TEXT,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_by TEXT,
+            updated_at TEXT,
+            UNIQUE (normalized_name)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS document_tags (
+            document_id TEXT NOT NULL,
+            tag_id TEXT NOT NULL,
+            assigned_by TEXT NOT NULL,
+            assigned_at TEXT NOT NULL,
+            PRIMARY KEY (document_id, tag_id)
         )
         """,
         """
@@ -139,6 +177,68 @@ class SqliteSchema:
             active INTEGER NOT NULL,
             deactivated_at TEXT,
             deactivated_by TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS accessibility_acks (
+            document_id TEXT NOT NULL,
+            version_id TEXT NOT NULL,
+            code TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (version_id, code, actor)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS copilot_sessions (
+            id TEXT PRIMARY KEY,
+            document_id TEXT,
+            created_by TEXT NOT NULL,
+            title TEXT,
+            context_summary TEXT,
+            summarized_through TEXT,
+            revision INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            archived_at TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS copilot_messages (
+            id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL,
+            seq INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            parts TEXT NOT NULL,
+            model TEXT,
+            provider_request_id TEXT,
+            token_count INTEGER,
+            interrupted INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            UNIQUE (session_id, seq)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS copilot_turns (
+            turn_id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            state TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            lease_expires_at TEXT NOT NULL,
+            last_seq INTEGER NOT NULL DEFAULT 0
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS copilot_turn_events (
+            turn_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            seq INTEGER NOT NULL,
+            event TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (turn_id, seq)
         )
         """,
     )
@@ -184,12 +284,7 @@ class SqliteEnvironment:
         self._database = database
 
     def adapt(self, monkeypatch: Any) -> None:
-        """Apply the two test-only model adaptations."""
-        monkeypatch.setattr(
-            CmsRowModel,
-            "schema_name",
-            classmethod(lambda cls: None),
-        )
+        """Apply the test-only model adaptation."""
         monkeypatch.setattr(
             JsonbFieldsMixin,
             "prepare_save_data",

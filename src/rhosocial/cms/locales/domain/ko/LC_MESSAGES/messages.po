@@ -1,0 +1,153 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# Korean translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 14:05+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ko\n"
+"Language-Team: ko <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "그 문서는 이미 구성원입니다."
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "컬렉션 구성원 변경이 거부되었습니다."
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "컬렉션은 이미 최대 구성원 수에 도달했습니다."
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "컬렉션 구성원을 찾을 수 없습니다."
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "컬렉션은 다른 컬렉션을 담을 수 없습니다."
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "컬렉션을 찾을 수 없습니다."
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "구성원 순서가 그 변경을 할 수 없습니다."
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "그 역할은 이미 다른 구성원이 맡고 있습니다."
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "다른 컬렉션이 이미 그 슬러그를 사용합니다."
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "구성원에 고정 버전이 없습니다. 고정하거나 제외하십시오."
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "문서를 찾을 수 없습니다."
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "마지막으로 본 이후 문서가 변경되었습니다."
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "더 새로운 자동 저장이 있습니다. 편집하기 전에 다시 불러오십시오."
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "확정할 자동 저장 작업 사본이 없습니다."
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "작업 사본이 이전 버전을 기반으로 합니다."
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "미디어 객체를 찾을 수 없습니다."
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "미디어 파일이 거부되었습니다(유형, 크기 또는 경로)."
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "미디어 파일이 허용 한도를 넘습니다."
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "미디어 제공자를 지금 사용할 수 없습니다."
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "메타데이터가 스키마를 만족하지 않습니다."
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "다른 활성 게시가 이미 있습니다."
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "활성 게시 포인터가 없습니다."
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "게시 포인터가 그 변경을 할 수 없습니다."
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "제안을 찾을 수 없습니다."
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "제안이 이전 버전을 기반으로 합니다. 거절하거나 명시적으로 다시 적용하십시오."
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "제안은 이미 결정되었습니다."
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "버전을 찾을 수 없습니다."
+
+#. English: 태그를 찾을 수 없습니다.
+msgid "domain.tag.not_found"
+msgstr "태그를 찾을 수 없습니다."
+
+#. English: 다른 태그가 이미 이 이름을 사용합니다.
+msgid "domain.tag.name_conflict"
+msgstr "다른 태그가 이미 이 이름을 사용합니다."
+
+#. English: 이 태그에서는 해당 변경을 할 수 없습니다.
+msgid "domain.tag.state"
+msgstr "이 태그에서는 해당 변경을 할 수 없습니다."
+
+#. English: 문서의 태그 수가 한도를 초과했습니다.
+msgid "domain.tag.limit"
+msgstr "문서의 태그 수가 한도를 초과했습니다."
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "모든 접근성 경고를 확인할 때까지 게시할 수 없습니다."
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "확인이 이 버전에 없는 경고를 가리킵니다."

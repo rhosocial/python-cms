@@ -230,14 +230,14 @@ class TestVersionTimeline:
         assert by_id["b1"]["kind"] == "changed"
         assert by_id["b3"]["kind"] == "removed"
         assert by_id["b4"]["kind"] == "added"
-        assert by_id["b1"]["before"]["text"] == "One"
-        assert by_id["b1"]["after"]["text"] == "One edited"
+        assert by_id["b1"]["before"]["content"][0]["text"] == "One"
+        assert by_id["b1"]["after"]["content"][0]["text"] == "One edited"
 
     def test_unchanged_and_moved_blocks_are_not_changes(self) -> None:
-        from rhosocial.cms.domain import BlockDiff, BlockList, ParagraphBlock
+        from rhosocial.cms.domain import BlockDiff, BlockList, ParagraphBlock, TextNode
 
-        first = ParagraphBlock(id="b1", text="Same.")
-        second = ParagraphBlock(id="b2", text="Other.")
+        first = ParagraphBlock(id="b1", content=(TextNode(text="Same."),))
+        second = ParagraphBlock(id="b2", content=(TextNode(text="Other."),))
         before = BlockList(root=(first, second))
         after = BlockList(root=(second, first))
 
@@ -644,24 +644,25 @@ class TestCsrf:
 
 
 class TestCatalogues:
-    """The new strings exist in every shipped catalogue."""
+    """The review strings exist and are translated in every shipped catalogue."""
 
     NEW_MESSAGES = (
-        "Version difference",
-        "Sharing",
-        "Preview",
-        "Added",
-        "Removed",
-        "Changed",
-        "Save sharing",
-        "Back to the timeline",
-        "The suggestion was already decided.",
+        "web.versions.difference_title",
+        "web.nav.sharing",
+        "web.nav.preview",
+        "web.diff.added",
+        "web.diff.removed",
+        "web.diff.changed",
+        "web.sharing.save",
+        "web.diff.back",
+        "domain.suggestion.state",
     )
 
     @pytest.mark.parametrize("locale", ("zh_CN", "ar", "fr", "ru", "es"))
     def test_the_review_messages_are_translated(self, locale: str) -> None:
         from rhosocial.cms.i18n import translations
 
-        catalog = translations(locale)
         for message in self.NEW_MESSAGES:
+            component = message.split(".")[0]
+            catalog = translations(component, locale)
             assert catalog.gettext(message) != message, (locale, message)

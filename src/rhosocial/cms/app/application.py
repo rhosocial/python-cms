@@ -122,7 +122,12 @@ class CmsApplications:
         """Build the specs once and mount each on the surfaces it declares."""
         controllers = (
             CollectionsController(container.services.collections),
-            DocumentsController(container.services.documents, container.site),
+            DocumentsController(
+                container.services.documents,
+                container.site,
+                container.services.tags,
+                container.services.search,
+            ),
             DraftsController(container.services.drafts),
             PublicationsController(container.services.publications),
             SuggestionsController(container.services.suggestions),
@@ -244,6 +249,12 @@ class CmsApplications:
 
         router = APIRouter(prefix=f"{prefix}{api_prefix}")
         self.rest.mount_rest(router, probes=False)
+        from ..adapters.rest import CmsRestRepresentations
+
+        CmsRestRepresentations(self._specs).install(
+            router,
+            path_prefix=f"{prefix}{api_prefix}",
+        )
         app.include_router(router)
         if probes:
             mount_probes(
@@ -263,6 +274,9 @@ class CmsApplications:
             raise UnsupportedSurfaceError("<all>", "mcp")
         self.mcp.mount_mcp(server)
         UnsupportedToolAnswer(self._unsupported_mcp_tools).install(server)
+        from ..adapters.mcp import CmsMcpRepresentations
+
+        CmsMcpRepresentations(self._specs).install(server)
 
     def mount_web(self, app: Any, *, prefix: str = "") -> None:
         """Mount the CMS Web pages below the deployment prefix."""

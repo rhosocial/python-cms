@@ -34,6 +34,10 @@ from ..errors import (
     StaleVersionError,
     SuggestionNotFoundError,
     SuggestionStateError,
+    TagLimitError,
+    TagNameConflictError,
+    TagNotFoundError,
+    TagStateError,
     VersionNotFoundError,
 )
 
@@ -75,6 +79,7 @@ class CmsErrorMapping:
         DraftNotFoundError,
         BlockNotFoundError,
         SuggestionNotFoundError,
+        TagNotFoundError,
     )
     CONFLICT: tuple[type[BaseException], ...] = (
         RevisionConflictError,
@@ -84,10 +89,13 @@ class CmsErrorMapping:
         StaleVersionError,
         StaleSuggestionError,
         SuggestionStateError,
+        TagNameConflictError,
+        TagStateError,
     )
     INVALID: tuple[type[BaseException], ...] = (
         MetadataError,
         MetadataSchemaError,
+        TagLimitError,
     )
 
     @classmethod

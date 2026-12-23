@@ -17,7 +17,7 @@ Two objects are kept apart on purpose:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -25,13 +25,25 @@ from rhosocial.activerecord.backend.impl.postgres.backend.async_backend import (
     AsyncPostgresBackend,
 )
 from rhosocial.activerecord.backend.impl.postgres.config import PostgresConnectionConfig
+from rhosocial.agentplane.assist import TurnStore
 
 from .adapters.identity.access import BearerAccessResolver, LocalCredentialSource
 from .adapters.identity.agentplane import AgentplaneIdentityResolver
 from .adapters.identity.base import IdentityResolver
 from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver
+from .adapters.llm.search_answer import LlmSearchAnswerer
+from .adapters.llm.search_intent import LlmSearchIntentPlanner
 from .adapters.web.base import BrowserAuthenticator
 from .adapters.web.identity import AgentplaneBrowserIdentity, LocalBrowserIdentity
+from .copilot import (
+    AsyncCompletionClient,
+    AsyncCopilotContextService,
+    AsyncCopilotService,
+    CopilotTurnService,
+)
+from .domain.accessibility import AccessibilityGate
+from .domain.copilot_commands import CopilotCommandRegistry
+from .domain.search import SearchAnswerer, SearchPlanner
 from .media import (
     AsyncLocalMediaStorage,
     AsyncS3MediaStorage,
@@ -46,26 +58,52 @@ from .media import (
     S3MediaStorage,
 )
 from .repositories import (
+    AccessibilityAckRepository,
+    ActiveRecordAccessibilityAckRepository,
+    ActiveRecordCollectionMemberRepository,
     ActiveRecordCollectionRepository,
+    ActiveRecordCopilotSessionRepository,
     ActiveRecordDocumentRepository,
     ActiveRecordDraftRepository,
+    ActiveRecordEmbeddingRepository,
     ActiveRecordPublicationRepository,
+    ActiveRecordSearchRepository,
     ActiveRecordSuggestionRepository,
+    ActiveRecordTagRepository,
+    ActiveRecordTurnStore,
+    CollectionLabelDirectory,
+    CollectionMemberRepository,
     CollectionRepository,
+    CopilotSessionRepository,
     DocumentRepository,
     DraftRepository,
+    EmbeddingRepository,
+    InMemoryAccessibilityAckRepository,
+    InMemoryCopilotSessionRepository,
+    InMemoryEmbeddingRepository,
+    InMemorySearchRepository,
+    InMemoryTagRepository,
     PublicationRepository,
+    SearchRepository,
     SuggestionRepository,
+    TagLabelDirectory,
+    TagRepository,
 )
 from .services import (
+    AsyncEmbeddingProvider,
     Clock,
+    CollectionCompositionService,
     CollectionService,
+    CopilotSessionService,
     DocumentService,
     DraftService,
+    EmbeddingService,
     PublicationService,
+    SearchService,
     SuggestionService,
+    TagService,
 )
-from .settings import IdentitySystem, Settings
+from .settings import ConfigurationError, IdentitySystem, Settings
 from .site import SiteConfig
 from .storage import PostgresStorage, Storage
 from .tables import ALL_TABLES
@@ -85,10 +123,17 @@ class Repositories:
     """Every persistence port the actions may use."""
 
     collections: CollectionRepository
+    collection_members: CollectionMemberRepository
     documents: DocumentRepository
     drafts: DraftRepository
     publications: PublicationRepository
     suggestions: SuggestionRepository
+    tags: TagRepository | None = None
+    accessibility_acks: AccessibilityAckRepository | None = None
+    copilot_sessions: CopilotSessionRepository | None = None
+    copilot_turns: TurnStore | None = None
+    embeddings: EmbeddingRepository | None = None
+    search: SearchRepository | None = None
 
 
 @dataclass(frozen=True)
@@ -96,10 +141,15 @@ class Services:
     """Every application service built over the repositories."""
 
     collections: CollectionService
+    collection_composition: CollectionCompositionService
     documents: DocumentService
     drafts: DraftService
     publications: PublicationService
     suggestions: SuggestionService
+    tags: TagService
+    copilot_sessions: CopilotSessionService
+    embeddings: EmbeddingService
+    search: SearchService
 
 
 @dataclass(frozen=True)
@@ -135,7 +185,7 @@ class LocalIdentityBootstrap:
             database=database.name,
             username=database.user,
             password=database.password,
-            search_path=database.schema,
+            default_schema=database.schema,
         )
 
     async def configure(self) -> None:
@@ -160,6 +210,11 @@ class Container:
     services: Services
     manages_identity_backend: bool = False
     browser: BrowserAuthenticator | None = None
+    copilot: AsyncCopilotService | None = None
+    turns: CopilotTurnService | None = None
+    copilot_commands: CopilotCommandRegistry = field(
+        default_factory=CopilotCommandRegistry.standard
+    )
 
     def real_storage(self) -> Storage:
         """The storage the readiness probe pings."""
@@ -182,6 +237,8 @@ class Container:
         repositories: Repositories | None = None,
         clock: Clock | None = None,
         browser: BrowserAuthenticator | None = None,
+        completion: AsyncCompletionClient | None = None,
+        embedding_provider: AsyncEmbeddingProvider | None = None,
     ) -> Container:
         """Select one implementation of every port from the typed settings.
 
@@ -195,6 +252,8 @@ class Container:
             settings, resolved_identity
         )
         resolved_repositories = repositories or cls.repositories_from(resolved_storage)
+        resolved_clock = clock if clock is not None else Clock()
+        resolved_copilot = cls.copilot_from(completion)
 
         return cls(
             settings=settings,
@@ -207,7 +266,15 @@ class Container:
             repositories=resolved_repositories,
             services=cls.services_from(
                 resolved_repositories,
-                clock if clock is not None else Clock(),
+                resolved_clock,
+                settings.a11y_gate,
+                (
+                    embedding_provider
+                    if embedding_provider is not None
+                    else cls.embedding_provider_from(settings)
+                ),
+                planner=cls.search_planner_from(completion, resolved_repositories),
+                answerer=cls.search_answerer_from(completion),
             ),
             manages_identity_backend=(
                 identity is None and settings.identity.system is IdentitySystem.LOCAL
@@ -215,6 +282,8 @@ class Container:
             browser=(
                 browser if browser is not None else cls.browser_from(settings, resolved_identity)
             ),
+            copilot=resolved_copilot,
+            turns=cls.turns_from(resolved_repositories, resolved_clock, resolved_copilot),
         )
 
     @classmethod
@@ -267,36 +336,192 @@ class Container:
         )
 
     @classmethod
+    def search_planner_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+        repositories: Repositories,
+    ) -> SearchPlanner | None:
+        """The completion-backed search planner, or ``None`` without a client.
+
+        The two label sources are the repositories' bounded vocabulary
+        lookups: the model names labels, the compiler resolves them, and no
+        lookup can return a row the repository did not just read. No client
+        means no planner, and ``mode=natural`` keeps its explicit
+        "unavailable" answer.
+        """
+        if completion is None:
+            return None
+        return LlmSearchIntentPlanner(
+            completion,
+            tags=TagLabelDirectory(repositories.tags or InMemoryTagRepository()),
+            collections=CollectionLabelDirectory(repositories.collections),
+        )
+
+    @classmethod
+    def search_answerer_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+    ) -> SearchAnswerer | None:
+        """The completion-backed answer synthesizer, or ``None`` without a client.
+
+        No client means no answerer, and an ``answer=true`` request keeps its
+        explicit ``unavailable`` refusal instead of pretending to have
+        synthesized something.
+        """
+        if completion is None:
+            return None
+        return LlmSearchAnswerer(completion)
+
+    @classmethod
+    def copilot_from(
+        cls,
+        completion: AsyncCompletionClient | None,
+    ) -> AsyncCopilotService | None:
+        """The copilot service, or ``None`` when no completion client is wired.
+
+        The llm-center client belongs to a deployment adapter; without one the
+        editor answers with an explicit capability message instead of failing.
+        """
+        if completion is None:
+            return None
+        return AsyncCopilotService(AsyncCopilotContextService({}), completion)
+
+    @classmethod
+    def turns_from(
+        cls,
+        repositories: Repositories,
+        clock: Clock,
+        copilot: AsyncCopilotService | None,
+    ) -> CopilotTurnService | None:
+        """The resumable-turn service, or ``None`` when storage carries no turns.
+
+        The store is the persistence port; the service adds the detached
+        executor and the live fan-out. Without a turn store (an embedding that
+        supplies its own repositories) the editor keeps the one-shot assist
+        path.
+        """
+        store = repositories.copilot_turns
+        if store is None:
+            return None
+        return CopilotTurnService(store, copilot, clock)
+
+    @classmethod
+    def embedding_provider_from(
+        cls,
+        settings: Settings,
+        client: Any = None,
+    ) -> AsyncEmbeddingProvider | None:
+        """The embeddings provider, or ``None`` when the deployment configures none.
+
+        The endpoint coordinates are deployment settings; the HTTP client is
+        injected because the CMS declares no HTTP dependency of its own. When
+        none is given, ``httpx`` is imported lazily and the caller (the process
+        entry point) owns closing the client it gets.
+        """
+        configured = settings.embeddings
+        if not configured.enabled:
+            return None
+        if client is None:
+            try:
+                import httpx
+            except ImportError as exc:  # pragma: no cover - deployment choice
+                raise ConfigurationError(
+                    "CMS_SEARCH_EMBEDDING_URL needs an HTTP client: install httpx " "or inject one"
+                ) from exc
+            client = httpx.AsyncClient(timeout=configured.timeout)
+        from .adapters.llm.embeddings import HttpEmbeddingProvider, HttpEmbeddingSettings
+
+        return HttpEmbeddingProvider(
+            HttpEmbeddingSettings(
+                url=configured.url,
+                model=configured.model,
+                dims=configured.dims,
+                version=configured.version,
+                token=configured.token,
+                timeout=configured.timeout,
+            ),
+            client,
+        )
+
+    @classmethod
     def repositories_from(cls, storage: Storage) -> Repositories:
         """The production repositories, all sharing the container's pool."""
         return Repositories(
             collections=ActiveRecordCollectionRepository(storage),
+            collection_members=ActiveRecordCollectionMemberRepository(storage),
             documents=ActiveRecordDocumentRepository(storage),
             drafts=ActiveRecordDraftRepository(storage),
             publications=ActiveRecordPublicationRepository(storage),
             suggestions=ActiveRecordSuggestionRepository(storage),
+            tags=ActiveRecordTagRepository(storage),
+            accessibility_acks=ActiveRecordAccessibilityAckRepository(storage),
+            copilot_sessions=ActiveRecordCopilotSessionRepository(storage),
+            copilot_turns=ActiveRecordTurnStore(storage),
+            embeddings=ActiveRecordEmbeddingRepository(storage),
+            search=ActiveRecordSearchRepository(storage),
         )
 
     @classmethod
-    def services_from(cls, repositories: Repositories, clock: Clock) -> Services:
+    def services_from(
+        cls,
+        repositories: Repositories,
+        clock: Clock,
+        gate: AccessibilityGate = AccessibilityGate.WARN,
+        embedding_provider: AsyncEmbeddingProvider | None = None,
+        planner: SearchPlanner | None = None,
+        answerer: SearchAnswerer | None = None,
+    ) -> Services:
         """Build every service over the repository set."""
+        tags = TagService(
+            repositories.tags or InMemoryTagRepository(),
+            repositories.documents,
+            clock,
+        )
+        embeddings = repositories.embeddings or InMemoryEmbeddingRepository()
         return Services(
             collections=CollectionService(repositories.collections, clock),
+            collection_composition=CollectionCompositionService(
+                repositories.collections,
+                repositories.collection_members,
+                repositories.documents,
+                clock,
+            ),
             documents=DocumentService(
                 repositories.documents,
                 repositories.collections,
                 clock,
+                tags,
             ),
             drafts=DraftService(repositories.documents, repositories.drafts, clock),
             publications=PublicationService(
                 repositories.documents,
                 repositories.publications,
                 clock,
+                acks=repositories.accessibility_acks or InMemoryAccessibilityAckRepository(),
+                gate=gate,
             ),
             suggestions=SuggestionService(
                 repositories.suggestions,
                 repositories.documents,
                 clock,
+            ),
+            tags=tags,
+            copilot_sessions=CopilotSessionService(
+                repositories.copilot_sessions or InMemoryCopilotSessionRepository(),
+                clock,
+            ),
+            search=SearchService(
+                repositories.search or InMemorySearchRepository(),
+                clock,
+                embedding_provider,
+                embeddings,
+                planner,
+                answerer,
+            ),
+            embeddings=EmbeddingService(
+                embeddings,
+                clock,
+                embedding_provider,
             ),
         )
 

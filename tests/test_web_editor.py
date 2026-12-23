@@ -35,6 +35,7 @@ from rhosocial.cms.domain import (
     ParagraphBlock,
     QuoteBlock,
     TableBlock,
+    TextNode,
 )
 from rhosocial.cms.media import BlockMedia
 
@@ -52,21 +53,21 @@ class Samples:
         return (
             ParagraphBlock(
                 id="p1",
-                text="Prose with <b>raw HTML</b>.",
+                content=(TextNode(text="Prose with <b>raw HTML</b>."),),
                 meta={"x-legal": {"clause": "3.2", "kind": "clause"}},
             ),
-            HeadingBlock(id="h1", level=3, text="A section"),
+            HeadingBlock(id="h1", level=3, content=(TextNode(text="A section"),)),
             ListBlock(id="l1", ordered=True, items=("first", "second")),
             TableBlock(
                 id="t1",
                 header=("Name", "Role"),
                 rows=(("Ada", "Author"), ("Grace", "Reviewer")),
             ),
-            QuoteBlock(id="q1", text="Quoted.", attribution="Ada"),
-            CodeBlock(id="c1", language="python", text="print('hi')"),
-            MarkdownBlock(id="m1", text="**bold** and `code`"),
-            LatexBlock(id="x1", text="E = mc^2", display=True),
-            MermaidBlock(id="g1", text="graph TD; A-->B;"),
+            QuoteBlock(id="q1", content=(TextNode(text="Quoted."),), attribution="Ada"),
+            CodeBlock(id="c1", language="python", content=(TextNode(text="print('hi')"),)),
+            MarkdownBlock(id="m1", content=(TextNode(text="**bold** and `code`"),)),
+            LatexBlock(id="x1", content=(TextNode(text="E = mc^2"),), display=True),
+            MermaidBlock(id="g1", content=(TextNode(text="graph TD; A-->B;"),)),
             ImageBlock(id="i1", media_id=MEDIA, alt="A diagram", caption="Caption"),
             DividerBlock(id="d1"),
             EmbedBlock(id="e1", url="https://example.com/lecture", title="Lecture"),
@@ -76,7 +77,8 @@ class Samples:
     def texts(*values: str) -> BlockList:
         return BlockList(
             root=tuple(
-                ParagraphBlock(id=f"b{index}", text=value) for index, value in enumerate(values)
+                ParagraphBlock(id=f"b{index}", content=(TextNode(text=value),))
+                for index, value in enumerate(values)
             )
         )
 
@@ -110,13 +112,14 @@ class Rows:
         fields: dict[str, list[str]] = {name: [] for name in cls.FIELDS}
         for block in blocks.blocks():
             payload = block.model_dump(mode="json")
-            text = payload.pop("text", "")
             extra = {
-                key: value for key, value in payload.items() if key not in ("id", "type", "text")
+                key: value
+                for key, value in payload.items()
+                if key not in ("id", "type", "text", "content")
             }
             fields["block_id"].append(block.id)
             fields["block_type"].append(block.type)
-            fields["block_text"].append(text if isinstance(text, str) else "")
+            fields["block_text"].append(getattr(block, "plain_text", ""))
             fields["block_extra"].append(json.dumps(extra))
             fields["block_level"].append(
                 str(payload["level"]) if isinstance(block, HeadingBlock) else ""
@@ -436,7 +439,7 @@ class TestAutosaveVersusVersion:
         assert after_autosave.json()["document"]["revision"] == 1
         assert saved.status_code == 303
         assert after_save.json()["head"]["version_no"] == 2
-        assert after_save.json()["head"]["blocks"][0]["text"] == "Edited"
+        assert after_save.json()["head"]["blocks"][0]["content"][0]["text"] == "Edited"
         assert remaining is None
 
     async def test_a_stale_draft_revision_is_refused_not_overwritten(
@@ -520,15 +523,18 @@ class TestSafeRendering:
                 )
 
         html = page.text
-        assert "<h3>A section</h3>" in html
+        assert '<h3 id="block-h1"><span class="cms-section-number">1</span> A section</h3>' in html
         assert "<ol><li>first</li><li>second</li></ol>" in html
-        assert '<table class="cms-table"><thead><tr><th>Name</th>' in html
+        assert (
+            '<table id="block-t1" class="cms-table"><caption>Table 1</caption>'
+            '<thead><tr><th scope="col">Name</th>' in html
+        )
         assert "<blockquote><p>Quoted.</p><footer>— Ada</footer></blockquote>" in html
-        assert '<code class="language-python">print' in html
+        assert '<code class="language-python"><span class="tok-builtin">print</span>' in html
         assert "<strong>bold</strong>" in html
         assert '<div class="cms-latex" data-display="true">' in html
-        assert '<pre class="cms-mermaid">' in html
-        assert '<figure class="cms-figure"><img src="/media/blocks/' in html
+        assert '<div class="cms-mermaid" data-mermaid-source=' in html
+        assert '<figure id="block-i1" class="cms-figure">' in html
         assert '<hr class="cms-divider">' in html
         assert '<p class="cms-embed"><a href="https://example.com/lecture"' in html
         assert "<script>" not in html
@@ -538,14 +544,21 @@ class TestSafeRendering:
     ) -> None:
         blocks = BlockList(
             root=(
-                ParagraphBlock(id="p1", text="<script>alert(1)</script>"),
+                ParagraphBlock(id="p1", content=(TextNode(text="<script>alert(1)</script>"),)),
                 MarkdownBlock(
                     id="m1",
-                    text="<img src=x onerror=alert(2)> [bad](javascript:alert(3)) **bold**",
+                    content=(
+                        TextNode(
+                            text="<img src=x onerror=alert(2)> "
+                            "[bad](javascript:alert(3)) **bold**"
+                        ),
+                    ),
                 ),
-                CodeBlock(id="c1", text="</code></pre><script>alert(4)</script>"),
-                LatexBlock(id="x1", text="\\href{javascript:alert(5)}{x}"),
-                MermaidBlock(id="g1", text="<script>alert(6)</script>"),
+                CodeBlock(
+                    id="c1", content=(TextNode(text="</code></pre><script>alert(4)</script>"),)
+                ),
+                LatexBlock(id="x1", content=(TextNode(text="\\href{javascript:alert(5)}{x}"),)),
+                MermaidBlock(id="g1", content=(TextNode(text="<script>alert(6)</script>"),)),
             )
         )
         async with sqlite_shell(tmp_path, monkeypatch) as shell:

@@ -161,11 +161,24 @@ class CopilotPrompt(BaseModel):
         """The contact section, one line per summary."""
         return tuple(contact.describe() for contact in self.context.contacts)
 
+    @classmethod
+    def system(cls) -> str:
+        """The server-owned instruction lines, shared by every copilot turn.
+
+        Kept as one classmethod so the prompt and the context meter attribute
+        the exact same text to the stable prefix instead of counting a copy.
+        """
+        return "\n".join(
+            (
+                "You are the RhoSocial CMS copilot. Answer the editor's question.",
+                "Use the context when it is relevant; say what is missing when it is not.",
+            )
+        )
+
     def render(self) -> str:
         """The prompt text sent to the completion backend."""
         lines = [
-            "You are the RhoSocial CMS copilot. Answer the editor's question.",
-            "Use the context when it is relevant; say what is missing when it is not.",
+            *self.system().splitlines(),
             "",
             f"Question: {self.question}",
             "",

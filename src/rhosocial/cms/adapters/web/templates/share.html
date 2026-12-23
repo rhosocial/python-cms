@@ -2,10 +2,10 @@
 {% from "_macros.html" import audience_label, csrf_field with context %}
 {# src/rhosocial/cms/adapters/web/templates/share.html #}
 {% block content %}
-<h1>{{ gettext("Sharing of %(title)s") % {"title": page.document.title} }}</h1>
+<h1>{{ gettext("web.sharing.title") % {"title": page.document.title} }}</h1>
 <p class="cms-meta">
-  {{ gettext("Document revision %(revision)s") % {"revision": page.document.revision} }} ·
-  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("Back to the editor") }}</a>
+  {{ gettext("web.editor.document_revision") % {"revision": page.document.revision} }} ·
+  <a href="{{ links.url('/edit/' ~ page.document.id) }}">{{ gettext("web.editor.back") }}</a>
 </p>
 {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
@@ -14,9 +14,9 @@
 <ul class="cms-error-list" role="alert">
   {% for field in page.errors %}
   <li>
-    {% if field == 'audience' %}{{ gettext("Choose a valid audience.") }}
-    {% elif field == 'expires_at' %}{{ gettext("Expiry must be a valid date and time.") }}
-    {% else %}{{ gettext("The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the other audiences.") }}{% endif %}
+    {% if field == 'audience' %}{{ gettext("web.sharing.audience_invalid") }}
+    {% elif field == 'expires_at' %}{{ gettext("web.sharing.expiry_invalid") }}
+    {% else %}{{ gettext("web.sharing.subjects_invalid") }}{% endif %}
   </li>
   {% endfor %}
 </ul>
@@ -25,7 +25,7 @@
 <form class="cms-share" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/share') }}">
   {{ csrf_field(csrf_token) }}
   <label class="cms-field">
-    <span>{{ gettext("Audience") }}</span>
+    <span>{{ gettext("web.sharing.audience") }}</span>
     <select name="audience">
       {% for value in page.audiences %}
       <option value="{{ value }}"{% if value == page.audience.value %} selected{% endif %}>{{ audience_label(value) }}</option>
@@ -33,15 +33,15 @@
     </select>
   </label>
   <label class="cms-field">
-    <span>{{ gettext("Subjects") }}</span>
+    <span>{{ gettext("web.sharing.subjects") }}</span>
     <textarea name="subjects" rows="5">{{ page.subjects_text }}</textarea>
   </label>
-  <p class="cms-meta">{{ gettext("One user or group id per line; only the named users and named groups audiences read them.") }}</p>
+  <p class="cms-meta">{{ gettext("web.sharing.subjects_hint") }}</p>
   <label class="cms-field">
-    <span>{{ gettext("Expires at (UTC)") }}</span>
+    <span>{{ gettext("web.sharing.expires_at") }}</span>
     <input type="datetime-local" name="expires_at" value="{{ page.expires_value }}">
   </label>
-  <p class="cms-meta">{{ gettext("After the expiry the document behaves as private; leave it empty for no expiry.") }}</p>
-  <button type="submit">{{ gettext("Save sharing") }}</button>
+  <p class="cms-meta">{{ gettext("web.sharing.expiry_hint") }}</p>
+  <button type="submit">{{ gettext("web.sharing.save") }}</button>
 </form>
 {% endblock %}

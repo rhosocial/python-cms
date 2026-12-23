@@ -1,36 +1,173 @@
 <!doctype html>
 {# src/rhosocial/cms/adapters/web/templates/base.html #}
-<html lang="{{ language.tag }}" dir="{{ language.direction }}">
+<html lang="{{ language.tag }}" dir="{{ language.direction }}" data-theme="default" data-scheme="auto" data-font="sans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title }} · {{ site.title }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ assets.webui }}/tokens.css">
-  <link rel="stylesheet" href="{{ assets.webui }}/base.css">
+  <link rel="stylesheet" href="{{ assets.webui }}/webui.css">
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/default.css" id="theme-default">
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/terminal.css" id="theme-terminal" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/synthwave.css" id="theme-synthwave" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/paper.css" id="theme-paper" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/nord.css" id="theme-nord" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/solarized.css" id="theme-solarized" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/dracula.css" id="theme-dracula" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/themes/high-contrast.css" id="theme-high-contrast" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/fonts/serif.css" id="font-serif" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/fonts/mono.css" id="font-mono" disabled>
+  <link rel="stylesheet" href="{{ assets.webui }}/fonts/humanist.css" id="font-humanist" disabled>
   <link rel="stylesheet" href="{{ assets.cms }}">
+  <link rel="stylesheet" href="{{ links.url('/web-assets/shell.css') }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ site.title }}" href="{{ links.url('/feed') }}">
+  <script src="{{ links.url('/web-assets/preferences.js') }}" data-cookie-path="{{ links.base_path or '/' }}"></script>
   {% block head %}{% endblock %}
 </head>
-<body class="cms-body">
+<body class="cms-body{% block body_class %}{% endblock %}">
+  <a class="cms-skip" href="#cms-main">{{ gettext("web.a11y.skip") }}</a>
+  {% block topbar %}
   <header class="cms-topbar">
     <a class="cms-brand" href="{{ links.url('/documents') }}">{{ site.title }}</a>
     <nav class="cms-topbar-nav">
-      <a href="{{ links.url('/documents') }}">{{ gettext("Documents") }}</a>
-      <form class="cms-locale" method="get" action="{{ links.url('/locale') }}">
-        <input type="hidden" name="next" value="{{ request_path }}">
-        <label class="cms-meta" for="cms-locale-select">{{ gettext("Language") }}</label>
-        <select id="cms-locale-select" name="lang">
-          {% for tag, name in language_choices %}
-          <option value="{{ tag }}"{% if tag == language.tag %} selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit">{{ gettext("Change language") }}</button>
-      </form>
+      <a href="{{ links.url('/documents') }}">{{ gettext("web.nav.documents") }}</a>
+      <a href="{{ links.url('/search') }}">{{ gettext("web.search.title") }}</a>
+      <a href="{{ links.url('/tags') }}">{{ gettext("web.nav.tags") }}</a>
+      {% block interface_preferences %}
+      {# Interface state only: the language, theme, scheme and font of this
+         browser. The menus are disclosures, so the language list works with a
+         plain click and no JavaScript; the theme and font choices are written
+         to localStorage and a cookie by preferences.js before first paint. #}
+      {% set theme_menu = [
+        ("default", gettext("web.shell.theme_default")),
+        ("terminal", "Terminal"),
+        ("synthwave", "Synthwave"),
+        ("paper", "Paper"),
+        ("nord", "Nord"),
+        ("solarized", "Solarized"),
+        ("dracula", "Dracula"),
+        ("high-contrast", gettext("web.shell.theme_high_contrast")),
+      ] %}
+      {% set font_menu = [
+        ("sans", gettext("web.shell.font_sans")),
+        ("serif", gettext("web.shell.font_serif")),
+        ("mono", gettext("web.shell.font_mono")),
+        ("humanist", gettext("web.shell.font_humanist")),
+        ("dyslexic", gettext("web.shell.font_dyslexic")),
+      ] %}
+      <div class="cms-prefs" role="group" aria-label="{{ gettext("web.shell.preferences") }}">
+        <details class="cms-menu" data-preference-menu="theme">
+          <summary class="cms-menu__trigger">
+            <span class="cms-menu__icon" aria-hidden="true">🎨</span>
+            <span class="cms-menu__label">{{ gettext("web.shell.theme") }}</span>
+            <span class="cms-menu__value" data-preference-value="theme">{{ theme_menu[0][1] }}</span>
+            <span class="cms-menu__caret" aria-hidden="true">▾</span>
+          </summary>
+          <ul class="cms-menu__list">
+            {% for value, label in theme_menu %}
+            <li class="cms-menu__item">
+              <button class="cms-menu__option cms-theme-option" type="button" data-preference-option="theme" data-value="{{ value }}" data-theme-preview="{{ value }}">{{ label }}</button>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+        <label class="cms-pref" for="cms-scheme-select">
+          <span class="cms-menu__icon" aria-hidden="true">◐</span>
+          <span class="cms-menu__label">{{ gettext("web.shell.scheme") }}</span>
+          <select id="cms-scheme-select" class="select select--sm" data-preference="scheme">
+            <option value="auto">{{ gettext("web.shell.scheme_auto") }}</option>
+            <option value="light">{{ gettext("web.shell.scheme_light") }}</option>
+            <option value="dark">{{ gettext("web.shell.scheme_dark") }}</option>
+          </select>
+        </label>
+        <details class="cms-menu" data-preference-menu="font">
+          <summary class="cms-menu__trigger">
+            <span class="cms-menu__icon" aria-hidden="true">{{ "Aa" }}</span>
+            <span class="cms-menu__label">{{ gettext("web.shell.font") }}</span>
+            <span class="cms-menu__value" data-preference-value="font">{{ font_menu[0][1] }}</span>
+            <span class="cms-menu__caret" aria-hidden="true">▾</span>
+          </summary>
+          <ul class="cms-menu__list">
+            {% for value, label in font_menu %}
+            <li class="cms-menu__item">
+              <button class="cms-menu__option cms-font-option" type="button" data-preference-option="font" data-value="{{ value }}" data-font-preview="{{ value }}">{{ label }}</button>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+        {# Reader display preferences. Interface state like the three above,
+           but acting on the article's prose, and hidden until the script
+           that applies them runs (without it the controls would do nothing). #}
+        <details class="cms-menu cms-menu--reading" data-preference-menu="reading" data-reading-panel hidden>
+          <summary class="cms-menu__trigger">
+            <span class="cms-menu__icon" aria-hidden="true">📖</span>
+            <span class="cms-menu__label">{{ gettext("web.shell.reading") }}</span>
+            <span class="cms-menu__caret" aria-hidden="true">▾</span>
+          </summary>
+          <div class="cms-menu__list cms-reading-options">
+            <label class="cms-reading-option" for="reading-size">
+              <span>{{ gettext("web.shell.reading_size") }}</span>
+              <select id="reading-size" class="select select--sm" data-preference="reading-size">
+                <option value="md">{{ gettext("web.shell.reading_size_md") }}</option>
+                <option value="sm">{{ gettext("web.shell.reading_size_sm") }}</option>
+                <option value="lg">{{ gettext("web.shell.reading_size_lg") }}</option>
+                <option value="xl">{{ gettext("web.shell.reading_size_xl") }}</option>
+              </select>
+            </label>
+            <label class="cms-reading-option" for="reading-spacing">
+              <span>{{ gettext("web.shell.reading_spacing") }}</span>
+              <select id="reading-spacing" class="select select--sm" data-preference="reading-spacing">
+                <option value="normal">{{ gettext("web.shell.reading_spacing_normal") }}</option>
+                <option value="relaxed">{{ gettext("web.shell.reading_spacing_relaxed") }}</option>
+                <option value="loose">{{ gettext("web.shell.reading_spacing_loose") }}</option>
+              </select>
+            </label>
+            <label class="cms-reading-option" for="reading-letters">
+              <span>{{ gettext("web.shell.reading_letters") }}</span>
+              <select id="reading-letters" class="select select--sm" data-preference="reading-letters">
+                <option value="normal">{{ gettext("web.shell.reading_letters_normal") }}</option>
+                <option value="wide">{{ gettext("web.shell.reading_letters_wide") }}</option>
+              </select>
+            </label>
+            <label class="cms-reading-option" for="reading-measure">
+              <span>{{ gettext("web.shell.reading_measure") }}</span>
+              <select id="reading-measure" class="select select--sm" data-preference="reading-measure">
+                <option value="normal">{{ gettext("web.shell.reading_measure_normal") }}</option>
+                <option value="narrow">{{ gettext("web.shell.reading_measure_narrow") }}</option>
+              </select>
+            </label>
+            <button class="button button--ghost button--sm" type="button" data-reading-reset>{{ gettext("web.shell.reading_reset") }}</button>
+          </div>
+        </details>
+        <details class="cms-menu cms-menu--language" data-language-menu>
+          <summary class="cms-menu__trigger">
+            <span class="cms-menu__icon" aria-hidden="true">🌐</span>
+            <span class="cms-menu__label">{{ gettext("web.common.language") }}</span>
+            <span class="cms-menu__value" data-language-current>{{ language.current.name }}</span>
+            <span class="cms-menu__caret" aria-hidden="true">▾</span>
+          </summary>
+          <ul class="cms-menu__list">
+            {% for choice in language.choices %}
+            <li class="cms-menu__item">
+              <a class="cms-menu__link{% if choice.current %} is-current{% endif %}"
+                 href="{{ links.url('/locale') }}?lang={{ choice.tag }}&amp;next={{ request_path | urlencode }}"
+                 hreflang="{{ choice.tag }}" lang="{{ choice.tag }}"
+                 {% if choice.current %}aria-current="true"{% endif %}>
+                <span class="cms-menu__name">{{ choice.name }}</span>
+                {% if not choice.direct %}<span class="cms-menu__fallback" title="{{ gettext("web.shell.fallback") % {"language": choice.catalogue_name} }}">{{ choice.marker }}</span>{% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+      </div>
+      {% endblock %}
       {% if identity %}
       <span class="cms-who" title="{{ identity.principal.subject }}">{{ identity.principal.display_name or identity.principal.subject }}</span>
       {% endif %}
     </nav>
   </header>
-  <main class="cms-main">
+  {% endblock %}
+  <main class="cms-main{% block main_class %}{% endblock %}" id="cms-main">
     {% block content %}{% endblock %}
   </main>
 </body>

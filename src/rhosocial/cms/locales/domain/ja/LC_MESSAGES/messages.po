@@ -1,0 +1,153 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# Japanese translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 14:05+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "その文書はすでにメンバーです。"
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "コレクションのメンバー変更は拒否されました。"
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "コレクションはすでにメンバー数の上限に達しています。"
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "コレクションのメンバーが見つかりません。"
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "コレクションは別のコレクションを含められません。"
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "コレクションが見つかりません。"
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "メンバーの順序はその変更を行えません。"
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "その役割は別のメンバーが使用しています。"
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "別のコレクションが同じスラッグを使用しています。"
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "メンバーに固定バージョンがありません。固定するか除外してください。"
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "文書が見つかりません。"
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "前回の表示以降に文書が変更されています。"
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "より新しい自動保存があります。編集する前に再読み込みしてください。"
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "確定できる自動保存の作業コピーがありません。"
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "作業コピーは古いバージョンに基づいています。"
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "メディアオブジェクトが見つかりません。"
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "メディアファイルは拒否されました（種類、サイズ、パス）。"
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "メディアファイルが上限を超えています。"
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "メディア提供元は現在利用できません。"
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "メタデータがスキーマを満たしていません。"
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "別の有効な公開がすでにあります。"
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "有効な公開ポインタがありません。"
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "公開ポインタはその変更を行えません。"
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "提案が見つかりません。"
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "提案は古いバージョンに基づいています。却下するか、明示的に再適用してください。"
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "提案はすでに決断済みです。"
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "バージョンが見つかりません。"
+
+#. English: タグが見つかりません。
+msgid "domain.tag.not_found"
+msgstr "タグが見つかりません。"
+
+#. English: 別のタグがすでにこの名前を使っています。
+msgid "domain.tag.name_conflict"
+msgstr "別のタグがすでにこの名前を使っています。"
+
+#. English: このタグではその変更を行えません。
+msgid "domain.tag.state"
+msgstr "このタグではその変更を行えません。"
+
+#. English: 文書のタグ数が上限を超えています。
+msgid "domain.tag.limit"
+msgstr "文書のタグ数が上限を超えています。"
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "すべてのアクセシビリティ警告を承認するまで公開できません。"
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "承認が、この版にない警告を指しています。"

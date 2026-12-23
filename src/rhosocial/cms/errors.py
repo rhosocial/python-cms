@@ -69,6 +69,20 @@ class VersionNotFoundError(DomainError):
         super().__init__(f"document {document_id} has no version {version_id}")
 
 
+class TurnNotFoundError(DomainError):
+    """No turn with this id is visible to the caller.
+
+    Another user's turn answers exactly like a missing one: the adapter maps
+    it to 404 and the message never confirms that an id exists elsewhere.
+    """
+
+    code = "turn_not_found"
+
+    def __init__(self, turn_id: UUID) -> None:
+        self.turn_id = turn_id
+        super().__init__(f"turn {turn_id} was not found")
+
+
 class VersionChainError(DomainError):
     """A version cannot be appended to a history (wrong document, number or id)."""
 
@@ -164,6 +178,146 @@ class CollectionNotFoundError(DomainError):
     def __init__(self, collection_id: UUID) -> None:
         self.collection_id = collection_id
         super().__init__(f"collection {collection_id} was not found")
+
+
+class CollectionSlugConflictError(DomainError):
+    """Another live root collection already uses this slug."""
+
+    code = "collection_slug_conflict"
+
+    def __init__(self, slug: str, collection_id: UUID) -> None:
+        self.slug = slug
+        self.collection_id = collection_id
+        super().__init__(f"collection slug {slug!r} is already used by {collection_id}")
+
+
+class CollectionMemberError(DomainError):
+    """Base class of collection-membership errors."""
+
+    code = "collection_member"
+
+    def __init__(self, collection_id: UUID, message: str) -> None:
+        self.collection_id = collection_id
+        super().__init__(f"collection {collection_id}: {message}")
+
+
+class CollectionMemberLimitError(CollectionMemberError):
+    """A collection holds more than the bounded maximum of members."""
+
+    code = "collection_member_limit"
+
+    def __init__(self, collection_id: UUID, limit: int) -> None:
+        self.limit = limit
+        super().__init__(collection_id, f"a collection holds at most {limit} members")
+
+
+class DuplicateCollectionMemberError(CollectionMemberError):
+    """The same document appears twice in one collection."""
+
+    code = "duplicate_collection_member"
+
+    def __init__(self, collection_id: UUID, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(collection_id, f"document {document_id} is already a member")
+
+
+class CollectionMemberNotFoundError(CollectionMemberError):
+    """A document is not a member of the collection."""
+
+    code = "collection_member_not_found"
+
+    def __init__(self, collection_id: UUID, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(collection_id, f"document {document_id} is not a member")
+
+
+class CollectionPositionError(CollectionMemberError):
+    """Member positions are not a contiguous permutation from zero."""
+
+    code = "collection_position"
+
+
+class CollectionRoleConflictError(CollectionMemberError):
+    """A singleton role (cover, front matter, references, back matter) repeats."""
+
+    code = "collection_role_conflict"
+
+    def __init__(self, collection_id: UUID, role: str) -> None:
+        self.role = role
+        super().__init__(collection_id, f"role {role!r} may appear only once")
+
+
+class NestedCollectionError(CollectionMemberError):
+    """A collection was used as a member of another collection (D4 forbids it)."""
+
+    code = "nested_collection"
+
+    def __init__(self, collection_id: UUID, nested_id: UUID) -> None:
+        self.nested_id = nested_id
+        super().__init__(collection_id, f"{nested_id} is a collection, not an article")
+
+
+class UnpinnedCollectionMemberError(CollectionMemberError):
+    """An included member has no pinned version, so compilation cannot proceed."""
+
+    code = "unpinned_collection_member"
+
+    def __init__(self, collection_id: UUID, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(
+            collection_id,
+            f"document {document_id} has no pinned version; pin it or exclude it",
+        )
+
+
+class TagError(DomainError):
+    """Base class of tag-vocabulary and tag-membership errors."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+
+
+class TagNotFoundError(TagError):
+    """No live tag with this id (or folded name) exists."""
+
+    code = "tag_not_found"
+
+    def __init__(self, tag_id: UUID | str) -> None:
+        self.tag_id = tag_id
+        super().__init__(f"tag {tag_id!r} was not found")
+
+
+class TagNameConflictError(TagError):
+    """Another tag already carries this folded name."""
+
+    code = "tag_name_conflict"
+
+    def __init__(self, name: str, tag_id: UUID) -> None:
+        self.name = name
+        self.tag_id = tag_id
+        super().__init__(f"tag name {name!r} is already used by {tag_id}")
+
+
+class TagStateError(TagError):
+    """The tag's state does not allow the requested transition."""
+
+    code = "tag_state"
+
+    def __init__(self, tag_id: UUID, requested: str) -> None:
+        self.tag_id = tag_id
+        self.requested = requested
+        super().__init__(f"tag {tag_id}: cannot {requested}")
+
+
+class TagLimitError(TagError):
+    """A document or a listing names more tags than the bound allows."""
+
+    code = "tag_limit"
+
+    def __init__(self, limit: int, requested: int) -> None:
+        self.limit = limit
+        self.requested = requested
+        super().__init__(f"at most {limit} tags are allowed, not {requested}")
 
 
 class MetadataError(DomainError):
@@ -271,3 +425,59 @@ class PublicationConflictError(PublicationError):
             f"document {document_id} already has an active publication "
             f"{publication_id} on channel {channel!r}"
         )
+
+
+class AccessibilityGateError(PublicationError):
+    """The ``block`` gate refused a version until warnings are acknowledged.
+
+    ``codes`` is the set of finding codes the caller did not acknowledge, in
+    report order. Codes are values, not sentences: translation is the
+    adapter's job.
+    """
+
+    code = "accessibility_gate"
+
+    def __init__(
+        self,
+        document_id: UUID,
+        version_id: UUID,
+        codes: tuple[str, ...],
+    ) -> None:
+        self.document_id = document_id
+        self.version_id = version_id
+        self.codes = codes
+        named = ", ".join(codes) if codes else "none"
+        super().__init__(
+            f"version {version_id} of document {document_id} has unacknowledged "
+            f"accessibility warnings: {named}"
+        )
+
+
+class AccessibilityAcknowledgementError(DomainError):
+    """An acknowledgement names a code this version does not carry."""
+
+    code = "accessibility_acknowledgement"
+
+    def __init__(self, version_id: UUID, codes: tuple[str, ...]) -> None:
+        self.version_id = version_id
+        self.codes = codes
+        named = ", ".join(codes)
+        super().__init__(f"version {version_id} has no accessibility finding {named}")
+
+
+class EmbeddingProviderError(DomainError):
+    """The embeddings endpoint refused, or answered something unusable.
+
+    The message names the endpoint and the status, never the credential:
+    ``token`` lives on the connection settings and must not leak into logs or
+    error pages.
+    """
+
+    code = "embedding_provider"
+
+    def __init__(self, url: str, status: int, detail: str = "") -> None:
+        self.url = url
+        self.status = status
+        self.detail = detail
+        suffix = f" ({detail})" if detail else ""
+        super().__init__(f"the embeddings provider at {url} answered {status}{suffix}")

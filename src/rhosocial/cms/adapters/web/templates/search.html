@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/search.html #}
+{% import "_macros.html" as m with context %}
+{#
+  The search console: one GET form, one result list, no JavaScript required.
+  Every value the page echoes is autoescaped; the only markup that survives is
+  the <mark> pair of a headline, through the `headline` filter.
+#}
+{% macro mode_label(value) -%}
+{%- if value == 'lexical' %}{{ gettext("web.search.mode_lexical") }}
+{%- elif value == 'hybrid' %}{{ gettext("web.search.mode_hybrid") }}
+{%- elif value == 'natural' %}{{ gettext("web.search.natural") }}
+{%- else %}{{ value }}{% endif -%}
+{%- endmacro %}
+{% macro status_label(value) -%}
+{%- if value == 'draft' %}{{ gettext("web.status.draft") }}
+{%- elif value == 'review' %}{{ gettext("web.status.review") }}
+{%- elif value == 'scheduled' %}{{ gettext("web.status.scheduled") }}
+{%- elif value == 'published' %}{{ gettext("web.status.published") }}
+{%- elif value == 'archived' %}{{ gettext("web.status.archived") }}
+{%- else %}{{ value }}{% endif -%}
+{%- endmacro %}
+{% macro sort_label(value) -%}
+{%- if value == 'relevance' %}{{ gettext("web.search.sort_relevance") }}
+{%- elif value == 'recent' %}{{ gettext("web.search.sort_recent") }}
+{%- elif value == 'title' %}{{ gettext("web.search.sort_title") }}
+{%- else %}{{ value }}{% endif -%}
+{%- endmacro %}
+{% macro slot_label(value) -%}
+{%- if value == 'locale' %}{{ gettext("web.search.locale") }}
+{%- elif value == 'collection' %}{{ gettext("web.search.collection") }}
+{%- elif value == 'tag' %}{{ gettext("web.search.tag") }}
+{%- elif value == 'block_type' %}{{ gettext("web.search.block_type") }}
+{%- elif value == 'status' %}{{ gettext("web.search.status") }}
+{%- else %}{{ gettext("web.search.updated") }}{% endif -%}
+{%- endmacro %}
+{% macro issue_label(value) -%}
+{%- if value == 'unknown' %}{{ gettext("web.search.issue_unknown") }}
+{%- elif value == 'ambiguous' %}{{ gettext("web.search.issue_ambiguous") }}
+{%- elif value == 'conflicts' %}{{ gettext("web.search.issue_conflicts") }}
+{%- else %}{{ gettext("web.search.issue_unsupported") }}{% endif -%}
+{%- endmacro %}
+{% macro assumption_label(value) -%}
+{%- if value == 'search.assume.locale.all' %}{{ gettext("web.search.assume_locale_all") }}
+{%- elif value == 'search.assume.scope.head' %}{{ gettext("web.search.assume_scope_head") }}
+{%- elif value == 'search.assume.limit.20' %}{{ gettext("web.search.assume_limit_20") }}
+{%- else %}{{ value }}{% endif -%}
+{%- endmacro %}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/search.css') }}">
+{% endblock %}
+{% block content %}
+<h1>{{ gettext("web.search.title") }}</h1>
+<form class="cms-search-form" method="get" action="{{ links.url('/search') }}" role="search">
+  <label class="cms-field"><span>{{ gettext("web.search.query") }}</span>
+    <input type="search" name="q" value="{{ page.query.q }}" minlength="2" maxlength="500" required>
+  </label>
+  <p class="cms-meta">{{ gettext("web.search.hint") }}</p>
+  <div class="cms-search-filters">
+    <label class="cms-field"><span>{{ gettext("web.search.mode") }}</span>
+      <select name="mode">
+        {% for mode in modes %}
+        <option value="{{ mode.value }}"{% if page.query.mode == mode %} selected{% endif %}>{{ mode_label(mode.value) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.locale") }}</span>
+      <input type="text" name="locale" value="{{ page.query.locale.root if page.query.locale else '' }}" maxlength="35">
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.status") }}</span>
+      <select name="status">
+        <option value="">{{ gettext("web.search.any") }}</option>
+        {% for status in statuses %}
+        <option value="{{ status.value }}"{% if page.query.status == status %} selected{% endif %}>{{ status_label(status.value) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.tag") }}</span>
+      <input type="text" name="tag" value="{{ page.query.tag or '' }}" maxlength="100">
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.collection") }}</span>
+      <input type="text" name="collection" value="{{ page.query.collection or '' }}">
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.block_type") }}</span>
+      <select name="block_type">
+        <option value="">{{ gettext("web.search.any") }}</option>
+        {% for kind in block_types %}
+        <option value="{{ kind.value }}"{% if page.query.block_type == kind %} selected{% endif %}>{{ m.block_label(kind.value) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.sort") }}</span>
+      <select name="sort">
+        {% for sort in sorts %}
+        <option value="{{ sort.value }}"{% if page.query.sort == sort %} selected{% endif %}>{{ sort_label(sort.value) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="cms-field"><span>{{ gettext("web.search.limit") }}</span>
+      <select name="limit">
+        {% for limit in limits %}
+        <option value="{{ limit }}"{% if page.query.limit == limit %} selected{% endif %}>{{ limit }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="cms-search-actions">
+    <button class="button" type="submit">{{ gettext("web.search.submit") }}</button>
+    <a class="button button--ghost" href="{{ links.url('/search') }}">{{ gettext("web.search.clear") }}</a>
+  </div>
+</form>
+
+{% if error %}
+<p class="cms-error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if page.result %}
+<section class="cms-search-results" aria-label="{{ gettext("web.search.results") }}">
+  <h2>{{ gettext("web.search.results") }}</h2>
+  <p class="cms-meta">
+    {{ ngettext("web.documents.count", "web.documents.count.plural", page.result.items|length) % {"count": format_number(page.result.items|length)} }}
+    · {{ gettext("web.search.mode_ran") % {"mode": mode_label(page.result.mode_effective.value)} }}
+  </p>
+  {% if page.result.degraded %}
+  <p class="cms-meta cms-search-degraded">{{ gettext("web.search.degraded") }}</p>
+  {% endif %}
+  {% if answer %}
+  <section class="cms-search-answer" aria-live="polite" aria-label="{{ gettext("web.search.answer_title") }}">
+    <h3 class="cms-search-answer-title">{{ gettext("web.search.answer_title") }}</h3>
+    {% if answer.refused %}
+    <p class="cms-search-answer-refusal">{{ answer.message }}</p>
+    {% else %}
+    <p class="cms-search-answer-text">{{ answer.text }}</p>
+    {% if answer.citations %}
+    <h4 class="cms-search-answer-sources">{{ gettext("web.search.answer_citations") }}</h4>
+    <ol class="cms-search-answer-citations">
+      {% for citation in answer.citations %}
+      <li class="cms-search-answer-citation" value="{{ citation.marker }}">
+        <span class="cms-search-answer-marker">[{{ citation.marker }}]</span>
+        {% if citation.href %}<a href="{{ citation.href }}">{{ citation.title }}</a>{% else %}<span>{{ citation.title }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    {% endif %}
+    {% if answer.assumed %}
+    <p class="cms-meta cms-search-answer-assumptions">{{ gettext("web.search.answer_assumptions") }}: {{ answer.assumed|join("; ") }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if page.result.plan %}
+  {% set plan = page.result.plan %}
+  <section class="cms-search-plan" aria-label="{{ gettext("web.search.plan_title") }}">
+    <h3>{{ gettext("web.search.plan_title") }}</h3>
+    <p class="cms-meta">{{ gettext("web.search.plan_text") % {"text": plan.text} }}</p>
+    {% if plan.degraded %}
+    <p class="cms-meta cms-search-degraded">{{ gettext("web.search.plan_degraded") }}</p>
+    {% endif %}
+    {% if plan.filters or plan.tag_labels or plan.collection_labels %}
+    <dl class="cms-search-plan-filters">
+      {% if plan.filters %}
+      {% if plan.filters.locales %}
+      <dt>{{ gettext("web.search.locale") }}</dt>
+      <dd>{% for locale in plan.filters.locales %}<span class="cms-chip">{{ locale }}</span> {% endfor %}</dd>
+      {% endif %}
+      {% if plan.filters.status %}
+      <dt>{{ gettext("web.search.status") }}</dt>
+      <dd>{% for status in plan.filters.status %}<span class="cms-chip">{{ status_label(status.value) }}</span> {% endfor %}</dd>
+      {% endif %}
+      {% if plan.filters.block_types %}
+      <dt>{{ gettext("web.search.block_type") }}</dt>
+      <dd>{% for kind in plan.filters.block_types %}<span class="cms-chip">{{ m.block_label(kind.value) }}</span> {% endfor %}</dd>
+      {% endif %}
+      {% if plan.filters.updated_after or plan.filters.updated_before %}
+      <dt>{{ gettext("web.search.updated") }}</dt>
+      <dd>
+        {% if plan.filters.updated_after %}<span class="cms-chip">&ge; {{ plan.filters.updated_after.date() }}</span>{% endif %}
+        {% if plan.filters.updated_before %}<span class="cms-chip">&le; {{ plan.filters.updated_before.date() }}</span>{% endif %}
+      </dd>
+      {% endif %}
+      {% endif %}
+      {% if plan.tag_labels %}
+      <dt>{{ gettext("web.search.tag") }}</dt>
+      <dd>{% for label in plan.tag_labels %}<span class="cms-chip">{{ label }}</span> {% endfor %}</dd>
+      {% endif %}
+      {% if plan.collection_labels %}
+      <dt>{{ gettext("web.search.collection") }}</dt>
+      <dd>{% for label in plan.collection_labels %}<span class="cms-chip">{{ label }}</span> {% endfor %}</dd>
+      {% endif %}
+    </dl>
+    {% endif %}
+    {% if plan.assumptions %}
+    <h4>{{ gettext("web.search.plan_assumptions") }}</h4>
+    <ul class="cms-search-plan-notes">
+      {% for assumption in plan.assumptions %}<li>{{ assumption_label(assumption) }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if plan.issues %}
+    <h4>{{ gettext("web.search.plan_issues") }}</h4>
+    <ul class="cms-search-plan-notes">
+      {% for issue in plan.issues %}
+      <li>{{ slot_label(issue.slot.value) }}: {{ issue_label(issue.reason.value) }}
+        {%- if issue.candidates %} {{ gettext("web.search.plan_candidates") % {"labels": issue.candidates|join(", ")} }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if page.result.items %}
+  <ol class="cms-search-list">
+    {% for item in page.result.items %}
+    <li class="cms-search-hit">
+      <h3 class="cms-search-hit-title"><a href="{{ links.url('/documents/' ~ item.document_id) }}">{{ item.title }}</a></h3>
+      <p class="cms-meta cms-search-hit-meta">
+        <span class="cms-chip">{{ item.locale }}</span>
+        {% if item.status %}<span class="cms-chip">{{ status_label(item.status) }}</span>{% endif %}
+        <a href="{{ links.url('/edit/' ~ item.document_id ~ '/versions') }}">{{ gettext("web.search.version_history") }}</a>
+      </p>
+      {% if item.headline %}
+      <p class="cms-search-headline">{{ item.headline | headline }}</p>
+      {% endif %}
+      <dl class="cms-search-signals">
+        <dt>{{ gettext("web.search.score") }}</dt><dd>{{ "%.3f"|format(item.score) }}</dd>
+        <dt>{{ gettext("web.search.signal_lexical") }}</dt><dd>{{ "%.3f"|format(item.signals.lexical) }}</dd>
+        {% if item.signals.vector is not none %}
+        <dt>{{ gettext("web.search.signal_vector") }}</dt><dd>{{ "%.3f"|format(item.signals.vector) }}</dd>
+        {% endif %}
+      </dl>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="cms-empty">{{ gettext("web.search.empty") }}</p>
+  {% endif %}
+  {% if page.previous_cursor or page.next_cursor %}
+  <nav class="cms-search-pager" aria-label="{{ gettext("web.search.pagination") }}">
+    {% if page.previous_cursor %}
+    <a class="button button--ghost" rel="prev" href="{{ links.url('/search', query=page.parameters(page.previous_cursor)) }}">{{ gettext("web.search.previous") }}</a>
+    {% endif %}
+    {% if page.next_cursor %}
+    <a class="button button--ghost" rel="next" href="{{ links.url('/search', query=page.parameters(page.next_cursor)) }}">{{ gettext("web.search.next") }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="cms-search-natural">
+  <h2>{{ gettext("web.search.natural") }}</h2>
+  {% if page.natural_enabled %}
+  <form method="get" action="{{ links.url('/search') }}">
+    <input type="hidden" name="mode" value="natural">
+    <label class="cms-field"><span>{{ gettext("web.search.query") }}</span>
+      <textarea name="q" rows="2" maxlength="500" required></textarea>
+    </label>
+    <label class="cms-search-check">
+      <input type="checkbox" name="answer" value="true"{% if page.query.answer %} checked{% endif %}>
+      <span>{{ gettext("web.search.answer_generate") }}</span>
+    </label>
+    <button class="button" type="submit">{{ gettext("web.search.natural_submit") }}</button>
+  </form>
+  <p class="cms-meta">{{ gettext("web.search.natural_hint") }}</p>
+  {% else %}
+  <label class="cms-field"><span>{{ gettext("web.search.query") }}</span>
+    <textarea rows="2" disabled></textarea>
+  </label>
+  <p class="cms-meta">{{ gettext("web.search.natural_unavailable") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

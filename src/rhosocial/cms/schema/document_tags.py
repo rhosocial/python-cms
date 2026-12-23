@@ -1,9 +1,19 @@
 # src/rhosocial/cms/schema/document_tags.py
 """DDL of ``cms.document_tags``: article membership in a tag.
 
-The surrogate primary key keeps rows addressable; the membership itself is the
-unique ``(document_id, tag_id)`` pair. Both foreign keys cascade: a membership
-has no meaning without its article or its tag.
+The natural key ``(document_id, tag_id)`` is the whole identity of a membership:
+the pair is also the "tags by article" index and the uniqueness rule, so no
+surrogate id and no second unique constraint exist. ``(tag_id, document_id)``
+serves "articles by tag", the usage count and the tag-side cascade; the
+``document_id`` side is covered by the leading column of the primary key.
+Both foreign keys cascade: a membership has no meaning without its article or
+its tag.
+
+The DDL is create-only: an existing deployment whose ``document_tags`` still
+carries a surrogate ``id`` and the ``(document_id, tag_id)`` unique index is
+upgraded by a deployment script that first removes duplicate pairs, then adds
+the composite primary key, drops the redundant unique index and redefines
+``ix_document_tags_tag`` over ``(tag_id, document_id)``.
 """
 
 from __future__ import annotations
@@ -19,13 +29,7 @@ from rhosocial.activerecord.backend.expression.types import (
     VarCharType,
 )
 
-from ..tables import (
-    DOCUMENT_TAGS,
-    DOCUMENTS,
-    IX_DOCUMENT_TAGS_TAG,
-    TAGS,
-    UX_DOCUMENT_TAGS_DOCUMENT_TAG,
-)
+from ..tables import DOCUMENT_TAGS, DOCUMENTS, IX_DOCUMENT_TAGS_TAG, TAGS
 from ._ddl import CmsDdl, TableDdl
 
 
@@ -40,7 +44,6 @@ class DocumentTagsTable(TableDdl):
         return ddl.create_table(
             cls.NAME,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
                 ddl.column(
                     "document_id",
                     UUIDType(dialect),
@@ -58,16 +61,15 @@ class DocumentTagsTable(TableDdl):
                 ddl.column("assigned_by", VarCharType(dialect, 255), not_null=True),
                 ddl.column("assigned_at", TimestampTzType(dialect), not_null=True),
             ],
+            table_constraints=[ddl.primary_key("document_id", "tag_id")],
         )
 
     @classmethod
     def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
         return (
             ddl.index(
-                UX_DOCUMENT_TAGS_DOCUMENT_TAG,
+                IX_DOCUMENT_TAGS_TAG,
                 cls.NAME,
-                ["document_id", "tag_id"],
-                unique=True,
+                ["tag_id", "document_id"],
             ),
-            ddl.index(IX_DOCUMENT_TAGS_TAG, cls.NAME, ["tag_id"]),
         )

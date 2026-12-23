@@ -25,6 +25,7 @@ from ..errors import PublicationNotFoundError
 from ..models import DocumentModel, DocumentVersionModel, PublicationModel
 from ..storage import ConnectionSource
 from .documents import DocumentRowMapper
+from .tags import TagHydration
 
 
 class PublicationRepository(ABC):
@@ -168,11 +169,12 @@ class ActiveRecordPublicationRepository(PublicationRepository):
                 DocumentVersionModel | None,
                 await DocumentVersionModel.find_one(publication_row.version_id),
             )
+            hydrated = await TagHydration.names(document_id)
         if version_row is None:
             return None
         version: DocumentVersion = DocumentRowMapper.to_version(version_row)
         return PublicArticle.project(
-            document=DocumentRowMapper.to_document(document_row),
+            document=DocumentRowMapper.to_document(document_row, hydrated),
             version=version,
             publication=DocumentRowMapper.to_publication(publication_row),
             at=at,

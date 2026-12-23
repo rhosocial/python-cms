@@ -29,6 +29,7 @@ from ..errors import (
     RevisionConflictError,
     TranslationGroupMismatchError,
 )
+from .tags import TagRules
 from .visibility import Viewer, Visibility
 
 if TYPE_CHECKING:
@@ -103,7 +104,8 @@ class Document(BaseModel):
 
     MAX_TITLE_LENGTH: ClassVar[int] = 500
     MAX_SUMMARY_LENGTH: ClassVar[int] = 5_000
-    MAX_TAG_LENGTH: ClassVar[int] = 50
+    MAX_TAG_LENGTH: ClassVar[int] = TagRules.MAX_LENGTH
+    MAX_TAGS: ClassVar[int] = 32
 
     id: UUID
     slug: Slug
@@ -144,8 +146,19 @@ class Document(BaseModel):
             raise ValueError("deleted_at cannot precede created_at")
         if len(set(self.tags)) != len(self.tags):
             raise ValueError("tags must be unique")
-        if any(not tag or len(tag) > self.MAX_TAG_LENGTH for tag in self.tags):
-            raise ValueError(f"tags must be non-empty and at most {self.MAX_TAG_LENGTH} characters")
+        if len(self.tags) > self.MAX_TAGS:
+            raise ValueError(f"a document holds at most {self.MAX_TAGS} tags")
+        folded: dict[str, str] = {}
+        for tag in self.tags:
+            canonical = TagRules.validate(tag)
+            if canonical != tag:
+                raise ValueError(f"tag {tag!r} is not in canonical form ({canonical!r})")
+            key = TagRules.normalize_key(tag)
+            if key in folded:
+                raise ValueError(
+                    f"tags {folded[key]!r} and {tag!r} differ only by case or composition"
+                )
+            folded[key] = tag
         if self.metadata and self.metadata_schema_version is None:
             raise ValueError("metadata requires the schema version it was written with")
         return self

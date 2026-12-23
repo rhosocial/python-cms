@@ -9,10 +9,10 @@ credential and reaches an action through ``ActionContext`` (project rule 1).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import Annotated, Any, ClassVar, Self, TypeVar, cast
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import AfterValidator, Field, field_validator, model_validator
 from rhosocial.agentplane.extras.pydantic import PydanticInput
 
 from .domain import (
@@ -20,10 +20,19 @@ from .domain import (
     Collection,
     Document,
     DocumentVersion,
+    FindingCode,
     Locale,
+    SearchCursor,
+    SearchFilters,
+    SearchGranularity,
+    SearchMode,
+    SearchScope,
+    SearchSuggestionKind,
     Slug,
     SuggestionAction,
     SuggestionOrigin,
+    TagName,
+    TagRules,
     Visibility,
 )
 
@@ -126,10 +135,46 @@ class CmsInput(PydanticInput):
         return JsonSchemaInliner.inline(super().protocol_schema())
 
 
+class TagNames:
+    """The tag-name list of an input: canonical, folded-unique and bounded."""
+
+    @classmethod
+    def validate(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        """Fold every name, refuse duplicates after folding, keep the bound."""
+        if len(values) > Document.MAX_TAGS:
+            raise ValueError(f"a document holds at most {Document.MAX_TAGS} tags")
+        canonical = tuple(TagRules.validate(value) for value in values)
+        folded: dict[str, str] = {}
+        for name in canonical:
+            key = TagRules.normalize_key(name)
+            if key in folded:
+                raise ValueError(f"tag names {folded[key]!r} and {name!r} are the same tag")
+            folded[key] = name
+        return canonical
+
+
+type TagNameList = Annotated[tuple[str, ...], AfterValidator(TagNames.validate)]
+
+
 class DocumentGetInput(CmsInput):
     """Input of ``document.get``: which document to read."""
 
     document_id: UUID = Field(description="The document to read.")
+
+
+class DocumentNarrationInput(CmsInput):
+    """Input of ``document.narration``: which version to speak.
+
+    The version is optional and defaults to the head: a permalink to an older
+    version is a legitimate thing to narrate, but the common case is "read me
+    what is current".
+    """
+
+    document_id: UUID = Field(description="The document to narrate.")
+    version_id: UUID | None = Field(
+        default=None,
+        description="The version to narrate; the head when absent.",
+    )
 
 
 class DocumentCreateInput(CmsInput):
@@ -154,7 +199,7 @@ class DocumentCreateInput(CmsInput):
             "validated against the collection schema like any other value."
         ),
     )
-    tags: tuple[str, ...] = ()
+    tags: TagNameList = ()
     visibility: Visibility = Field(default_factory=Visibility)
     translation_group: UUID | None = Field(
         default=None,
@@ -339,6 +384,62 @@ class DocumentShareInput(CmsInput):
     )
 
 
+class TagListInput(CmsInput):
+    """Input of ``tag.list``: one bounded page of the vocabulary."""
+
+    prefix: str | None = Field(
+        default=None,
+        max_length=TagRules.MAX_LENGTH,
+        description="Only tags whose folded name starts with this prefix.",
+    )
+    limit: int = Field(default=20, ge=1, le=100)
+    include_empty: bool = Field(
+        default=False,
+        description="Include tags no admitted document carries.",
+    )
+
+
+class DocumentTagsInput(CmsInput):
+    """Input of ``document.tags``: replace one document's tag set.
+
+    ``tags`` are names, not ids: that is what a human, an MCP client and a
+    model produce, and the service folds them and creates missing vocabulary
+    entries. Replacing the set is operational classification; it creates no
+    version.
+    """
+
+    document_id: UUID
+    tags: TagNameList = ()
+    expected_revision: int | None = Field(
+        default=None,
+        ge=0,
+        description="Document revision the caller last saw; a mismatch is refused.",
+    )
+
+
+class TagRenameInput(CmsInput):
+    """Input of ``tag.rename``: one vocabulary name changes in place."""
+
+    tag_id: UUID
+    name: TagName
+
+
+class TagMergeInput(CmsInput):
+    """Input of ``tag.merge``: fold one tag into another."""
+
+    source_tag_id: UUID
+    target_tag_id: UUID
+
+
+class TagCleanupInput(CmsInput):
+    """Input of ``tag.cleanup``: drop tags nothing references."""
+
+    dry_run: bool = Field(
+        default=False,
+        description="Report what would be deleted without deleting it.",
+    )
+
+
 class DocumentSectionInput(CmsInput):
     """Input of ``document.section``: one bounded section of a version."""
 
@@ -408,6 +509,23 @@ class SuggestionRejectInput(CmsInput):
     suggestion_id: UUID
 
 
+class AcknowledgementInput(CmsInput):
+    """One warning code the caller accepts, with the reason it accepts it.
+
+    The code vocabulary is closed, so a typo or an unknown code is a validation
+    error rather than a silently useless acknowledgement. Whether the version
+    actually carries that code is decided by the service, which is the only
+    place that knows the snapshot.
+    """
+
+    code: FindingCode
+    reason: str = Field(
+        min_length=1,
+        max_length=1_000,
+        description="Why publishing despite this warning is acceptable.",
+    )
+
+
 class PublishInput(CmsInput):
     """Input of ``publication.publish``: bind a chosen immutable version."""
 
@@ -421,6 +539,11 @@ class PublishInput(CmsInput):
         max_length=50,
         pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
     )
+    acknowledgements: tuple[AcknowledgementInput, ...] = Field(
+        default=(),
+        max_length=64,
+        description="Warning codes accepted for this exact version.",
+    )
 
 
 class UnpublishInput(CmsInput):
@@ -433,3 +556,98 @@ class UnpublishInput(CmsInput):
         max_length=50,
         pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
     )
+
+
+class SearchQueryInput(CmsInput):
+    """Input of ``search.query``: free text plus the narrowing it runs under.
+
+    The query shape rules of the search design live here, not in the action:
+    the text is collapsed and bounded (a sub-two-character query is refused
+    before any SQL), ``answer`` requires the natural mode, a version scope
+    names its version and only it, and channels belong to the published
+    scope. The mode is what the caller asked for; the service reports which
+    mode actually ran in the envelope, so a degraded answer is explicit.
+    """
+
+    MIN_TEXT: ClassVar[int] = 2
+    MAX_TEXT: ClassVar[int] = 500
+
+    q: str = Field(
+        min_length=MIN_TEXT,
+        max_length=MAX_TEXT,
+        description="Free text: words, a quoted phrase, OR and a leading - are read.",
+    )
+    mode: SearchMode = SearchMode.HYBRID
+    scope: SearchScope = SearchScope.HEAD
+    granularity: SearchGranularity = SearchGranularity.DOCUMENT
+    version_id: UUID | None = Field(
+        default=None,
+        description="The immutable version to search; required by scope=version.",
+    )
+    filters: SearchFilters = Field(default_factory=SearchFilters)
+    answer: bool = Field(
+        default=False,
+        description="Ask for a synthesized, cited answer; requires mode=natural.",
+    )
+    limit: int = Field(default=20, ge=1, le=50)
+    cursor: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Opaque page cursor of a previous search page.",
+    )
+
+    @field_validator("q")
+    @classmethod
+    def collapse(cls, value: str) -> str:
+        """Whitespace is collapsed before the length rule is applied."""
+        collapsed = " ".join(value.split())
+        if len(collapsed) < cls.MIN_TEXT:
+            raise ValueError(f"a query needs at least {cls.MIN_TEXT} characters")
+        return collapsed
+
+    @field_validator("cursor")
+    @classmethod
+    def readable_cursor(cls, value: str | None) -> str | None:
+        """A cursor stays opaque, but a token that does not decode is refused."""
+        if value:
+            SearchCursor.parse(value)
+        return value
+
+    @property
+    def offset(self) -> int:
+        """The page position the cursor names; zero without one."""
+        return SearchCursor.parse(self.cursor).offset if self.cursor else 0
+
+    @model_validator(mode="after")
+    def validate_combination(self) -> Self:
+        """Reject a combination no search could honour."""
+        if self.answer and self.mode is not SearchMode.NATURAL:
+            raise ValueError("answer requires mode=natural")
+        if self.scope is SearchScope.VERSION and self.version_id is None:
+            raise ValueError("scope=version requires version_id")
+        if self.version_id is not None and self.scope is not SearchScope.VERSION:
+            raise ValueError("version_id is only read with scope=version")
+        if self.filters.channels and self.scope is not SearchScope.PUBLISHED:
+            raise ValueError("channels are only read with scope=published")
+        return self
+
+
+class SearchSuggestInput(CmsInput):
+    """Input of completion: a prefix over the title and tag vocabulary."""
+
+    q: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Prefix or near-miss of a title or tag name.",
+    )
+    kinds: tuple[SearchSuggestionKind, ...] = ()
+    limit: int = Field(default=10, ge=1, le=20)
+
+    @field_validator("q")
+    @classmethod
+    def strip(cls, value: str) -> str:
+        """A blank prefix completes nothing, so it is refused."""
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("a completion prefix is not blank")
+        return stripped

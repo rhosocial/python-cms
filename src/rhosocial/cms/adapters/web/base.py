@@ -16,7 +16,7 @@ import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin, urlsplit
 
 from ..identity.base import Principal
 
@@ -71,6 +71,10 @@ class CsrfGuard:
     field_name: str = "csrf_token"
     header_name: str = "X-CSRF-Token"
 
+    def issue(self) -> str:
+        """A fresh random token for the double submit."""
+        return secrets.token_urlsafe(32)
+
     def accepts(
         self,
         *,
@@ -95,10 +99,22 @@ class LoginRedirect:
 
     login_url: str = "/auth/login"
 
-    def location(self, next_path: str) -> str:
-        """The login URL carrying ``next`` as a query parameter."""
+    def location(self, next_path: str, *, origin: str = "") -> str:
+        """The login URL carrying ``next`` as a query parameter.
+
+        When the login app lives on another origin than the CMS -- the
+        deployment maps a CMS host and an identity host, possibly on
+        different ports -- a bare path in ``next`` would be resolved against
+        the identity host, which has no such page. So the path becomes an
+        absolute URL on ``origin`` in that case. When both share an origin,
+        the path stays relative, which is what a proxied deployment expects.
+        """
+        target = next_path
+        login_netloc = urlsplit(self.login_url).netloc
+        if origin and login_netloc and login_netloc != urlsplit(origin).netloc:
+            target = urljoin(origin.rstrip("/") + "/", next_path.lstrip("/"))
         separator = "&" if "?" in self.login_url else "?"
-        return f"{self.login_url}{separator}{urlencode({'next': next_path})}"
+        return f"{self.login_url}{separator}{urlencode({'next': target})}"
 
 
 @dataclass(frozen=True)

@@ -18,7 +18,7 @@ from rhosocial.agentplane.views import render_view
 from support import Blocks, Documents, Identifiers, Suggestions, Times, Versions
 
 from rhosocial.cms.controllers import DocumentsController
-from rhosocial.cms.domain import Suggestion
+from rhosocial.cms.domain import BlockList, Suggestion
 from rhosocial.cms.errors import DocumentNotFoundError
 from rhosocial.cms.inputs import DocumentGetInput
 from rhosocial.cms.repositories import (
@@ -26,21 +26,30 @@ from rhosocial.cms.repositories import (
     DocumentRowMapper,
     InMemoryCollectionRepository,
     InMemoryDocumentRepository,
+    InMemorySearchRepository,
+    InMemoryTagRepository,
 )
-from rhosocial.cms.services import Clock, DocumentService
+from rhosocial.cms.services import Clock, DocumentService, SearchService, TagService
 from rhosocial.cms.site import SiteConfig
 from rhosocial.cms.views import DocumentDetailView
 
 
 def build_controller(repository: InMemoryDocumentRepository | None = None) -> DocumentsController:
     """The document controller over an in-memory port."""
+    documents = repository or InMemoryDocumentRepository()
+    clock = Clock()
+    tags = InMemoryTagRepository()
+    tag_service = TagService(tags, documents, clock)
     return DocumentsController(
         DocumentService(
-            repository or InMemoryDocumentRepository(),
+            documents,
             InMemoryCollectionRepository(),
-            Clock(),
+            clock,
+            tag_service,
         ),
         SiteConfig(base_url="http://testserver", title="Test CMS"),
+        tag_service,
+        SearchService(InMemorySearchRepository(), clock),
     )
 
 
@@ -85,6 +94,7 @@ class TestDocumentGetSpec:
         controller = build_controller()
         assert {spec.id for spec in controller.actions} == {
             "document.get",
+            "document.narration",
             "document.create",
             "document.list",
             "document.version",
@@ -92,8 +102,11 @@ class TestDocumentGetSpec:
             "document.diff",
             "document.restore",
             "document.share",
+            "document.tags",
             "document.section",
             "document.create_draft",
+            "search.query",
+            "search.suggest",
         }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:
@@ -203,20 +216,33 @@ class TestRowMapping:
             updated_at=Times.EDIT,
         )
         row = DocumentRowMapper.from_document(document)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "documents"
         assert DocumentRowMapper.to_document(row) == document
 
     def test_version_round_trip(self) -> None:
         version = Versions.first(document=Documents.draft())
         row = DocumentRowMapper.from_version(version)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "document_versions"
+        assert row.block_schema_version == 2
         assert DocumentRowMapper.to_version(row) == version
+        assert DocumentRowMapper.to_version(row).block_schema_version == 2
+
+    def test_a_legacy_version_row_still_reads_as_schema_one(self) -> None:
+        version = Versions.first(document=Documents.draft())
+        row = DocumentRowMapper.from_version(version)
+        row.block_schema_version = 1
+        row.blocks = [{"id": "b1", "type": "paragraph", "text": "Old."}]
+        restored = DocumentRowMapper.to_version(row)
+        assert restored.block_schema_version == 1
+        assert restored.blocks == BlockList.model_validate(
+            [{"id": "b1", "type": "paragraph", "text": "Old."}]
+        )
 
     def test_suggestion_round_trip(self) -> None:
         suggestion = Fixtures.suggestion()
         row = DocumentRowMapper.from_suggestion(suggestion)
-        assert row.schema_name() == "cms"
+        assert row.schema_name() is None
         assert row.table_name() == "suggestions"
         assert DocumentRowMapper.to_suggestion(row) == suggestion

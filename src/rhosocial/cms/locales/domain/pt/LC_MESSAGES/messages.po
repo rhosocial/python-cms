@@ -1,0 +1,153 @@
+# rhosocial-cms: the domain component catalogue.
+# Keys are namespaced (see docs/design/i18n.md); English lives in en.
+# Portuguese translations for rhosocial-cms.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the rhosocial-cms project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rhosocial-cms 0.1.0\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-22 14:05+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: pt\n"
+"Language-Team: pt <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. English: The document is already a member.
+msgid "domain.collection.duplicate_member"
+msgstr "O documento já é um membro."
+
+#. English: The collection member change was refused.
+msgid "domain.collection.member"
+msgstr "A alteração do membro da coleção foi recusada."
+
+#. English: The collection already holds its maximum number of members.
+msgid "domain.collection.member_limit"
+msgstr "A coleção já tem o número máximo de membros."
+
+#. English: The collection member was not found.
+msgid "domain.collection.member_not_found"
+msgstr "O membro da coleção não foi encontrado."
+
+#. English: A collection cannot contain another collection.
+msgid "domain.collection.nested"
+msgstr "Uma coleção não pode conter outra coleção."
+
+#. English: The collection was not found.
+msgid "domain.collection.not_found"
+msgstr "A coleção não foi encontrada."
+
+#. English: The member order cannot make that change.
+msgid "domain.collection.position"
+msgstr "A ordem dos membros não pode fazer essa alteração."
+
+#. English: That role is already taken by another member.
+msgid "domain.collection.role_conflict"
+msgstr "Essa função já está atribuída a outro membro."
+
+#. English: Another collection already uses that slug.
+msgid "domain.collection.slug_conflict"
+msgstr "Outra coleção já usa esse slug."
+
+#. English: A member has no pinned version; pin it or exclude it.
+msgid "domain.collection.unpinned_member"
+msgstr "Um membro não tem versão fixada; fixe-o ou exclua-o."
+
+#. English: The document was not found.
+msgid "domain.document.not_found"
+msgstr "O documento não foi encontrado."
+
+#. English: The document changed since you last saw it.
+msgid "domain.document.revision_conflict"
+msgstr "O documento mudou desde a última vez que o viu."
+
+#. English: A newer autosave exists; reload before editing.
+msgid "domain.draft.autosave_conflict"
+msgstr "Existe um salvamento automático mais recente; recarregue antes de editar."
+
+#. English: There is no autosaved working copy to commit.
+msgid "domain.draft.not_found"
+msgstr "Não há cópia de trabalho salva automaticamente para confirmar."
+
+#. English: The working copy is based on an older version.
+msgid "domain.draft.stale_base"
+msgstr "A cópia de trabalho baseia-se numa versão mais antiga."
+
+#. English: The media object was not found.
+msgid "domain.media.not_found"
+msgstr "O objeto de mídia não foi encontrado."
+
+#. English: The media file was refused (type, size or path).
+msgid "domain.media.rejected"
+msgstr "O ficheiro de mídia foi recusado (tipo, tamanho ou caminho)."
+
+#. English: The media file is larger than the allowed limit.
+msgid "domain.media.too_large"
+msgstr "O ficheiro de mídia excede o limite permitido."
+
+#. English: The media provider is unavailable right now.
+msgid "domain.media.unavailable"
+msgstr "O fornecedor de mídia está indisponível neste momento."
+
+#. English: The metadata does not satisfy its schema.
+msgid "domain.metadata.invalid"
+msgstr "Os metadados não satisfazem o seu esquema."
+
+#. English: Another active publication already exists.
+msgid "domain.publication.conflict"
+msgstr "Já existe outra publicação ativa."
+
+#. English: There is no active publication pointer.
+msgid "domain.publication.not_found"
+msgstr "Não há um ponteiro de publicação ativo."
+
+#. English: The publication pointer cannot make that change.
+msgid "domain.publication.state"
+msgstr "O ponteiro de publicação não pode fazer essa alteração."
+
+#. English: The suggestion was not found.
+msgid "domain.suggestion.not_found"
+msgstr "A sugestão não foi encontrada."
+
+#. English: The suggestion is based on an older version; reject it or rebase it explicitly.
+msgid "domain.suggestion.stale"
+msgstr "A sugestão baseia-se numa versão mais antiga; rejeite-a ou reaplique-a explicitamente."
+
+#. English: The suggestion was already decided.
+msgid "domain.suggestion.state"
+msgstr "A sugestão já foi decidida."
+
+#. English: The version was not found.
+msgid "domain.version.not_found"
+msgstr "A versão não foi encontrada."
+
+#. English: A etiqueta não foi encontrada.
+msgid "domain.tag.not_found"
+msgstr "A etiqueta não foi encontrada."
+
+#. English: Outra etiqueta já usa esse nome.
+msgid "domain.tag.name_conflict"
+msgstr "Outra etiqueta já usa esse nome."
+
+#. English: A etiqueta não pode fazer essa alteração.
+msgid "domain.tag.state"
+msgstr "A etiqueta não pode fazer essa alteração."
+
+#. English: O documento excede o limite de etiquetas.
+msgid "domain.tag.limit"
+msgstr "O documento excede o limite de etiquetas."
+
+#. English: Publishing is blocked until every accessibility warning is acknowledged.
+msgid "domain.accessibility.gate"
+msgstr "A publicação está bloqueada até cada aviso de acessibilidade ser confirmado."
+
+#. English: An acknowledgement names a warning this version does not carry.
+msgid "domain.accessibility.acknowledgement"
+msgstr "Uma confirmação nomeia um aviso que esta versão não tem."
