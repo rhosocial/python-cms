@@ -24,7 +24,7 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 from uuid import UUID, uuid4
 
 from rhosocial.activerecord.backend.expression import (
@@ -48,6 +48,7 @@ from rhosocial.activerecord.backend.expression.functions.cast_expression import 
     CastExpression,
 )
 from rhosocial.activerecord.backend.expression.objects import Table
+from rhosocial.activerecord.backend.expression.sources.query_sources import SetOperationKind
 from rhosocial.activerecord.backend.expression.types import IntegerType
 
 from ..domain.block_rows import BlockEncoding, BlockTreeCodec, PositionedBlock
@@ -55,6 +56,9 @@ from ..domain.blocks import BlockList
 from ..models import BlockModel, VersionBlockModel
 from ..storage import ConnectionSource
 from ..tables import BLOCKS, VERSION_BLOCKS
+
+if TYPE_CHECKING:
+    from rhosocial.activerecord.backend.expression.bases import SQLValue
 
 __all__ = [
     "ActiveRecordBlockStore",
@@ -137,7 +141,7 @@ class VersionBlocksQuery:
         return InPredicate(
             dialect,
             Column(dialect, "version_id", "vb"),
-            [Parameter(dialect, version_id) for version_id in version_ids],
+            cast(Any, [Parameter(dialect, version_id) for version_id in version_ids]),
         )
 
     @classmethod
@@ -156,7 +160,7 @@ class VersionBlocksQuery:
                 dialect,
                 left=cls.seed(versions, dialect, schema),
                 right=cls.step(versions, dialect, schema),
-                op="union_all",
+                op=SetOperationKind.UNION_ALL,
             ),
             columns=["version_id", "block_id", "parent_block_id", "position", "depth"],
         )
@@ -177,7 +181,11 @@ class VersionBlocksQuery:
                 Column(dialect, "block_id", "vb").as_("block_id"),
                 Column(dialect, "parent_block_id", "vb").as_("parent_block_id"),
                 Column(dialect, "position", "vb").as_("position"),
-                CastExpression(dialect, Parameter(dialect, 0), IntegerType(dialect)).as_("depth"),
+                CastExpression(
+                    dialect,
+                    cast("SQLValue", Parameter(dialect, 0)),
+                    IntegerType(dialect),
+                ).as_("depth"),
             ],
             from_=cls.source(dialect, VERSION_BLOCKS, schema, "vb"),
             where=LogicalPredicate(
@@ -234,7 +242,7 @@ class VersionBlocksQuery:
                     dialect,
                     "<",
                     Column(dialect, "depth", "tree"),
-                    Parameter(dialect, cls.MAX_DEPTH),
+                    cast("SQLValue", Parameter(dialect, cls.MAX_DEPTH)),
                 ),
             ),
         )
@@ -307,7 +315,7 @@ class ActiveRecordBlockStore(BlockStore):
     @classmethod
     def schema_of(cls, backend: Any) -> str | None:
         """The connection's effective schema, for the raw expression queries."""
-        return backend.get_default_schema()
+        return cast("str | None", backend.get_default_schema())
 
     async def save_version(
         self,
@@ -351,7 +359,7 @@ class ActiveRecordBlockStore(BlockStore):
                     fresh.append(self.block_row(chosen, encoding, created_at))
                 keys.append(chosen)
                 mapping.append(
-                    VersionBlockModel(
+                    self.mapping_row(
                         version_id=version_id,
                         block_id=chosen,
                         parent_block_id=keys[slot.parent] if slot.parent is not None else None,
@@ -359,10 +367,10 @@ class ActiveRecordBlockStore(BlockStore):
                     )
                 )
             if fresh:
-                await BlockModel.bulk_create(fresh)
+                await BlockModel.bulk_create(cast("list[Any]", fresh))
             await self.delete_mapping(backend, version_id)
             if mapping:
-                await VersionBlockModel.bulk_create(mapping)
+                await VersionBlockModel.bulk_create(cast("list[Any]", mapping))
 
     async def load_versions(
         self,
@@ -424,7 +432,7 @@ class ActiveRecordBlockStore(BlockStore):
                 dialect,
                 "=",
                 Column(dialect, "version_id"),
-                Parameter(dialect, version_id),
+                cast("SQLValue", Parameter(dialect, version_id)),
             ),
         )
         sql, params = statement.to_sql()
@@ -438,12 +446,14 @@ class ActiveRecordBlockStore(BlockStore):
         created_at: datetime,
     ) -> BlockModel:
         """One immutable block row from its encoded payload."""
-        return BlockModel(
-            id=key,
-            type=encoding.type,
-            content=encoding.content,
-            content_hash=encoding.content_hash,
-            created_at=created_at,
+        return BlockModel.model_validate(
+            {
+                "id": key,
+                "type": encoding.type,
+                "content": encoding.content,
+                "content_hash": encoding.content_hash,
+                "created_at": created_at,
+            }
         )
 
     @classmethod
@@ -463,7 +473,7 @@ class ActiveRecordBlockStore(BlockStore):
             keys.append(key)
             block_rows.append(cls.block_row(key, BlockTreeCodec.encode(slot.block), created_at))
             mapping_rows.append(
-                VersionBlockModel(
+                cls.mapping_row(
                     version_id=version_id,
                     block_id=key,
                     parent_block_id=keys[slot.parent] if slot.parent is not None else None,
@@ -473,13 +483,32 @@ class ActiveRecordBlockStore(BlockStore):
         return block_rows, mapping_rows
 
     @classmethod
+    def mapping_row(
+        cls,
+        *,
+        version_id: UUID,
+        block_id: UUID,
+        parent_block_id: UUID | None,
+        position: int,
+    ) -> VersionBlockModel:
+        """One mapping row; the model's fields are validated by the model."""
+        return VersionBlockModel.model_validate(
+            {
+                "version_id": version_id,
+                "block_id": block_id,
+                "parent_block_id": parent_block_id,
+                "position": position,
+            }
+        )
+
+    @classmethod
     async def insert(cls, rows: tuple[list[BlockModel], list[VersionBlockModel]]) -> None:
         """Write a snapshot: blocks first (the mapping references them)."""
         block_rows, mapping_rows = rows
         if block_rows:
-            await BlockModel.bulk_create(block_rows)
+            await BlockModel.bulk_create(cast("list[Any]", block_rows))
         if mapping_rows:
-            await VersionBlockModel.bulk_create(mapping_rows)
+            await VersionBlockModel.bulk_create(cast("list[Any]", mapping_rows))
 
     @classmethod
     async def reusable(cls, version_id: UUID, backend: Any) -> dict[bytes, list[UUID]]:
@@ -517,7 +546,7 @@ class ActiveRecordBlockStore(BlockStore):
                 dialect,
                 "=",
                 Column(dialect, "version_id", "vb"),
-                Parameter(dialect, version_id),
+                cast("SQLValue", Parameter(dialect, version_id)),
             ),
         )
         sql, params = query.to_sql()

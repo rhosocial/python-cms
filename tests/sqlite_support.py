@@ -134,6 +134,21 @@ class SqliteSchema:
             ON version_blocks (block_id)
         """,
         """
+        CREATE TABLE IF NOT EXISTS document_search (
+            version_id TEXT PRIMARY KEY,
+            document_id TEXT NOT NULL,
+            locale TEXT NOT NULL,
+            lang TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            tsv TEXT NOT NULL,
+            tsv_cjk TEXT,
+            block_count INTEGER NOT NULL DEFAULT 0,
+            extractor_version INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """,
+        """
         CREATE TABLE IF NOT EXISTS collection_members (
             collection_id TEXT NOT NULL,
             document_id TEXT NOT NULL,
