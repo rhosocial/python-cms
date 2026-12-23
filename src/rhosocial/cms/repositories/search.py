@@ -34,27 +34,47 @@ from pydantic import BaseModel, ConfigDict
 from rhosocial.activerecord.backend.expression import (
     AnyPredicate,
     ComparisonPredicate,
+    CTEClause,
     ExistsPredicate,
+    GroupByHavingClause,
     IsNullPredicate,
+    JoinClause,
+    LimitOffsetClause,
     LogicalPredicate,
+    NamedRelationRef,
+    OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
     Subquery,
     TableFunctionExpression,
+    WithStatement,
 )
 from rhosocial.activerecord.backend.expression.column_types.column import Column
 from rhosocial.activerecord.backend.expression.functions.cast_expression import (
     CastExpression,
 )
 from rhosocial.activerecord.backend.expression.functions.function_call import FunctionCall
+from rhosocial.activerecord.backend.expression.objects.relation import Table
+from rhosocial.activerecord.backend.expression.types import UUIDType
 from rhosocial.activerecord.backend.expression.types.array import ArrayType
 from rhosocial.activerecord.backend.expression.types.datetime_ import TimestampTzType
 from rhosocial.activerecord.backend.expression.types.string import TextType
 from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
+from rhosocial.activerecord.backend.impl.postgres.expression.types import (
+    PostgresRegconfigType,
+)
+from rhosocial.activerecord.backend.impl.postgres.functions.array import unnest
 from rhosocial.activerecord.backend.impl.postgres.functions.json import (
     jsonb_array_elements_text,
     jsonb_get,
     jsonb_get_text,
+    jsonb_path_exists,
+)
+from rhosocial.activerecord.backend.impl.postgres.functions.text_search import (
+    ts_headline,
+    ts_matches,
+    ts_rank_cd,
+    websearch_to_tsquery,
 )
 
 from ..domain import (
@@ -248,117 +268,511 @@ class VisibilityPredicate:
 
 
 class LexicalSearchQuery:
-    """Compiles one lexical search into parameterised SQL.
+    """Builds one lexical search as an expression tree.
 
     The shape is the design's: a ``visible`` CTE (head/version/published join,
     audience predicate, structured filters), one tsquery per distinct
     configuration so the GIN index sees a constant operand, a weighted
     ``ts_rank_cd(..., 32)`` rank, an optional bigram branch folded in with
     ``greatest``, and ``ts_headline`` for the snippet.
+
+    Every table, function and value is a node of the expression layer; this
+    class assembles no statement text.
     """
 
     HEADLINE_OPTIONS = "StartSel=<mark>, StopSel=</mark>, MaxWords=25, MinWords=8, MaxFragments=1"
-    CJK_PRIMARIES = "('zh', 'ja', 'ko')"
+    CJK_PRIMARIES = ("zh", "ja", "ko")
 
     @classmethod
-    def compile(cls, request: SearchRequest, viewer: Viewer, dialect: Any) -> SearchStatement:
-        """Compile one request for one caller."""
-        parameters = BindParameters()
-        visible = cls.visible_cte(request, viewer, parameters, dialect)
-        languages = parameters.add(list(SearchLanguage.for_locales(request.filters.locales)))
-        text = parameters.add(request.text)
-        cjk = CjkBigrams.present(request.text)
-        cjk_rank = parameters.add(request.text) if cjk else ""
-        cjk_match = parameters.add(request.text) if cjk else ""
-        headline = parameters.add(request.text)
-        limit = parameters.add(request.limit + 1)
-        offset = parameters.add(request.offset) if request.offset else ""
-        return SearchStatement(
-            sql=cls.assemble(
-                visible=visible,
-                languages=languages,
-                text=text,
-                cjk=cjk,
-                cjk_rank=cjk_rank,
-                cjk_match=cjk_match,
-                headline=headline,
-                limit=limit,
-                offset=offset,
-                sort=request.filters.sort,
-            ),
-            params=parameters.values,
-        )
-
-    @classmethod
-    def visible_cte(
+    def compile(
         cls,
         request: SearchRequest,
         viewer: Viewer,
-        parameters: BindParameters,
         dialect: Any,
-    ) -> str:
-        """The projection rows this caller may read, narrowed by the request."""
-        joins = [
-            'JOIN "documents" d ON d."id" = s."document_id"',
-            'JOIN "document_versions" v ON v."id" = s."version_id"',
+        schema: str | None = None,
+    ) -> SearchStatement:
+        """Render one request for one caller."""
+        sql, params = cls.query(request, viewer, dialect, schema).to_sql()
+        return SearchStatement(sql=sql, params=tuple(params))
+
+    @classmethod
+    def query(
+        cls,
+        request: SearchRequest,
+        viewer: Viewer,
+        dialect: Any,
+        schema: str | None = None,
+    ) -> Any:
+        """The ``WITH ... SELECT`` statement of one request."""
+        cjk = CjkBigrams.present(request.text)
+        ctes = [
+            CTEClause(
+                dialect,
+                name="visible",
+                query=cls.visible_query(request, viewer, dialect, schema),
+            ),
+            CTEClause(dialect, name="langs", query=cls.langs_query(request, dialect)),
+            CTEClause(dialect, name="q", query=cls.q_query(request, dialect)),
+            CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
         ]
-        scope = 'd."head_version_id" = s."version_id"'
+        if cjk:
+            ctes.append(CTEClause(dialect, name="cjk", query=cls.cjk_query(request, dialect, schema)))
+        ctes.append(CTEClause(dialect, name="scored", query=cls.scored_query(dialect, cjk=cjk)))
+        return WithStatement(
+            dialect,
+            ctes=ctes,
+            query=cls.final_query(request, dialect, cjk=cjk, schema=schema),
+        )
+
+    @classmethod
+    def source(
+        cls,
+        dialect: Any,
+        name: str,
+        schema: str | None = None,
+        alias: str | None = None,
+    ) -> Any:
+        """One table (or CTE) as a FROM source; schema-qualified when given."""
+        return NamedRelationRef(dialect, Table(dialect, name, schema_name=schema), alias=alias)
+
+    @classmethod
+    def text_array(cls, dialect: Any, values: Any) -> Any:
+        """A bound sequence as ``%s::text[]``."""
+        return CastExpression(
+            dialect,
+            Parameter(dialect, list(values)),
+            ArrayType(dialect, element_type=TextType(dialect)),
+        )
+
+    @classmethod
+    def visible_query(
+        cls,
+        request: SearchRequest,
+        viewer: Viewer,
+        dialect: Any,
+        schema: str | None,
+    ) -> Any:
+        """The projection rows this caller may read, narrowed by the request."""
+        joined = JoinClause(
+            dialect,
+            left_table=cls.source(dialect, "document_search", schema, "s"),
+            right_table=cls.source(dialect, "documents", schema, "d"),
+            join_type="INNER JOIN",
+            condition=ComparisonPredicate(
+                dialect, "=", Column(dialect, "id", "d"), Column(dialect, "document_id", "s")
+            ),
+        )
+        joined = JoinClause(
+            dialect,
+            left_table=joined,
+            right_table=cls.source(dialect, "document_versions", schema, "v"),
+            join_type="INNER JOIN",
+            condition=ComparisonPredicate(
+                dialect, "=", Column(dialect, "id", "v"), Column(dialect, "version_id", "s")
+            ),
+        )
+        conditions = [IsNullPredicate(dialect, Column(dialect, "deleted_at", "d"))]
         if request.scope is SearchScope.VERSION:
-            scope = f's."version_id" = {parameters.add(request.version_id)}'
-        elif request.scope is SearchScope.PUBLISHED:
-            channels = parameters.add(list(request.filters.channels or ("web",)))
-            joins.append(
-                'JOIN "publications" pub ON pub."document_id" = d."id"'
-                ' AND pub."version_id" = s."version_id" AND pub."active"'
-                f' AND pub."channel" = ANY({channels})'
+            conditions.append(
+                ComparisonPredicate(
+                    dialect,
+                    "=",
+                    Column(dialect, "version_id", "s"),
+                    Parameter(dialect, request.version_id),
+                )
             )
-        conditions = ['d."deleted_at" IS NULL', scope]
-        conditions.append(VisibilityPredicate.predicate(dialect, "d", viewer, parameters))
-        conditions.extend(cls.filter_conditions(request.filters, parameters))
-        joined = "\n  ".join(joins)
-        narrowed = "\n   AND ".join(conditions)
-        return (
-            'SELECT s."version_id", s."document_id", s."locale", s."lang",'
-            ' s."title", s."body", s."tsv", s."tsv_cjk"\n'
-            f'  FROM "document_search" s\n  {joined}\n'
-            f" WHERE {narrowed}"
+        else:
+            conditions.append(
+                ComparisonPredicate(
+                    dialect,
+                    "=",
+                    Column(dialect, "head_version_id", "d"),
+                    Column(dialect, "version_id", "s"),
+                )
+            )
+        if request.scope is SearchScope.PUBLISHED:
+            joined = JoinClause(
+                dialect,
+                left_table=joined,
+                right_table=cls.source(dialect, "publications", schema, "pub"),
+                join_type="INNER JOIN",
+                condition=LogicalPredicate(
+                    dialect,
+                    "AND",
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "document_id", "pub"),
+                        Column(dialect, "id", "d"),
+                    ),
+                    ComparisonPredicate(
+                        dialect,
+                        "=",
+                        Column(dialect, "version_id", "pub"),
+                        Column(dialect, "version_id", "s"),
+                    ),
+                    ComparisonPredicate(
+                        dialect, "=", Column(dialect, "active", "pub"), Parameter(dialect, True)
+                    ),
+                    AnyPredicate(
+                        dialect,
+                        Column(dialect, "channel", "pub"),
+                        "=",
+                        cls.text_array(dialect, request.filters.channels or ("web",)),
+                    ),
+                ),
+            )
+        conditions.append(VisibilityPredicate.of(dialect, "d", viewer))
+        conditions.extend(cls.filter_conditions(request.filters, dialect, schema))
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "version_id", "s"),
+                Column(dialect, "document_id", "s"),
+                Column(dialect, "locale", "s"),
+                Column(dialect, "lang", "s"),
+                Column(dialect, "title", "s"),
+                Column(dialect, "body", "s"),
+                Column(dialect, "tsv", "s"),
+                Column(dialect, "tsv_cjk", "s"),
+            ],
+            from_=joined,
+            where=LogicalPredicate(dialect, "AND", *conditions),
+        )
+
+    @classmethod
+    def langs_query(cls, request: SearchRequest, dialect: Any) -> Any:
+        """One row per distinct text-search configuration of the locales."""
+        languages = SearchLanguage.for_locales(request.filters.locales)
+        return QueryStatement(
+            dialect,
+            select=[
+                CastExpression(
+                    dialect,
+                    unnest(dialect, Parameter(dialect, list(languages))),
+                    PostgresRegconfigType(dialect),
+                ).as_("lang")
+            ],
+        )
+
+    @classmethod
+    def q_query(cls, request: SearchRequest, dialect: Any) -> Any:
+        """The parsed tsquery, one per configuration."""
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "lang", "l"),
+                websearch_to_tsquery(
+                    dialect, Parameter(dialect, request.text), config=Column(dialect, "lang", "l")
+                ).as_("ts"),
+            ],
+            from_=cls.source(dialect, "langs", None, "l"),
+        )
+
+    @classmethod
+    def lex_query(cls, dialect: Any) -> Any:
+        """The weighted lexical rank per version, joined to its tsquery."""
+        visible = cls.source(dialect, "visible", None, "v")
+        query = cls.source(dialect, "q", None, "q")
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "document_id", "v"),
+                Column(dialect, "version_id", "v"),
+                Column(dialect, "title", "v"),
+                Column(dialect, "body", "v"),
+                Column(dialect, "locale", "v"),
+                Column(dialect, "lang", "v"),
+                FunctionCall(
+                    dialect,
+                    "MAX",
+                    ts_rank_cd(
+                        dialect,
+                        Column(dialect, "tsv", "v"),
+                        Column(dialect, "ts", "q"),
+                        normalization=32,
+                    ),
+                    is_aggregate=True,
+                ).as_("lexical"),
+            ],
+            from_=JoinClause(
+                dialect,
+                left_table=visible,
+                right_table=query,
+                join_type="INNER JOIN",
+                condition=ComparisonPredicate(
+                    dialect, "=", Column(dialect, "lang", "q"), Column(dialect, "lang", "v")
+                ),
+            ),
+            where=ts_matches(
+                dialect, Column(dialect, "tsv", "v"), Column(dialect, "ts", "q")
+            ),
+            group_by_having=GroupByHavingClause(
+                dialect,
+                group_by=[
+                    Column(dialect, "document_id", "v"),
+                    Column(dialect, "version_id", "v"),
+                    Column(dialect, "title", "v"),
+                    Column(dialect, "body", "v"),
+                    Column(dialect, "locale", "v"),
+                    Column(dialect, "lang", "v"),
+                ],
+            ),
+        )
+
+    @classmethod
+    def cjk_query(cls, request: SearchRequest, dialect: Any, schema: str | None) -> Any:
+        """The bigram rank per version, for CJK scripts only."""
+        visible = cls.source(dialect, "visible", None, "v")
+        primary = FunctionCall(
+            dialect,
+            "split_part",
+            FunctionCall(dialect, "lower", Column(dialect, "locale", "v")),
+            Parameter(dialect, "-"),
+            Parameter(dialect, 1),
+        )
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "document_id", "v"),
+                Column(dialect, "version_id", "v"),
+                FunctionCall(
+                    dialect,
+                    "MAX",
+                    ts_rank_cd(
+                        dialect,
+                        Column(dialect, "tsv_cjk", "v"),
+                        FunctionCall(
+                            dialect,
+                            "search_cjk_query",
+                            Parameter(dialect, request.text),
+                            schema_name=schema,
+                        ),
+                        normalization=32,
+                    ),
+                    is_aggregate=True,
+                ).as_("cjk"),
+            ],
+            from_=visible,
+            where=LogicalPredicate(
+                dialect,
+                "AND",
+                ts_matches(
+                    dialect,
+                    Column(dialect, "tsv_cjk", "v"),
+                    FunctionCall(
+                        dialect,
+                        "search_cjk_query",
+                        Parameter(dialect, request.text),
+                        schema_name=schema,
+                    ),
+                ),
+                AnyPredicate(
+                    dialect,
+                    primary,
+                    "=",
+                    cls.text_array(dialect, cls.CJK_PRIMARIES),
+                ),
+            ),
+            group_by_having=GroupByHavingClause(
+                dialect,
+                group_by=[
+                    Column(dialect, "document_id", "v"),
+                    Column(dialect, "version_id", "v"),
+                ],
+            ),
+        )
+
+    @classmethod
+    def scored_query(cls, dialect: Any, *, cjk: bool) -> Any:
+        """The rank of each version: lexical, or the greater of lexical and bigram."""
+        rank = Column(dialect, "lexical", "l")
+        joined = cls.source(dialect, "lex", None, "l")
+        if cjk:
+            joined = JoinClause(
+                dialect,
+                left_table=joined,
+                right_table=cls.source(dialect, "cjk", None, "c"),
+                join_type="LEFT JOIN",
+                condition=ComparisonPredicate(
+                    dialect, "=", Column(dialect, "version_id", "c"), Column(dialect, "version_id", "l")
+                ),
+            )
+            rank = FunctionCall(
+                dialect,
+                "GREATEST",
+                Column(dialect, "lexical", "l"),
+                FunctionCall(dialect, "COALESCE", Column(dialect, "cjk", "c"), Parameter(dialect, 0)),
+            )
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "document_id", "l"),
+                Column(dialect, "version_id", "l"),
+                Column(dialect, "title", "l"),
+                Column(dialect, "body", "l"),
+                Column(dialect, "locale", "l"),
+                Column(dialect, "lang", "l"),
+                rank.as_("rank_score"),
+            ],
+            from_=joined,
+        )
+
+    @classmethod
+    def final_query(
+        cls,
+        request: SearchRequest,
+        dialect: Any,
+        *,
+        cjk: bool,
+        schema: str | None,
+    ) -> Any:
+        """The projection of the page, with the headline and the document fields."""
+        headline = ts_headline(
+            dialect,
+            FunctionCall(
+                dialect,
+                "concat_ws",
+                Parameter(dialect, " "),
+                Column(dialect, "title", "sc"),
+                Column(dialect, "body", "sc"),
+            ),
+            websearch_to_tsquery(
+                dialect, Parameter(dialect, request.text), config=Column(dialect, "lang", "sc")
+            ),
+            config=Column(dialect, "lang", "sc"),
+            options=cls.HEADLINE_OPTIONS,
+        )
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "document_id", "sc"),
+                Column(dialect, "version_id", "sc"),
+                Column(dialect, "title", "sc"),
+                Column(dialect, "locale", "sc"),
+                Column(dialect, "rank_score", "sc"),
+                headline.as_("headline"),
+                Column(dialect, "slug", "d"),
+                Column(dialect, "updated_at", "d"),
+                Column(dialect, "collection_id", "d"),
+                Column(dialect, "tags", "d"),
+                Column(dialect, "status", "d"),
+            ],
+            from_=JoinClause(
+                dialect,
+                left_table=cls.source(dialect, "scored", None, "sc"),
+                right_table=cls.source(dialect, "documents", schema, "d"),
+                join_type="INNER JOIN",
+                condition=ComparisonPredicate(
+                    dialect, "=", Column(dialect, "id", "d"), Column(dialect, "document_id", "sc")
+                ),
+            ),
+            order_by=cls.order(dialect, request.filters.sort),
+            limit_offset=LimitOffsetClause(
+                dialect,
+                limit=Parameter(dialect, request.limit + 1),
+                offset=Parameter(dialect, request.offset) if request.offset else None,
+            ),
         )
 
     @classmethod
     def filter_conditions(
         cls,
         filters: SearchFilters,
-        parameters: BindParameters,
-    ) -> list[str]:
+        dialect: Any,
+        schema: str | None,
+    ) -> list[Any]:
         """The structured filters, each as a bound predicate."""
-        conditions: list[str] = []
+        conditions: list[Any] = []
         if filters.locales:
-            placeholder = parameters.add(list(filters.locales_as_tags()))
-            conditions.append(f'd."locale" = ANY({placeholder})')
-        if filters.collection_ids:
-            placeholder = parameters.add(list(filters.collection_ids))
-            conditions.append(f'd."collection_id" = ANY({placeholder})')
-        if filters.tag_ids:
-            placeholder = parameters.add(list(filters.tag_ids))
             conditions.append(
-                'EXISTS (SELECT 1 FROM "document_tags" dt'
-                f' WHERE dt."document_id" = d."id" AND dt."tag_id" = ANY({placeholder}))'
+                AnyPredicate(
+                    dialect,
+                    Column(dialect, "locale", "d"),
+                    "=",
+                    cls.text_array(dialect, filters.locales_as_tags()),
+                )
+            )
+        if filters.collection_ids:
+            conditions.append(
+                AnyPredicate(
+                    dialect,
+                    Column(dialect, "collection_id", "d"),
+                    "=",
+                    CastExpression(
+                        dialect,
+                        Parameter(dialect, list(filters.collection_ids)),
+                        ArrayType(dialect, element_type=UUIDType(dialect)),
+                    ),
+                )
+            )
+        if filters.tag_ids:
+            conditions.append(
+                ExistsPredicate(
+                    dialect,
+                    Subquery(
+                        dialect,
+                        QueryStatement(
+                            dialect,
+                            select=[Parameter(dialect, 1)],
+                            from_=cls.source(dialect, "document_tags", schema, "dt"),
+                            where=LogicalPredicate(
+                                dialect,
+                                "AND",
+                                ComparisonPredicate(
+                                    dialect,
+                                    "=",
+                                    Column(dialect, "document_id", "dt"),
+                                    Column(dialect, "id", "d"),
+                                ),
+                                AnyPredicate(
+                                    dialect,
+                                    Column(dialect, "tag_id", "dt"),
+                                    "=",
+                                    CastExpression(
+                                        dialect,
+                                        Parameter(dialect, list(filters.tag_ids)),
+                                        ArrayType(dialect, element_type=UUIDType(dialect)),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                )
             )
         if filters.block_types:
-            conditions.append(cls.block_type_predicate(filters, parameters))
+            conditions.append(cls.block_type_predicate(filters, dialect))
         if filters.status:
-            placeholder = parameters.add(list(filters.statuses_as_values()))
-            conditions.append(f'd."status" = ANY({placeholder})')
+            conditions.append(
+                AnyPredicate(
+                    dialect,
+                    Column(dialect, "status", "d"),
+                    "=",
+                    cls.text_array(dialect, filters.statuses_as_values()),
+                )
+            )
         if filters.updated_after is not None:
-            placeholder = parameters.add(filters.updated_after)
-            conditions.append(f'd."updated_at" >= {placeholder}')
+            conditions.append(
+                ComparisonPredicate(
+                    dialect,
+                    ">=",
+                    Column(dialect, "updated_at", "d"),
+                    Parameter(dialect, filters.updated_after),
+                )
+            )
         if filters.updated_before is not None:
-            placeholder = parameters.add(filters.updated_before)
-            conditions.append(f'd."updated_at" <= {placeholder}')
+            conditions.append(
+                ComparisonPredicate(
+                    dialect,
+                    "<=",
+                    Column(dialect, "updated_at", "d"),
+                    Parameter(dialect, filters.updated_before),
+                )
+            )
         return conditions
 
     @classmethod
-    def block_type_predicate(cls, filters: SearchFilters, parameters: BindParameters) -> str:
+    def block_type_predicate(cls, filters: SearchFilters, dialect: Any) -> Any:
         """A predicate matching any requested block type anywhere in the tree.
 
         One ``jsonb_path_exists`` per type: the type value is bound (as the
@@ -367,91 +781,39 @@ class LexicalSearchQuery:
         to use only where duplicate matches are harmless -- existence is
         exactly that case.
         """
-        alternatives: list[str] = []
-        for kind in filters.block_types:
-            value = parameters.add(kind.value)
-            alternatives.append(
-                "jsonb_path_exists(v.\"blocks\", '$.**.type ? (@ == $kind)'::jsonpath,"
-                f" jsonb_build_object('kind', {value}::text))"
+        alternatives = [
+            jsonb_path_exists(
+                dialect,
+                Column(dialect, "blocks", "v"),
+                "$.**.type ? (@ == $kind)",
+                {"kind": kind.value},
             )
-        return "(" + " OR ".join(alternatives) + ")"
+            for kind in filters.block_types
+        ]
+        return LogicalPredicate(dialect, "OR", *alternatives)
 
     @classmethod
-    def assemble(
-        cls,
-        *,
-        visible: str,
-        languages: str,
-        text: str,
-        cjk: bool,
-        cjk_rank: str,
-        cjk_match: str,
-        headline: str,
-        limit: str,
-        offset: str,
-        sort: SearchSort,
-    ) -> str:
-        """Join the CTEs and the final projection around the bound fragments."""
-        cjk_cte = ""
-        cjk_join = ""
-        rank = 'l."lexical"'
-        if cjk:
-            cjk_cte = (
-                ",\n cjk AS (\n"
-                '    SELECT v."document_id", v."version_id",'
-                f' max(ts_rank_cd(v."tsv_cjk", "search_cjk_query"({cjk_rank}), 32)) AS "cjk"\n'
-                "      FROM visible v\n"
-                f'     WHERE v."tsv_cjk" @@ "search_cjk_query"({cjk_match})\n'
-                f"       AND split_part(lower(v.\"locale\"), '-', 1) IN {cls.CJK_PRIMARIES}\n"
-                '     GROUP BY v."document_id", v."version_id"\n'
-                ")"
-            )
-            cjk_join = ' LEFT JOIN cjk c ON c."version_id" = l."version_id"'
-            rank = 'greatest(l."lexical", coalesce(c."cjk", 0))'
-        return (
-            f"WITH visible AS (\n{visible}\n"
-            "), langs AS (\n"
-            f'    SELECT unnest({languages}::text[])::regconfig AS "lang"\n'
-            "), q AS (\n"
-            '    SELECT l."lang", websearch_to_tsquery(l."lang",'
-            f' {text}) AS "ts"\n'
-            "      FROM langs l\n"
-            "), lex AS (\n"
-            '    SELECT v."document_id", v."version_id", v."title", v."body",'
-            ' v."locale", v."lang",\n'
-            '           max(ts_rank_cd(v."tsv", q."ts", 32)) AS "lexical"\n'
-            "      FROM visible v\n"
-            '      JOIN q ON q."lang" = v."lang"\n'
-            '     WHERE v."tsv" @@ q."ts"\n'
-            '     GROUP BY v."document_id", v."version_id", v."title",'
-            ' v."body", v."locale", v."lang"\n'
-            f"){cjk_cte},\n scored AS (\n"
-            '    SELECT l."document_id", l."version_id", l."title", l."body",'
-            ' l."locale", l."lang",\n'
-            f'           {rank} AS "rank_score"\n'
-            f"      FROM lex l{cjk_join}\n"
-            ")\n"
-            'SELECT sc."document_id", sc."version_id", sc."title", sc."locale",'
-            ' sc."rank_score",\n'
-            '       ts_headline(sc."lang", sc."title" || \' \' || sc."body",\n'
-            f'                   websearch_to_tsquery(sc."lang", {headline}),\n'
-            f"                   '{cls.HEADLINE_OPTIONS}') AS \"headline\",\n"
-            '       d."slug", d."updated_at", d."collection_id", d."tags", d."status"\n'
-            "  FROM scored sc\n"
-            '  JOIN "documents" d ON d."id" = sc."document_id"\n'
-            f" ORDER BY {cls.order(sort)}\n"
-            f" LIMIT {limit}" + (f"\n OFFSET {offset}" if offset else "")
-        )
-
-    @classmethod
-    def order(cls, sort: SearchSort) -> str:
+    def order(cls, dialect: Any, sort: SearchSort) -> Any:
         """The stable order of the page, always ending in the document id."""
         if sort is SearchSort.RECENT:
-            return 'd."updated_at" DESC, sc."rank_score" DESC, sc."document_id"'
-        if sort is SearchSort.TITLE:
-            return 'd."title" ASC, sc."rank_score" DESC, sc."document_id"'
-        return 'sc."rank_score" DESC, d."updated_at" DESC, sc."document_id"'
-
+            expressions = [
+                (Column(dialect, "updated_at", "d"), "DESC"),
+                (Column(dialect, "rank_score", "sc"), "DESC"),
+                (Column(dialect, "document_id", "sc"), "ASC"),
+            ]
+        elif sort is SearchSort.TITLE:
+            expressions = [
+                (Column(dialect, "title", "d"), "ASC"),
+                (Column(dialect, "rank_score", "sc"), "DESC"),
+                (Column(dialect, "document_id", "sc"), "ASC"),
+            ]
+        else:
+            expressions = [
+                (Column(dialect, "rank_score", "sc"), "DESC"),
+                (Column(dialect, "updated_at", "d"), "DESC"),
+                (Column(dialect, "document_id", "sc"), "ASC"),
+            ]
+        return OrderByClause(dialect, expressions=expressions)
 
 class ProjectionQuery:
     """The one-statement backfill of a projection row.
