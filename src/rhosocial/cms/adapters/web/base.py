@@ -65,9 +65,15 @@ class BrowserAuthenticator(Protocol):
 
 @dataclass(frozen=True)
 class CsrfGuard:
-    """The double-submit decision for a write request."""
+    """The double-submit decision for a write request.
 
-    cookie_name: str = "csrf_token"
+    ``cookie_name`` is the deployment's ``CMS_WEB_CSRF_COOKIE`` and is required;
+    ``field_name`` and ``header_name`` are this application's own protocol
+    (the form field and header its templates and scripts already use), so the
+    page and the guard agree without either being configurable.
+    """
+
+    cookie_name: str
     field_name: str = "csrf_token"
     header_name: str = "X-CSRF-Token"
 
@@ -95,9 +101,14 @@ class CsrfGuard:
 
 @dataclass(frozen=True)
 class LoginRedirect:
-    """Where an anonymous browser is sent, with the page it wanted."""
+    """Where an anonymous browser is sent, with the page it wanted.
 
-    login_url: str = "/auth/login"
+    The URL is the deployment's ``CMS_WEB_LOGIN_URL``; there is no built-in one,
+    because whether the identity application lives beside this CMS or on its own
+    origin is a deployment decision.
+    """
+
+    login_url: str
 
     def location(self, next_path: str, *, origin: str = "") -> str:
         """The login URL carrying ``next`` as a query parameter.

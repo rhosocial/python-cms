@@ -137,12 +137,15 @@ class LocalIdentityResolver:
     Constructing it needs either both authenticators (tests and embedding) or
     an installed provider. Anything else raises
     :class:`LocalIdentityUnavailableError` instead of leaving a resolver that fails
-    on every request.
+    on every request. ``session_cookie`` is the deployment's
+    ``CMS_IDENTITY_SESSION_COOKIE`` and is required: the resolver reads that name
+    and never a built-in one.
     """
 
     def __init__(
         self,
         *,
+        session_cookie: str,
         authenticate_session: Callable[[str], Awaitable[Any | None]] | None = None,
         authenticate_token: Callable[[str], Awaitable[Any | None]] | None = None,
     ) -> None:
@@ -152,6 +155,7 @@ class LocalIdentityResolver:
             provider_session, provider_token = LocalIdentityProvider.authenticators()
             session = session or provider_session
             token = token or provider_token
+        self._session_cookie = session_cookie
         self._authenticate_session = session
         self._authenticate_token = token
 
@@ -181,7 +185,7 @@ class LocalIdentityResolver:
             # The session cookie carries no scope vocabulary; RBAC expansion is
             # the authorization layer's job, not this adapter's.
             return Principal(subject=str(authenticated.user.id))
-        if Credentials.session(cookies) is not None:
+        if Credentials.session(cookies, self._session_cookie) is not None:
             return None
         bearer = Credentials.bearer(headers)
         if bearer is None:
@@ -194,7 +198,7 @@ class LocalIdentityResolver:
         The returned row is the provider's own value: the Web adapter reads the
         stored CSRF digest from it and never issues SQL itself.
         """
-        session = Credentials.session(cookies)
+        session = Credentials.session(cookies, self._session_cookie)
         if session is None:
             return None
         return await self._authenticate_session(session)
