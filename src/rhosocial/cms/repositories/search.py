@@ -918,8 +918,14 @@ class ProjectionQuery:
         locale = document.locale.root
 
         def lang() -> Any:
+            # The locale is a bound parameter, and a bare parameter reaches the
+            # function as ``unknown``; Postgres cannot resolve the overload
+            # from that, so the cast names the argument's type.
             return FunctionCall(
-                dialect, "search_lang", Parameter(dialect, locale), schema_name=schema
+                dialect,
+                "search_lang",
+                CastExpression(dialect, Parameter(dialect, locale), TextType(dialect)),
+                schema_name=schema,
             )
 
         def weighted(text: Any, weight: str) -> Any:
