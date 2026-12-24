@@ -48,6 +48,7 @@ from rhosocial.activerecord.backend.expression import (
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
+    SelectSource,
     SetOperation,
     Subquery,
     TableFunctionExpression,
@@ -891,10 +892,13 @@ class ProjectionQuery:
             dialect,
             into=Table(dialect, "document_search", schema_name=schema),
             columns=list(cls.COLUMNS),
-            source=QueryStatement(
+            source=SelectSource(
                 dialect,
-                select=cls.values(
-                    document, version, extractor_version, dialect, schema
+                QueryStatement(
+                    dialect,
+                    select=cls.values(
+                        document, version, extractor_version, dialect, schema
+                    ),
                 ),
             ),
             or_ignore=True,
