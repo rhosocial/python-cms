@@ -79,7 +79,6 @@ VIEWER = Viewer(subject="bob")
 DIALECT = PostgresDialect((17, 0, 0))
 
 
-
 def _lexical(*args: Any, **kwargs: Any) -> Any:
     return LexicalSearchQuery(*args, dialect=DIALECT, **kwargs).to_sql()
 
@@ -1136,6 +1135,26 @@ class TestSqlPredicate:
         assert statement_sql.count("%s") == len(statement_params)
 
 
+class TestProjectionInsert:
+    """The projection is one INSERT ... SELECT, and it must render as one."""
+
+    def test_the_insert_selects_its_rows_instead_of_holding_a_bare_query(self) -> None:
+        from rhosocial.cms.repositories.search import ProjectionQuery
+
+        detail = Fixtures.detail()
+        statement_sql, statement_params = ProjectionQuery.build(
+            detail.document,
+            detail.head,
+            extractor_version=1,
+            dialect=DIALECT,
+            schema="tenant_cms",
+        ).to_sql()
+
+        assert statement_sql.startswith('INSERT INTO "tenant_cms"."document_search"')
+        assert "SELECT" in statement_sql
+        assert statement_sql.count("%s") == len(statement_params)
+
+
 class TestProjectionDdl:
     """The projection table, its indexes and the text-search statements."""
 
@@ -1177,9 +1196,7 @@ class TestProjectionDdl:
             'ON "document_search" USING GIN ("tsv_cjk") WHERE "tsv_cjk" IS NOT NULL'
         ) in joined
 
-    def test_the_search_functions_are_emitted(
-        self, statements: tuple[str, ...]
-    ) -> None:
+    def test_the_search_functions_are_emitted(self, statements: tuple[str, ...]) -> None:
         joined = "\n".join(statements)
         for name in (
             '"search_lang"',
