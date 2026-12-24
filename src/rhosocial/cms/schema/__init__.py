@@ -97,8 +97,8 @@ class CmsSchema:
 
         The statements are the named queries' rendered form, so describing or
         testing the schema never restates it. ``schema`` is the deployment's
-        namespace: it is created when absent, and it is handed to the raw SQL
-        that must name objects itself (a function body cannot rely on a
+        namespace: it is created when absent, and it is handed to the function
+        bodies that must name objects themselves (a body cannot rely on a
         session ``search_path``). Generated statements stay unqualified and
         are qualified by the backend.
         """
