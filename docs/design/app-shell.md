@@ -58,7 +58,10 @@ deployment choice:
 - `AsyncContainer` owns what must be opened and closed: the storage pool
   (`PostgresStorage`, an `AsyncBackendPool` of `AsyncPostgresBackend`
   connections) and, in `local` identity mode, the bundled user app's models
-  (`LocalIdentityBootstrap`).
+  (`LocalIdentityBootstrap`). The `local` provider belongs to a user-application
+  layout that was never merged; selecting it raises
+  `LocalIdentityUnavailableError` instead of importing it, so `agentplane` is
+  the deployable identity system.
 - No domain module knows the identity system's name. The local/agentplane
   switch exists only here; `adapters/identity/access.py` converts the CMS
   principal to agentplane's two shapes (Access resolver and MCP
