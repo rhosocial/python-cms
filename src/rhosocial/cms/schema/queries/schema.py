@@ -10,11 +10,13 @@ from rhosocial.activerecord.backend.expression import CreateSchemaStatement
 from rhosocial.activerecord.backend.expression.objects import Schema
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from ...tables import SCHEMA
 
+def cms_schema(dialect: PostgresDialect, schema: str) -> CreateSchemaStatement:
+    """``CREATE SCHEMA IF NOT EXISTS <schema>`` for the deployment's namespace.
 
-def cms_schema(dialect: PostgresDialect, schema: str = SCHEMA) -> CreateSchemaStatement:
-    """``CREATE SCHEMA IF NOT EXISTS <schema>`` for the deployment's namespace."""
+    ``schema`` is the deployment's ``CMS_DB_SCHEMA`` and is required: the CLI
+    supplies it with ``--param schema=<value>``.
+    """
     return CreateSchemaStatement(
         dialect,
         Schema(dialect, schema),

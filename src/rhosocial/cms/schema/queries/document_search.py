@@ -19,7 +19,6 @@ from rhosocial.activerecord.backend.impl.postgres.expression.statements.ddl impo
     PostgresDropTriggerStatement,
 )
 
-from ...tables import SCHEMA
 from ..document_search import (
     DocumentSearchTable,
     SearchDdl,
@@ -48,7 +47,7 @@ def gin_document_search_cjk(dialect: PostgresDialect) -> CreateIndexStatement:
 
 def search_lang(
     dialect: PostgresDialect,
-    schema: str = SCHEMA,
+    schema: str,
 ) -> PostgresCreateFunctionDdlStatement:
     """The ``search_lang(locale)`` text-search configuration function."""
     return SearchDdl.search_lang(dialect, schema)
@@ -56,7 +55,7 @@ def search_lang(
 
 def search_cjk(
     dialect: PostgresDialect,
-    schema: str = SCHEMA,
+    schema: str,
 ) -> PostgresCreateFunctionDdlStatement:
     """The ``search_cjk(text)`` character-bigram function."""
     return SearchDdl.search_cjk(dialect, schema)
@@ -64,7 +63,7 @@ def search_cjk(
 
 def search_cjk_query(
     dialect: PostgresDialect,
-    schema: str = SCHEMA,
+    schema: str,
 ) -> PostgresCreateFunctionDdlStatement:
     """The ``search_cjk_query(text)`` bigram query function."""
     return SearchDdl.search_cjk_query(dialect, schema)
@@ -72,7 +71,7 @@ def search_cjk_query(
 
 def search_text(
     dialect: PostgresDialect,
-    schema: str = SCHEMA,
+    schema: str,
 ) -> PostgresCreateFunctionDdlStatement:
     """The ``search_text(blocks)`` block-tree extraction function."""
     return SearchDdl.search_text(dialect, schema)

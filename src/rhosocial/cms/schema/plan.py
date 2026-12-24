@@ -5,10 +5,12 @@ This is the single ordered list of the schema's statements. A deployment
 applies it with the backend CLI, one named query at a time:
 
     python -m rhosocial.activerecord.backend.impl.postgres \
-        named-expression <name> --param schema=cms ...
+        named-expression <name> --param schema=<CMS_DB_SCHEMA> ...
 
-``CREATE_QUERIES`` walks forward (a referenced table before the table
-pointing at it); ``DROP_QUERIES`` walks backward. The deployment schema
+``--param schema=`` is required by the queries whose SQL names an object
+itself (``cms_schema`` and the search functions); the others take no
+parameters. ``CREATE_QUERIES`` walks forward (a referenced table before the
+table pointing at it); ``DROP_QUERIES`` walks backward. The deployment schema
 itself is created by ``CREATE_SCHEMA_QUERY`` and never dropped: another
 application may share the database.
 """

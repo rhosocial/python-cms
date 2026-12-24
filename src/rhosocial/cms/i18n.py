@@ -158,7 +158,9 @@ DEFAULT_LOCALE = "en"
 AUTO = "auto"
 FIXED = "fixed"
 
-#: The host-scoped preference cookie; the identity app reads the same name.
+#: The preference cookie's default name; a settings default only. The policy
+#: takes the cookie name from ``Settings.locale_cookie``, so a deployment that
+#: renames it (``CMS_LOCALE_COOKIE``) is honoured on every path.
 LOCALE_COOKIE = "RHOSOCIAL_LOCALE"
 
 #: Where the package keeps its catalogues.
@@ -188,13 +190,15 @@ class LocalePolicy:
     only Chinese catalogue.
     """
 
+    cookie: str
+    """The preference cookie's name; a deployment value, never a default."""
+
     mode: str = AUTO
     default: str = DEFAULT_LOCALE
     fixed: str = DEFAULT_LOCALE
     available: frozenset[str] = frozenset({DEFAULT_LOCALE})
     rtl: frozenset[str] = RTL_LOCALES
     labels: Mapping[str, str] = field(default_factory=dict)
-    cookie: str = LOCALE_COOKIE
 
     #: The United Nations working languages, in menu order.
     UN_LANGUAGES = ("en", "zh-CN", "ar", "fr", "ru", "es")
@@ -326,13 +330,15 @@ class Locales:
         mode: str = AUTO,
         default: str = DEFAULT_LOCALE,
         fixed: str = DEFAULT_LOCALE,
-        cookie: str = LOCALE_COOKIE,
+        cookie: str,
     ) -> LocalePolicy:
         """A policy over the catalogues: ``<dir>/<code>/LC_MESSAGES/messages.po``.
 
         An optional ``<dir>/<code>/locale.json`` may override the name and
         declare a right-to-left direction, so a deployment adds a language
-        without code. Earlier directories win.
+        without code. Earlier directories win. ``cookie`` is the deployment's
+        preference-cookie name and is required: the caller passes
+        ``Settings.locale_cookie``.
         """
         available: dict[str, None] = {}
         labels: dict[str, str] = {}
@@ -375,6 +381,9 @@ class Locales:
         Language discovery scans one level below each root for
         ``<code>/LC_MESSAGES/messages.po``, so the roots are the component
         directories, not ``locales`` itself (which now holds components).
+        The preference-cookie name is the deployment's own
+        (``Settings.locale_cookie``); :data:`LOCALE_COOKIE` is only its
+        declared default, used when no settings object is available.
         """
         extras = [
             part.strip()
@@ -387,7 +396,7 @@ class Locales:
             mode=str(getattr(settings, "locale_mode", AUTO)),
             default=DEFAULT_LOCALE,
             fixed=str(getattr(settings, "locale", DEFAULT_LOCALE)),
-            cookie=LOCALE_COOKIE,
+            cookie=str(getattr(settings, "locale_cookie", LOCALE_COOKIE)),
         )
 
     @classmethod

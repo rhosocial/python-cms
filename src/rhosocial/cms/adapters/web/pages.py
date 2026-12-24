@@ -1047,11 +1047,11 @@ class CmsWebSurface:
 
     # --- language ---------------------------------------------------------
 
-    @staticmethod
-    def language(request: Request) -> i18n.WebLanguage:
+    def language(self, request: Request) -> i18n.WebLanguage:
         """The request's language: cookie, then header, then English."""
+        cookie_name = self._container.settings.locale_cookie
         return i18n.language(
-            cookie=request.cookies.get(i18n.LOCALE_COOKIE),
+            cookie=request.cookies.get(cookie_name),
             accept_language=request.headers.get("accept-language"),
         )
 
@@ -1560,7 +1560,7 @@ class CmsWebSurface:
         response = RedirectResponse(self.safe_next(target), status_code=303)
         if matched is not None:
             response.set_cookie(
-                i18n.LOCALE_COOKIE,
+                self._container.settings.locale_cookie,
                 matched,
                 max_age=365 * 24 * 3600,
                 path=self._links.base_path or "/",
