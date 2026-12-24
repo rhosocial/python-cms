@@ -1804,25 +1804,26 @@ Every degrade is visible; no silent change of meaning.
 
 ## 13. Migration and DDL ownership
 
-- **Where:** `src/rhosocial/cms/schema/search.py` (`DocumentSearchTable`,
+- **Where:** `src/rhosocial/cms/schema/document_search.py` (`DocumentSearchTable`,
   `SearchEmbeddingTable`, `SearchEmbeddingJobTable` subclasses of `TableDdl`), added
   to `CmsSchema.TABLES` after `DocumentVersionsTable` (creation order) and to
   `ALL_TABLES` at the end (so `DROP_ORDER` drops them first). Names unqualified,
   schema from `CMS_DB_SCHEMA` via `search_path`; no model names a schema.
-- **What `CmsDdl` cannot express today**, and the minimal extension:
-  `CmsDdl.index` (`schema/_ddl.py:143`) has no `index_type`, no opclass and no
-  expression columns, while `CreateIndexStatement` already accepts `index_type`
-  (`USING <type>`) and expression columns. Add `index_type: str | None`,
-  `expressions: list[BaseExpression] | None` and `opclasses: list[str] | None`
-  (the precedent is `tags.md` §"module edits"). The PG-specific indexes
-  (`gin ... gin_trgm_ops`, `hnsw ... vector_cosine_ops`) are exactly the ones
-  needing it.
+- **What `TableDdl.index` cannot express:** no `index_type`, opclass or expression
+  column, so the PostgreSQL-only indexes are declared directly with the backend's
+  typed node — `PostgresCreateIndexExpression` carries `index_type`, `opclasses`
+  and `with_options`, and the HNSW index uses exactly that. The plain-index builder
+  stays the plain case.
 - **What no expression layer can express:** `CREATE OR REPLACE FUNCTION`
-  (`search_lang`, `search_text`, `search_cjk`, `search_cjk_query`) and the
-  `CREATE TRIGGER`. `schema/search.py` emits them as raw statements in the
-  `create_statements` list (the schema package already emits raw SQL for the
-  deployment's numbered files `01..31.sql`). `CREATE OR REPLACE` is idempotent;
-  the trigger is `DROP TRIGGER IF EXISTS` + `CREATE TRIGGER`.
+  (`search_lang`, `search_text`, `search_cjk`, `search_cjk_query`) needs
+  `IMMUTABLE`/`STRICT`/`PARALLEL SAFE`, which `CreateFunctionStatement` does not
+  model, and the optional trigram indexes live in a conditional `DO` block that has
+  no node. Those statements stay raw (a `RawSQL` node in their named query), so
+  they remain idempotent; the trigger is `DROP TRIGGER IF EXISTS`.
+- **Who applies it:** the deployment, through the backend CLI over the named
+  queries in `schema/queries/`, ordered by `schema/plan.py`
+  (`CREATE_SCHEMA_QUERY` + `CREATE_QUERIES`); the application never issues DDL.
+
 - **No migration runner.** The package's rule is "the DDL is the schema, everything
   is `IF NOT EXISTS`, no in-place upgrade". Consequences:
   1. the new tables appear on the next deployment (schema `cms` already exists);

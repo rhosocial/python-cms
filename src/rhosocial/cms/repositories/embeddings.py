@@ -60,6 +60,7 @@ from rhosocial.activerecord.backend.expression import (
     OnConflictClause,
     OrderByClause,
     OrderByItem,
+    Parameter,
     QueryStatement,
     ReturningClause,
     SQLPredicate,
@@ -67,18 +68,10 @@ from rhosocial.activerecord.backend.expression import (
     UpdateStatement,
     ValuesSource,
 )
-
-#: The inline value expression was called ``Literal`` and is ``Parameter`` after
-#: the parameter refactor; both take ``(dialect, value, inline=...)``.
-try:  # pragma: no cover - the branch is the core version, not CMS logic
-    from rhosocial.activerecord.backend.expression import Parameter as Literal
-except ImportError:  # pragma: no cover
-    from rhosocial.activerecord.backend.expression import Literal
-from rhosocial.activerecord.backend.expression.objects import Table
-from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
 from rhosocial.activerecord.backend.expression.functions.cast_expression import (
     CastExpression,
 )
+from rhosocial.activerecord.backend.expression.objects import Table
 from rhosocial.activerecord.backend.expression.types.array import ArrayType
 from rhosocial.activerecord.backend.expression.types.integer import SmallIntType
 from rhosocial.activerecord.backend.expression.types.numeric import DoubleType
@@ -401,10 +394,10 @@ class EmbeddingQuery:
             dialect,
             [
                 [
-                    Literal(dialect, job.document_id),
-                    Literal(dialect, job.version_id),
-                    Literal(dialect, job.block_id),
-                    Literal(dialect, int(job.part)),
+                    Parameter(dialect, job.document_id),
+                    Parameter(dialect, job.version_id),
+                    Parameter(dialect, job.block_id),
+                    Parameter(dialect, int(job.part)),
                 ]
                 for job in jobs
             ],
@@ -445,7 +438,7 @@ class EmbeddingQuery:
                         dialect,
                         "=",
                         Column(dialect, "state"),
-                        Literal(dialect, state.value),
+                        Parameter(dialect, state.value),
                     )
                     for state in (EmbeddingJobState.PENDING, EmbeddingJobState.FAILED)
                 ),
@@ -454,7 +447,7 @@ class EmbeddingQuery:
                 dialect,
                 "<",
                 Column(dialect, "attempts"),
-                Literal(dialect, max_attempts),
+                Parameter(dialect, max_attempts),
             ),
         )
         selectable = QueryStatement(
@@ -471,8 +464,8 @@ class EmbeddingQuery:
                 dialect,
                 table=table,
                 assignments={
-                    "state": Literal(dialect, EmbeddingJobState.RUNNING.value),
-                    "updated_at": Literal(dialect, now),
+                    "state": Parameter(dialect, EmbeddingJobState.RUNNING.value),
+                    "updated_at": Parameter(dialect, now),
                 },
                 where=InPredicate(dialect, Column(dialect, "id"), Subquery(dialect, selectable)),
                 returning=ReturningClause(dialect, [AllColumnsWildcard(dialect)]),
@@ -501,19 +494,19 @@ class EmbeddingQuery:
                         dialect,
                         "=",
                         Column(dialect, "content_hash"),
-                        Literal(dialect, content_hash),
+                        Parameter(dialect, content_hash),
                     ),
                     ComparisonPredicate(
                         dialect,
                         "=",
                         Column(dialect, "model"),
-                        Literal(dialect, model),
+                        Parameter(dialect, model),
                     ),
                     ComparisonPredicate(
                         dialect,
                         "=",
                         Column(dialect, "dims"),
-                        Literal(dialect, dims),
+                        Parameter(dialect, dims),
                     ),
                 ),
                 limit_offset=LimitOffsetClause(dialect, limit=1),
@@ -609,9 +602,7 @@ class EmbeddingQuery:
             ),
             order_by=OrderByClause(
                 dialect,
-                expressions=[
-                    (vector_cosine_distance(dialect, embedding, query_vector), "ASC")
-                ],
+                expressions=[(vector_cosine_distance(dialect, embedding, query_vector), "ASC")],
             ),
             limit_offset=LimitOffsetClause(dialect, limit=Parameter(dialect, limit)),
         )
@@ -632,7 +623,7 @@ class EmbeddingQuery:
             dialect,
             "AND",
             *(
-                ComparisonPredicate(dialect, "=", Column(dialect, name), Literal(dialect, value))
+                ComparisonPredicate(dialect, "=", Column(dialect, name), Parameter(dialect, value))
                 for name, value in pairs
             ),
         )
@@ -658,16 +649,16 @@ class EmbeddingQuery:
             dialect,
             [
                 [
-                    Literal(dialect, record.id),
-                    Literal(dialect, target.document_id),
-                    Literal(dialect, target.version_id),
-                    Literal(dialect, target.block_id),
-                    Literal(dialect, int(target.part)),
-                    Literal(dialect, target.model),
-                    Literal(dialect, target.dims),
-                    Literal(dialect, target.content_hash),
-                    Literal(dialect, record.vector.to_text()),
-                    Literal(dialect, record.created_at),
+                    Parameter(dialect, record.id),
+                    Parameter(dialect, target.document_id),
+                    Parameter(dialect, target.version_id),
+                    Parameter(dialect, target.block_id),
+                    Parameter(dialect, int(target.part)),
+                    Parameter(dialect, target.model),
+                    Parameter(dialect, target.dims),
+                    Parameter(dialect, target.content_hash),
+                    Parameter(dialect, record.vector.to_text()),
+                    Parameter(dialect, record.created_at),
                 ]
             ],
         )
@@ -704,9 +695,9 @@ class EmbeddingQuery:
                 dialect,
                 table=Table(dialect, SEARCH_EMBEDDING),
                 assignments={
-                    "content_hash": Literal(dialect, record.target.content_hash),
-                    "embedding": Literal(dialect, record.vector.to_text()),
-                    "created_at": Literal(dialect, record.created_at),
+                    "content_hash": Parameter(dialect, record.target.content_hash),
+                    "embedding": Parameter(dialect, record.vector.to_text()),
+                    "created_at": Parameter(dialect, record.created_at),
                 },
                 where=cls.target_predicate(dialect, record.target),
             )
@@ -722,17 +713,17 @@ class EmbeddingQuery:
                 dialect,
                 table=Table(dialect, SEARCH_EMBEDDING_JOB),
                 assignments={
-                    "state": Literal(dialect, job.state.value),
-                    "attempts": Literal(dialect, job.attempts),
-                    "model": Literal(dialect, job.model),
-                    "last_error": Literal(dialect, job.last_error),
-                    "updated_at": Literal(dialect, job.updated_at),
+                    "state": Parameter(dialect, job.state.value),
+                    "attempts": Parameter(dialect, job.attempts),
+                    "model": Parameter(dialect, job.model),
+                    "last_error": Parameter(dialect, job.last_error),
+                    "updated_at": Parameter(dialect, job.updated_at),
                 },
                 where=ComparisonPredicate(
                     dialect,
                     "=",
                     Column(dialect, "id"),
-                    Literal(dialect, job.id),
+                    Parameter(dialect, job.id),
                 ),
             )
         )

@@ -28,9 +28,10 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import DOCUMENT_TAGS, DOCUMENTS, IX_DOCUMENT_TAGS_TAG, TAGS
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class DocumentTagsTable(TableDdl):
@@ -39,37 +40,41 @@ class DocumentTagsTable(TableDdl):
     NAME = DOCUMENT_TAGS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column(
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "tag_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(TAGS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("assigned_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("assigned_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "assigned_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "assigned_at", TimestampTzType(dialect), not_null=True),
             ],
-            table_constraints=[ddl.primary_key("document_id", "tag_id")],
+            table_constraints=[cls.primary_key(dialect, "document_id", "tag_id")],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        return (
-            ddl.index(
-                IX_DOCUMENT_TAGS_TAG,
-                cls.NAME,
-                ["tag_id", "document_id"],
-            ),
-        )
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
+        return (cls.ix_document_tags_tag(dialect),)
+
+    @classmethod
+    def ix_document_tags_tag(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_document_tags_tag`` index."""
+        return cls.index(dialect, IX_DOCUMENT_TAGS_TAG, cls.NAME, ["tag_id", "document_id"])

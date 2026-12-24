@@ -36,6 +36,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     COPILOT_SESSIONS,
@@ -44,7 +45,7 @@ from ..tables import (
     IX_COPILOT_TURNS_LEASE,
     IX_COPILOT_TURNS_SESSION,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 #: The lifecycle state that accepts events; the reaper's partial index predicate.
 RUNNING_STATE = "running"
@@ -56,44 +57,60 @@ class CopilotTurnsTable(TableDdl):
     NAME = COPILOT_TURNS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("turn_id", UUIDType(dialect), primary_key=True),
-                ddl.column(
+                cls.column(dialect, "turn_id", UUIDType(dialect), primary_key=True),
+                cls.column(
+                    dialect,
                     "session_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(COPILOT_SESSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("owner", VarCharType(dialect, 255), not_null=True),
-                ddl.column("state", VarCharType(dialect, 20), not_null=True),
-                ddl.column("started_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("updated_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("lease_expires_at", TimestampTzType(dialect), not_null=True),
-                ddl.column(
+                cls.column(dialect, "owner", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "state", VarCharType(dialect, 20), not_null=True),
+                cls.column(dialect, "started_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "lease_expires_at", TimestampTzType(dialect), not_null=True),
+                cls.column(
+                    dialect,
                     "last_seq",
                     IntegerType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("last_seq", 0),
+                    check=cls.at_least(dialect, "last_seq", 0),
                 ),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(IX_COPILOT_TURNS_SESSION, cls.NAME, ["session_id"]),
-            ddl.index(
-                IX_COPILOT_TURNS_LEASE,
-                cls.NAME,
-                ["lease_expires_at"],
-                where=ddl.equals("state", RUNNING_STATE),
-            ),
+            cls.ix_copilot_turns_session(dialect),
+            cls.ix_copilot_turns_lease(dialect),
+        )
+
+    @classmethod
+    def ix_copilot_turns_session(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_copilot_turns_session`` index."""
+        return cls.index(dialect, IX_COPILOT_TURNS_SESSION, cls.NAME, ["session_id"])
+
+    @classmethod
+    def ix_copilot_turns_lease(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_copilot_turns_lease`` index."""
+        return cls.index(
+            dialect,
+            IX_COPILOT_TURNS_LEASE,
+            cls.NAME,
+            ["lease_expires_at"],
+            where=cls.equals(dialect, "state", RUNNING_STATE),
         )
 
 
@@ -103,33 +120,38 @@ class CopilotTurnEventsTable(TableDdl):
     NAME = COPILOT_TURN_EVENTS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column(
+                cls.column(
+                    dialect,
                     "turn_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(COPILOT_TURNS, "turn_id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("session_id", UUIDType(dialect), not_null=True),
-                ddl.column(
+                cls.column(dialect, "session_id", UUIDType(dialect), not_null=True),
+                cls.column(
+                    dialect,
                     "seq",
                     IntegerType(dialect),
                     not_null=True,
-                    check=ddl.at_least("seq", 1),
+                    check=cls.at_least(dialect, "seq", 1),
                 ),
-                ddl.column("event", JsonBType(dialect), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "event", JsonBType(dialect), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
             ],
             table_constraints=[
-                ddl.primary_key("turn_id", "seq"),
+                cls.primary_key(dialect, "turn_id", "seq"),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return ()

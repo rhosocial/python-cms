@@ -66,6 +66,11 @@ PostgreSQL（cms schema） + 媒体对象存储
 13. **类型化 I/O。** 入参、出参落在 Pydantic 模型 / V 信封上，字段校验只写在模型里，
     Action 不写校验。
 14. **本地测试只碰当前改动，单次 ≤ 180 秒。** 全量测试交给远程 CI。
+15. **建表走命名查询，运行时不自建表。** schema 的唯一来源是 `schema/queries/` 的命名查询
+    （普通函数接收 PostgreSQL 方言、返回该后端的类型化 DDL 语句），顺序见 `schema/plan.py`；
+    执行方是部署步骤 / CI：
+    `python -m rhosocial.activerecord.backend.impl.postgres named-expression <module.path> [--dry-run|--describe|--list|--param …]`。
+    应用运行时不发 DDL；测试复用同一批定义，不得出现第二份 schema。
 
 ## 领域决策（草案，待 M1 冻结）
 

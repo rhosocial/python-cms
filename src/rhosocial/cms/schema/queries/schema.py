@@ -1,0 +1,22 @@
+# src/rhosocial/cms/schema/queries/schema.py
+"""Named query that creates the CMS namespace.
+
+One provisioning statement, resolved by the backend CLI from its dotted path.
+"""
+
+from __future__ import annotations
+
+from rhosocial.activerecord.backend.expression import CreateSchemaStatement
+from rhosocial.activerecord.backend.expression.objects import Schema
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
+
+from ...tables import SCHEMA
+
+
+def cms_schema(dialect: PostgresDialect, schema: str = SCHEMA) -> CreateSchemaStatement:
+    """``CREATE SCHEMA IF NOT EXISTS <schema>`` for the deployment's namespace."""
+    return CreateSchemaStatement(
+        dialect,
+        Schema(dialect, schema),
+        if_not_exists=True,
+    )
