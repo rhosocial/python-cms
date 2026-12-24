@@ -305,10 +305,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS "ux_tags_normalized_name"
   predicate (`normalized_name >= :folded_prefix AND normalized_name < :upper`)
   so it uses the btree under any collation. A `pg_trgm` GIN index
   (`USING gin (normalized_name gin_trgm_ops)`) is an **optional** phase-2
-  addition for contains/fuzzy search (`CREATE EXTENSION IF NOT EXISTS pg_trgm`
-  is a deployment prerequisite; the extension is an operator privilege, not a
-  CMS setting). Full-text (`to_tsvector`) is rejected: tags are one to three
-  words, stemming and ranking add nothing and cost a parallel index.
+  addition for contains/fuzzy search (`pg_trgm` is trusted, so the `cms` schema
+  plan's own `CREATE EXTENSION IF NOT EXISTS pg_trgm` covers the privilege;
+  the extension is not a CMS setting). Full-text (`to_tsvector`) is rejected:
+  tags are one to three words, stemming and ranking add nothing and cost a
+  parallel index.
 
 `document_tags` replaces `schema/document_tags.py` — natural composite key,
 no surrogate id:
@@ -730,9 +731,10 @@ SQLite shell module, the schema module, and the static web assertions.
 5. **Per-viewer counts** make tag clouds uncacheable globally. Accept it; a
    shared count would leak private material. Public tag lists are still
    cacheable per-audience.
-6. **`pg_trgm` privileges / collation**: the trigram index needs the extension
-   installed by the operator, and prefix range scans depend on index ordering
-   only, not on `LIKE` support. Keep the unique btree as the mandatory index.
+6. **`pg_trgm` privileges / collation**: the trigram index needs the extension,
+   which the `cms` schema plan installs itself (trusted); prefix range scans
+   depend on index ordering only, not on `LIKE` support. Keep the unique btree
+   as the mandatory index.
 7. **Merge audit semantics**: re-pointing loses the source's `assigned_at`.
    Either keep the surviving rows' original timestamps (documented as
    "classification date") or add a `tag_merges` audit row; pick one before
