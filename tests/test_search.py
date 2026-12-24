@@ -1152,6 +1152,9 @@ class TestProjectionInsert:
 
         assert statement_sql.startswith('INSERT INTO "tenant_cms"."document_search"')
         assert "SELECT" in statement_sql
+        # A re-projection of the same version must not be a fatal duplicate:
+        # Postgres spells the idempotence of this insert as ON CONFLICT.
+        assert "ON CONFLICT" in statement_sql
         assert statement_sql.count("%s") == len(statement_params)
 
 
