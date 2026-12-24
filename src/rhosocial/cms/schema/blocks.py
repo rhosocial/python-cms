@@ -43,6 +43,7 @@ from rhosocial.activerecord.backend.expression.types import (
     TimestampTzType,
     UUIDType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     BLOCKS,
@@ -52,7 +53,7 @@ from ..tables import (
     UX_VERSION_BLOCKS_ROOT_POSITION,
     VERSION_BLOCKS,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class BlocksTable(TableDdl):
@@ -68,22 +69,30 @@ class BlocksTable(TableDdl):
     NAME = BLOCKS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column("type", TextType(dialect), not_null=True),
-                ddl.column("content", JsonBType(dialect), not_null=True),
-                ddl.column("content_hash", BlobType(dialect), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(dialect, "type", TextType(dialect), not_null=True),
+                cls.column(dialect, "content", JsonBType(dialect), not_null=True),
+                cls.column(dialect, "content_hash", BlobType(dialect), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        return (ddl.index(IX_BLOCKS_CONTENT_HASH, cls.NAME, ["content_hash"]),)
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
+        return (cls.ix_blocks_content_hash(dialect),)
+
+    @classmethod
+    def ix_blocks_content_hash(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_blocks_content_hash`` index."""
+        return cls.index(dialect, IX_BLOCKS_CONTENT_HASH, cls.NAME, ["content_hash"])
 
 
 class VersionBlocksTable(TableDdl):
@@ -97,31 +106,33 @@ class VersionBlocksTable(TableDdl):
     NAME = VERSION_BLOCKS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("version_id", UUIDType(dialect), not_null=True),
-                ddl.column(
+                cls.column(dialect, "version_id", UUIDType(dialect), not_null=True),
+                cls.column(
+                    dialect,
                     "block_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(BLOCKS, "id"),
                     on_delete=ReferentialAction.RESTRICT,
                 ),
-                ddl.column("parent_block_id", UUIDType(dialect)),
-                ddl.column(
+                cls.column(dialect, "parent_block_id", UUIDType(dialect)),
+                cls.column(
+                    dialect,
                     "position",
                     IntegerType(dialect),
                     not_null=True,
-                    check=ddl.at_least("position", 0),
+                    check=cls.at_least(dialect, "position", 0),
                 ),
             ],
             table_constraints=[
-                ddl.primary_key("version_id", "block_id"),
-                ddl.unique("version_id", "parent_block_id", "position"),
-                ddl.foreign_key(
+                cls.primary_key(dialect, "version_id", "block_id"),
+                cls.unique(dialect, "version_id", "parent_block_id", "position"),
+                cls.foreign_key(
+                    dialect,
                     ["version_id", "parent_block_id"],
                     VERSION_BLOCKS,
                     ["version_id", "block_id"],
@@ -130,24 +141,42 @@ class VersionBlocksTable(TableDdl):
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        dialect = ddl.dialect
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_VERSION_BLOCKS_ROOT_POSITION,
-                cls.NAME,
-                ["version_id", "position"],
-                unique=True,
-                where=Column(dialect, "parent_block_id").is_null(),
-            ),
-            ddl.index(
-                UX_VERSION_BLOCKS_CHILD_POSITION,
-                cls.NAME,
-                ["version_id", "parent_block_id", "position"],
-                unique=True,
-                where=Column(dialect, "parent_block_id").is_not_null(),
-            ),
-            # The maintenance task collects a block only when no mapping row
-            # names it: that anti-join reads this side of the pair.
-            ddl.index(IX_VERSION_BLOCKS_BLOCK, cls.NAME, ["block_id"]),
+            cls.ux_version_blocks_root_position(dialect),
+            cls.ux_version_blocks_child_position(dialect),
+            cls.ix_version_blocks_block(dialect),
         )
+
+    @classmethod
+    def ux_version_blocks_root_position(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_version_blocks_root_position`` index."""
+        return cls.index(
+            dialect,
+            UX_VERSION_BLOCKS_ROOT_POSITION,
+            cls.NAME,
+            ["version_id", "position"],
+            unique=True,
+            where=Column(dialect, "parent_block_id").is_null(),
+        )
+
+    @classmethod
+    def ux_version_blocks_child_position(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_version_blocks_child_position`` index."""
+        return cls.index(
+            dialect,
+            UX_VERSION_BLOCKS_CHILD_POSITION,
+            cls.NAME,
+            ["version_id", "parent_block_id", "position"],
+            unique=True,
+            where=Column(dialect, "parent_block_id").is_not_null(),
+        )
+
+    @classmethod
+    def ix_version_blocks_block(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_version_blocks_block`` index."""
+        return cls.index(dialect, IX_VERSION_BLOCKS_BLOCK, cls.NAME, ["block_id"])

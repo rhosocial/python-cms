@@ -49,7 +49,6 @@ from rhosocial.cms.repositories.copilot_sessions import (
     CopilotSessionRowMapper,
     InMemoryCopilotSessionRepository,
 )
-from rhosocial.cms.schema._ddl import CmsDdl
 from rhosocial.cms.schema.copilot_sessions import CopilotMessagesTable, CopilotSessionsTable
 from rhosocial.cms.services.content import Clock, FixedClock
 from rhosocial.cms.services.copilot_sessions import (
@@ -540,18 +539,17 @@ def test_budget_stable_prefix_is_reproducible() -> None:
 
 def test_ddl_declares_cascade_and_the_unique_sequence() -> None:
     dialect = PostgresDialect(version=(18, 0, 0))
-    ddl = CmsDdl(dialect)
-    sessions_sql = CopilotSessionsTable.create_table(ddl).to_sql()[0]
+    sessions_sql = CopilotSessionsTable.create_table(dialect).to_sql()[0]
     assert 'REFERENCES "documents"("id") ON DELETE CASCADE' in sessions_sql
     assert '"created_by" VARCHAR(255) NOT NULL' in sessions_sql
     assert '"revision" BIGINT NOT NULL DEFAULT 0 CHECK ("revision" >= 0)' in sessions_sql
-    messages_sql = CopilotMessagesTable.create_table(ddl).to_sql()[0]
+    messages_sql = CopilotMessagesTable.create_table(dialect).to_sql()[0]
     assert 'REFERENCES "copilot_sessions"("id") ON DELETE CASCADE' in messages_sql
     assert '"seq" INTEGER NOT NULL CHECK ("seq" >= 1)' in messages_sql
     assert '"parts" JSONB NOT NULL' in messages_sql
     unique_sql = next(
         statement.to_sql()[0]
-        for statement in CopilotMessagesTable.create_indexes(ddl)
+        for statement in CopilotMessagesTable.create_indexes(dialect)
         if "ux_copilot_messages_session_seq" in statement.to_sql()[0]
     )
     assert unique_sql.startswith(

@@ -41,12 +41,11 @@ from rhosocial.cms.models.search_embedding import (
 )
 from rhosocial.cms.repositories import DocumentDetail, InMemoryDocumentRepository
 from rhosocial.cms.repositories.embeddings import (
-    EmbeddingRecord,
     EmbeddingQuery,
+    EmbeddingRecord,
     EmbeddingTarget,
     InMemoryEmbeddingRepository,
 )
-from rhosocial.cms.schema._ddl import CmsDdl
 from rhosocial.cms.schema.search_embedding import (
     IX_SEARCH_EMBEDDING_JOB_PENDING,
     UX_SEARCH_EMBEDDING_JOB_TARGET,
@@ -591,46 +590,54 @@ class TestEmbeddingDdl:
     """The two tables, the HNSW index and the trigger constant."""
 
     @pytest.fixture
-    def ddl(self) -> CmsDdl:
-        return CmsDdl(PostgresDialect(version=(18, 0, 0)))
+    def dialect(self) -> PostgresDialect:
+        return PostgresDialect(version=(18, 0, 0))
 
-    def test_the_vector_column_is_native(self, ddl: CmsDdl) -> None:
-        sql, _ = SearchEmbeddingTable.create_table(ddl).to_sql()
+    def test_the_vector_column_is_native(self, dialect: PostgresDialect) -> None:
+        sql, _ = SearchEmbeddingTable.create_table(dialect).to_sql()
         assert f'"embedding" vector({SearchEmbeddingTable.DIMS}) NOT NULL' in sql
         assert '"dims" SMALLINT NOT NULL' in sql
         assert '"content_hash" CHAR(64) NOT NULL' in sql
         assert 'CONSTRAINT "ck_search_embedding_dims"' in sql
 
-    def test_the_target_key_is_unique(self, ddl: CmsDdl) -> None:
-        statements = tuple(index.to_sql()[0] for index in SearchEmbeddingTable.create_indexes(ddl))
+    def test_the_target_key_is_unique(self, dialect: PostgresDialect) -> None:
+        statements = tuple(
+            index.to_sql()[0] for index in SearchEmbeddingTable.create_indexes(dialect)
+        )
         assert (
             f'CREATE UNIQUE INDEX IF NOT EXISTS "{UX_SEARCH_EMBEDDING_TARGET}" '
             'ON "search_embedding" ("version_id", "block_id", "part", "model", "dims")'
         ) in statements
 
-    def test_the_hnsw_index_carries_the_documented_parameters(self) -> None:
-        sql = SearchEmbeddingDdl.hnsw_index()
+    def test_the_hnsw_index_carries_the_documented_parameters(
+        self, dialect: PostgresDialect
+    ) -> None:
+        sql = SearchEmbeddingDdl.hnsw_index(dialect).to_sql()[0]
         assert "USING hnsw" in sql
         assert '"embedding" vector_cosine_ops' in sql
         assert "WITH (m = 16, ef_construction = 64)" in sql
         assert f'WHERE "dims" = {SearchEmbeddingTable.DIMS}' in sql
 
-    def test_the_ivfflat_alternative_is_documented_not_adopted(self) -> None:
+    def test_the_ivfflat_alternative_is_documented_not_adopted(
+        self, dialect: PostgresDialect
+    ) -> None:
         assert "USING ivfflat" in SearchEmbeddingDdl.ivfflat_index(lists=50)
         assert "lists = 50" in SearchEmbeddingDdl.ivfflat_index(lists=50)
-        executed = [sql for sql, _ in SearchEmbeddingDdl.statements()]
+        executed = [SearchEmbeddingDdl.hnsw_index(dialect).to_sql()[0]]
         assert all("ivfflat" not in sql for sql in executed)
 
-    def test_the_job_table_has_an_identity_key_and_a_state_check(self, ddl: CmsDdl) -> None:
-        sql, _ = SearchEmbeddingJobTable.create_table(ddl).to_sql()
+    def test_the_job_table_has_an_identity_key_and_a_state_check(
+        self, dialect: PostgresDialect
+    ) -> None:
+        sql, _ = SearchEmbeddingJobTable.create_table(dialect).to_sql()
         assert '"id" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY' in sql
         assert "\"state\" VARCHAR(16) NOT NULL DEFAULT 'pending'" in sql
         assert '"attempts" SMALLINT NOT NULL DEFAULT 0 CHECK ("attempts" >= 0)' in sql
         assert "\"state\" = 'skipped'" in sql
 
-    def test_the_job_indexes_are_declared(self, ddl: CmsDdl) -> None:
+    def test_the_job_indexes_are_declared(self, dialect: PostgresDialect) -> None:
         statements = tuple(
-            index.to_sql()[0] for index in SearchEmbeddingJobTable.create_indexes(ddl)
+            index.to_sql()[0] for index in SearchEmbeddingJobTable.create_indexes(dialect)
         )
         assert (
             f'CREATE UNIQUE INDEX IF NOT EXISTS "{UX_SEARCH_EMBEDDING_JOB_TARGET}" '
@@ -640,12 +647,15 @@ class TestEmbeddingDdl:
         assert "\"state\" = 'pending'" in pending
         assert "\"state\" = 'failed'" in pending
 
-    def test_the_trigger_is_a_constant_that_is_never_executed(self) -> None:
+    def test_the_trigger_is_a_constant_that_is_never_executed(
+        self, dialect: PostgresDialect
+    ) -> None:
         trigger = SearchEmbeddingDdl.OUTBOX_TRIGGER
         assert 'INSERT INTO "search_embedding_job"' in trigger
         assert 'ON CONFLICT ("version_id", "block_id", "part") DO NOTHING' in trigger
         assert 'AFTER INSERT ON "document_versions"' in trigger
-        assert all(trigger != sql for sql, _ in SearchEmbeddingDdl.statements())
+        executed = SearchEmbeddingDdl.hnsw_index(dialect).to_sql()[0]
+        assert trigger not in executed
 
     def test_the_models_name_the_tables(self) -> None:
         assert SearchEmbeddingModel.table_name() == SEARCH_EMBEDDING

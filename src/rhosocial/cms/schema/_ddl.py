@@ -1,15 +1,18 @@
 # src/rhosocial/cms/schema/_ddl.py
-"""Shared DDL construction for the CMS tables.
+"""Declaration base for the CMS tables, expressed in PostgreSQL DDL.
 
-``rhosocial-activerecord`` gives a model's *declarations*; it does not build
-``CREATE TABLE`` for an application. This package is the consumer that turns
-those declarations into statements, bound to the active dialect.
+A table's *declaration* lives here: which columns, constraints and indexes it
+has. It does not decide how the statements are applied -- the deployment does,
+through the backend CLI, over the named queries in
+:mod:`rhosocial.cms.schema.queries`. The CMS is PostgreSQL-only, so every
+statement is built on the PostgreSQL dialect and PostgreSQL-only features use
+that backend's typed nodes.
 
 DDL stays out of ``models/`` on purpose: models own the Python side, this
 package owns the SQL side. Every helper here renders an *unqualified* table
 name: the deployment's schema is a connection concern (``search_path``), and
 :class:`rhosocial.cms.schema.CmsSchema` is the one place that receives it as an
-argument and creates it when absent.
+argument.
 """
 
 from __future__ import annotations
@@ -29,122 +32,93 @@ from rhosocial.activerecord.backend.expression import (
     ColumnUniqueConstraint,
     CreateIndexStatement,
     CreateTableStatement,
-    DropTableStatement,
+    Parameter,
     TableConstraint,
     TableForeignKeyConstraint,
     TablePrimaryKeyConstraint,
     TableUniqueConstraint,
 )
-
-#: The inline value expression was called ``Literal`` and is ``Parameter`` after
-#: the parameter refactor; both take ``(dialect, value, inline=...)``. Importing
-#: either keeps the CMS working against a released core and against the refactor.
-try:  # pragma: no cover - the branch is the core version, not CMS logic
-    from rhosocial.activerecord.backend.expression import Parameter as Literal
-except ImportError:  # pragma: no cover
-    from rhosocial.activerecord.backend.expression import Literal
 from rhosocial.activerecord.backend.expression.column_types import IntegerColumn
 from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.predicates import ComparisonPredicate
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import DataType
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 if TYPE_CHECKING:
-    from rhosocial.activerecord.backend.dialect.base import SQLDialectBase
     from rhosocial.activerecord.backend.expression.bases import SQLPredicate, SQLValue
 
 
 class TableDdl(ABC):
     """One table's DDL declaration: the table plus its standalone indexes.
 
-    Schema modules subclass this per table and the package-level
-    :class:`rhosocial.cms.schema.CmsSchema` orders the subclasses.
+    Schema modules subclass this per table and the package-level plan
+    (:mod:`rhosocial.cms.schema.plan`) orders the named queries these
+    declarations provide. Every builder takes the PostgreSQL dialect and
+    returns a typed statement; none of them renders or executes anything.
     """
 
     NAME: ClassVar[str]
 
     @classmethod
     @abstractmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
         """The ``CREATE TABLE IF NOT EXISTS`` statement of this table."""
 
     @classmethod
-    @abstractmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
-
-    @classmethod
-    def extra_statements(
+    def create_indexes(
         cls,
-        ddl: CmsDdl,
-        schema: str | None = None,
-    ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
-        """Statements the expression layer cannot express, if this table owns any.
-
-        A table normally owns none. The exception is PostgreSQL text search:
-        functions and triggers are not nodes of the expression layer, so a
-        table that needs them emits the raw, idempotent SQL here. ``schema`` is
-        the deployment namespace, for the raw SQL that has to name objects
-        itself (a function's body cannot rely on a session ``search_path`` the
-        backend no longer sets). The default keeps every other table free of
-        raw SQL.
-        """
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return ()
 
-
-class CmsDdl:
-    """Builds unqualified DDL nodes against one dialect.
-
-    A thin value object around the dialect: it knows the statement classes and
-    nothing about any particular table or deployment. Object references stay
-    unqualified here: the backend qualifies them with the effective schema
-    (the model's declaration, else the connection's ``default_schema``), and
-    raw SQL that must name objects itself receives the schema explicitly.
-    """
-
-    def __init__(self, dialect: SQLDialectBase) -> None:
-        self._dialect = dialect
-
-    @property
-    def dialect(self) -> SQLDialectBase:
-        """The dialect every expression built here is rendered with."""
-        return self._dialect
-
-    def table(self, name: str) -> Table:
+    # -- statement building -------------------------------------------------
+    @classmethod
+    def table(cls, dialect: PostgresDialect, name: str) -> Table:
         """A reference to ``<name>``, qualified by the backend when it renders."""
-        return Table(self._dialect, name)
+        return Table(dialect, name)
 
-    def create_table(
-        self,
-        name: str,
+    @classmethod
+    def table_statement(
+        cls,
+        dialect: PostgresDialect,
         columns: list[ColumnDefinition],
         *,
         table_constraints: list[TableConstraint] | None = None,
     ) -> CreateTableStatement:
-        """``CREATE TABLE IF NOT EXISTS <name> (...)``.
+        """``CREATE TABLE IF NOT EXISTS <NAME> (...)``.
 
         ``table_constraints`` carries the constraints that span columns (a
         composite primary key, a deferrable unique pair); column-level ones
         stay embedded in their column definition.
         """
         return CreateTableStatement(
-            self._dialect,
-            table=self.table(name),
+            dialect,
+            table=cls.table(dialect, cls.NAME),
             columns=columns,
             table_constraints=table_constraints,
             if_not_exists=True,
         )
 
-    def primary_key(self, *columns: str, name: str | None = None) -> TableConstraint:
+    @classmethod
+    def primary_key(
+        cls,
+        dialect: PostgresDialect,
+        *columns: str,
+        name: str | None = None,
+    ) -> TableConstraint:
         """A table-level ``PRIMARY KEY (<columns>)``."""
         return TableConstraint(
-            self._dialect,
-            branch=TablePrimaryKeyConstraint(self._dialect, list(columns)),
+            dialect,
+            branch=TablePrimaryKeyConstraint(dialect, list(columns)),
             name=name,
         )
 
+    @classmethod
     def unique(
-        self,
+        cls,
+        dialect: PostgresDialect,
         *columns: str,
         name: str | None = None,
         deferrable: bool = False,
@@ -157,15 +131,17 @@ class CmsDdl:
         swap positions) without hitting a transient duplicate.
         """
         return TableConstraint(
-            self._dialect,
-            branch=TableUniqueConstraint(self._dialect, list(columns)),
+            dialect,
+            branch=TableUniqueConstraint(dialect, list(columns)),
             name=name,
             deferrable=deferrable,
             initially_deferred=initially_deferred,
         )
 
+    @classmethod
     def foreign_key(
-        self,
+        cls,
+        dialect: PostgresDialect,
         columns: list[str],
         table: str,
         references: list[str],
@@ -180,22 +156,20 @@ class CmsDdl:
         identified by ``(version_id, parent_block_id)`` together.
         """
         return TableConstraint(
-            self._dialect,
+            dialect,
             branch=TableForeignKeyConstraint(
-                self._dialect,
+                dialect,
                 list(columns),
-                (self.table(table), list(references)),
+                (cls.table(dialect, table), list(references)),
                 on_delete=on_delete,
             ),
             name=name,
         )
 
-    def drop_table(self, name: str) -> DropTableStatement:
-        """``DROP TABLE IF EXISTS <name>``."""
-        return DropTableStatement(self._dialect, self.table(name), if_exists=True)
-
+    @classmethod
     def index(
-        self,
+        cls,
+        dialect: PostgresDialect,
         name: str,
         table: str,
         columns: list[str],
@@ -209,46 +183,60 @@ class CmsDdl:
         cannot be inlined in ``CREATE TABLE``, so they are always standalone.
         """
         return CreateIndexStatement(
-            self._dialect,
-            index=Index(self._dialect, name),
-            table=self.table(table),
+            dialect,
+            index=Index(dialect, name),
+            table=cls.table(dialect, table),
             columns=list(columns),
             unique=unique,
             if_not_exists=True,
             where=where,
         )
 
-    def at_least(self, column: str, value: int) -> SQLPredicate:
+    @classmethod
+    def at_least(
+        cls,
+        dialect: PostgresDialect,
+        column: str,
+        value: int,
+    ) -> SQLPredicate:
         """``"<column>" >= <value>`` for a CHECK position.
 
-        The literal is built inline because a CHECK clause accepts no bind
+        The value is built inline because a CHECK clause accepts no bind
         parameters; a parameterised predicate would render ``%s`` and fail when
         the DDL is executed.
         """
-        # A Literal is a valid predicate operand at run time; the predicate's
+        # A Parameter is a valid predicate operand at run time; the predicate's
         # annotation names SQLValue only, so the cast restores the runtime fact.
         return ComparisonPredicate(
-            self._dialect,
+            dialect,
             ">=",
-            IntegerColumn(self._dialect, column),
-            cast("SQLValue", Literal(self._dialect, value, inline=True)),
+            IntegerColumn(dialect, column),
+            cast("SQLValue", Parameter(dialect, value, inline=True)),
         )
 
-    def equals(self, column: str, value: Any) -> SQLPredicate:
-        """``"<column>" = <value>`` with an inline literal, for index predicates.
+    @classmethod
+    def equals(
+        cls,
+        dialect: PostgresDialect,
+        column: str,
+        value: Any,
+    ) -> SQLPredicate:
+        """``"<column>" = <value>`` with an inline value, for index predicates.
 
         A partial index's ``WHERE`` accepts no bind parameters for the same
         reason a CHECK does not.
         """
         return ComparisonPredicate(
-            self._dialect,
+            dialect,
             "=",
-            Column(self._dialect, column),
-            cast("SQLValue", Literal(self._dialect, value, inline=True)),
+            Column(dialect, column),
+            cast("SQLValue", Parameter(dialect, value, inline=True)),
         )
 
+    @classmethod
     def column(
-        self,
+        cls,
+        dialect: PostgresDialect,
         name: str,
         data_type: DataType,
         *,
@@ -265,45 +253,45 @@ class CmsDdl:
         ``references`` is ``(table, column)`` in the same schema; combined with
         ``on_delete`` it emits a column-level ``FOREIGN KEY``. ``check`` must
         render without bind parameters -- a CHECK position accepts none -- so
-        its literals are built inline by the caller.
+        its values are built inline by the caller.
         """
         constraints: list[ColumnConstraint] = []
         if primary_key:
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
-                    branch=ColumnPrimaryKeyConstraint(self._dialect),
+                    dialect,
+                    branch=ColumnPrimaryKeyConstraint(dialect),
                 )
             )
         if not_null:
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
-                    branch=ColumnNotNullConstraint(self._dialect),
+                    dialect,
+                    branch=ColumnNotNullConstraint(dialect),
                 )
             )
         if unique:
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
-                    branch=ColumnUniqueConstraint(self._dialect),
+                    dialect,
+                    branch=ColumnUniqueConstraint(dialect),
                 )
             )
         if default is not None:
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
-                    branch=ColumnDefaultConstraint(self._dialect, default),
+                    dialect,
+                    branch=ColumnDefaultConstraint(dialect, default),
                 )
             )
         if references is not None:
             target_table, target_column = references
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
+                    dialect,
                     branch=ColumnForeignKeyConstraint(
-                        self._dialect,
-                        (self.table(target_table), [target_column]),
+                        dialect,
+                        (cls.table(dialect, target_table), [target_column]),
                         on_delete=on_delete,
                     ),
                 )
@@ -311,12 +299,12 @@ class CmsDdl:
         if check is not None:
             constraints.append(
                 ColumnConstraint(
-                    self._dialect,
-                    branch=ColumnCheckConstraint(self._dialect, check),
+                    dialect,
+                    branch=ColumnCheckConstraint(dialect, check),
                 )
             )
         return ColumnDefinition(
-            self._dialect,
+            dialect,
             name,
             data_type,
             constraints=constraints or None,
