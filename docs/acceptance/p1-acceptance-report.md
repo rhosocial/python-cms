@@ -35,6 +35,11 @@ I2、W1、W9、W11、W12、W15、W17、X2、X3。其余阻塞项集中在完整�
 - Web/浏览器：`CMS_ENABLE_WEB=1` 时在 FastAPI 上挂载 Jinja 页面；测试用 `httpx.ASGITransport`
   与假浏览器身份解析器，不启动浏览器、不使用真实 Keycloak。六种语言目录随包加载。
 - 每条命令都在 180 秒内完成；用例集合见各行的“证据”。
+- **2026-12-24 更正**：I3–I5 的 `local` 结果记录于当时未合入的用户应用布局
+  （`rhosocial.user.app.local`）。该布局不在 `rhosocial-user` 主线上，主线应用是
+  `rhosocial.user_app`，没有等价的会话/令牌模型，因此 CMS 选择 `local` 时在启动阶段
+  以命名错误（`LocalIdentityUnavailableError`）拒绝；受支持路径是
+  `CMS_IDENTITY_SYSTEM=agentplane`（Keycloak）。
 
 ## 1. 身份与访问（I1–I8）
 
@@ -177,16 +182,17 @@ Web 首个切片已实现：`CMS_ENABLE_WEB=1` 时挂载 Jinja 页面（文档�
 
 身份与 CSRF：
 
-- `local`：`RHOSOCIAL_SESSION` 经 user app 的 `authenticate_session_async` 校验（经
-  `LocalIdentityResolver`）；CSRF 是身份应用的 `csrf_token` cookie 与表单回显的双提交，
-  再与 `user_sessions.csrf_hash` 比对。
-- `agentplane`：`RHOSOCIAL_ACCESS` cookie 中的 Keycloak 令牌经既有 JWKS 解析器本地验签；
-  CSRF 是框架的双提交 cookie。
+- `local`（历史）：`RHOSOCIAL_SESSION` 曾由未合入布局的 `authenticate_session_async`
+  校验（经 `LocalIdentityResolver`），CSRF 再与 `user_sessions.csrf_hash` 比对；该布局
+  已退役，选择 `local` 现在以 `LocalIdentityUnavailableError` 明确拒绝。
+- `agentplane`（受支持）：`RHOSOCIAL_ACCESS` cookie 中的 Keycloak 令牌经既有 JWKS 解析器
+  本地验签；CSRF 是框架的双提交 cookie。
 - 匿名访问需要登录的页面 → 303 到 `CMS_WEB_LOGIN_URL`（默认 `/auth/login`）带 `next`；
   `CMS_PUBLIC_URL` 的路径前缀进入每个链接、重定向、资产地址与语言 cookie 的 Path。
 
-国际化：`src/rhosocial/cms/i18n.py` 复用 user app 的 `LocalePolicy`/`Locales` 与
-cookie > `Accept-Language` > en 协商；六种语言目录在 `src/rhosocial/cms/locales/`，
+国际化：`src/rhosocial/cms/i18n.py` 自带 `LocalePolicy`/`Locales`（不再借用其他应用的
+locale 模块）与 cookie > `Accept-Language` > en 协商；六种语言目录在
+`src/rhosocial/cms/locales/`，
 模板与 Python 文案全部经 gettext（Jinja 与 Python 均用 babel 提取，`messages.pot` 随包），
 日期/数字用 Babel 按 locale 格式化，复数用 `ngettext`，阿拉伯语 `dir="rtl"`。
 
