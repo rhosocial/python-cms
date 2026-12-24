@@ -1,19 +1,18 @@
 # src/rhosocial/cms/i18n.py
 """Locale resolution and runtime catalog loading for the CMS.
 
-The policy is the house one the bundled user app defines, reused rather than
-re-implemented: :class:`rhosocial.user.app.local.i18n.LocalePolicy` already
-matches ``zh*`` to ``zh-CN``, maps close languages (``pt``/``gl``/``ca`` to
-Spanish, ``uk``/``be`` to Russian, ``fa``/``ur`` to Arabic), negotiates the
-preference cookie before ``Accept-Language`` and falls back to English.
-
-:class:`LocalePolicy` here is that policy with one correction: a catalogue the
-deployment really ships outranks a neighbour language. Portuguese has a
-catalogue of its own now, so choosing Português shows Portuguese; the inherited
-``pt`` -> Spanish entry never fires. Neighbour mappings apply only where the
-requested language ships no catalogue. A language the interface offers but has
-no catalogue for falls back to English -- the switcher says so rather than
-hiding the entry.
+The policy is the CMS's own value object: importing this module never reaches
+into another application's locale code. It is still the house policy --
+``zh*`` maps to ``zh-CN``, close languages resolve through an explicit table
+(``pt``/``gl``/``ca`` to Spanish, ``uk``/``be`` to Russian, ``fa``/``ur`` to
+Arabic), the preference cookie is negotiated before ``Accept-Language``, and
+English is the fallback -- with one correction: a catalogue the deployment
+really ships outranks a neighbour language. Portuguese has a catalogue of its
+own, so choosing Português shows Portuguese; the ``pt`` -> Spanish entry only
+fires for a deployment without that catalogue. Neighbour mappings apply only
+where the requested language ships no catalogue. A language the interface
+offers but has no catalogue for falls back to English -- the switcher says so
+rather than hiding the entry.
 
 A request tag resolves in this order:
 
@@ -21,7 +20,7 @@ A request tag resolves in this order:
    ``pt`` and ``pt-BR`` -> ``pt``, ``ja-JP`` -> ``ja``, ``ko-KR`` -> ``ko``;
 2. a catalogue shares the primary subtag: ``zh``, ``zh-TW``, ``zh-HK``,
    ``zh-Hans*`` and ``zh-Hant*`` -> ``zh_CN``;
-3. the inherited neighbour table, only for languages with no catalogue:
+3. the neighbour table, only for languages with no catalogue:
    ``gl``/``ca`` -> ``es``, ``uk``/``be`` -> ``ru``, ``fa``/``ur`` -> ``ar``;
 4. English, when the tag is a language :data:`SELECTABLE_LOCALES` offers;
 5. no match; the caller then answers in :data:`DEFAULT_LOCALE`.
@@ -36,17 +35,12 @@ keys and the English text is their translation in ``en``.
 from __future__ import annotations
 
 import gettext
-from dataclasses import dataclass, replace
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import cache
 from io import BytesIO
 from pathlib import Path
-
-from rhosocial.user.app.local.i18n import (
-    AUTO,
-    FIXED,
-)
-from rhosocial.user.app.local.i18n import LocalePolicy as UserLocalePolicy
-from rhosocial.user.app.local.i18n import Locales as UserLocales
 
 __all__ = [
     "AUTO",
@@ -160,6 +154,10 @@ COMPONENTS: tuple[str, ...] = ("web", "domain", "media", "site", "copilot")
 #: The fallback when neither the cookie nor the request names a supported language.
 DEFAULT_LOCALE = "en"
 
+#: Negotiation modes: ``AUTO`` follows the visitor, ``FIXED`` serves one language.
+AUTO = "auto"
+FIXED = "fixed"
+
 #: The host-scoped preference cookie; the identity app reads the same name.
 LOCALE_COOKIE = "RHOSOCIAL_LOCALE"
 
@@ -177,30 +175,57 @@ _SELECTABLE_PRIMARIES: frozenset[str] = frozenset(
 )
 
 
-class LocalePolicy(UserLocalePolicy):  # type: ignore[misc]  # the house policy ships untyped
-    """The house policy, with a shipped catalogue ahead of a neighbour map.
+@dataclass(frozen=True)
+class LocalePolicy:
+    """The CMS language policy: which catalogue answers, and how the page runs.
 
-    The inherited table lists ``pt``/``gl``/``ca`` as Spanish, ``uk``/``be`` as
-    Russian and ``fa``/``ur`` as Arabic, but applies only to languages without
-    a catalogue: Portuguese, German, Japanese and Korean have their own, so
-    they resolve to themselves while Galician and Catalan still resolve to
-    Spanish. The order is an exact catalogue, a catalogue sharing the primary
-    subtag, the neighbour table, then the default (English) for any other
-    language the interface offers.
+    A shipped catalogue is checked before the neighbour table: Portuguese,
+    German, Japanese and Korean have their own, so they resolve to themselves
+    while Galician and Catalan still resolve to Spanish. The order is an exact
+    catalogue, a catalogue sharing the primary subtag, the neighbour table, then
+    the default (English) for any other language the interface offers. Arabic
+    is the right-to-left language of the shipped set; ``zh*`` maps onto the
+    only Chinese catalogue.
     """
 
-    @classmethod
-    def converted(cls, policy: UserLocalePolicy) -> LocalePolicy:
-        """This policy with the values the house discovery produced."""
-        return cls(
-            mode=policy.mode,
-            default=policy.default,
-            fixed=policy.fixed,
-            available=policy.available,
-            rtl=policy.rtl,
-            labels=policy.labels,
-            cookie=policy.cookie,
+    mode: str = AUTO
+    default: str = DEFAULT_LOCALE
+    fixed: str = DEFAULT_LOCALE
+    available: frozenset[str] = frozenset({DEFAULT_LOCALE})
+    rtl: frozenset[str] = RTL_LOCALES
+    labels: Mapping[str, str] = field(default_factory=dict)
+    cookie: str = LOCALE_COOKIE
+
+    #: The United Nations working languages, in menu order.
+    UN_LANGUAGES = ("en", "zh-CN", "ar", "fr", "ru", "es")
+
+    #: Languages whose speakers read one of these catalogues; the table is
+    #: explicit, never guessed, and applies only where no catalogue exists.
+    NEIGHBOURS = {
+        "pt": "es",
+        "gl": "es",
+        "ca": "es",
+        "uk": "ru",
+        "be": "ru",
+        "fa": "ar",
+        "ur": "ar",
+    }
+
+    @staticmethod
+    def canonical(tag: str | None) -> str | None:
+        """A tag in its comparable form (``zh-tw`` -> ``zh-TW``), or ``None``."""
+        text = (tag or "").strip().replace("_", "-")
+        if not text:
+            return None
+        parts = [part for part in text.split("-") if part]
+        if not parts:
+            return None
+        primary = parts[0].lower()
+        region = next(
+            (part.upper() for part in parts[1:] if len(part) in (2, 3) and part.isalpha()),
+            "",
         )
+        return f"{primary}-{region}" if region else primary
 
     def match(self, tag: str | None) -> str | None:
         """The catalogue *tag* asks for, a shipped one before a neighbour."""
@@ -214,15 +239,134 @@ class LocalePolicy(UserLocalePolicy):  # type: ignore[misc]  # the house policy 
         for candidate in sorted(available):
             if candidate.split("-")[0] == primary:
                 return candidate
-        inherited: str | None = super().match(tag)
-        if inherited is not None:
-            return inherited
+        wanted = "zh-CN" if primary == "zh" else self.NEIGHBOURS.get(primary, canonical)
+        if wanted in available:
+            return wanted
+        for candidate in sorted(available):
+            if candidate.split("-")[0] == wanted.split("-")[0]:
+                return candidate
         default: str = self.default
         return default if primary in _SELECTABLE_PRIMARIES else None
+
+    def catalog(self, tag: str | None) -> str:
+        """The gettext catalogue for *tag* (``zh-CN`` -> ``zh_CN``)."""
+        matched = self.match(tag) or self.default
+        return matched.replace("-", "_")
+
+    def direction(self, tag: str | None) -> str:
+        """``rtl`` for a right-to-left language, ``ltr`` otherwise."""
+        canonical = self.canonical(tag) or self.default
+        return "rtl" if canonical.split("-")[0] in self.rtl else "ltr"
+
+    @staticmethod
+    def order(accept_language: str | None) -> tuple[str, ...]:
+        """The header's tags, best first, by quality; ``q=0`` drops a tag."""
+        entries: list[tuple[float, int, str]] = []
+        for position, part in enumerate((accept_language or "").split(",")):
+            pieces = part.strip().split(";")
+            tag = pieces[0].strip()
+            if not tag:
+                continue
+            quality = 1.0
+            for parameter in pieces[1:]:
+                name, _, value = parameter.partition("=")
+                if name.strip().lower() == "q":
+                    try:
+                        quality = float(value.strip())
+                    except ValueError:
+                        quality = 1.0
+            quality = min(max(quality, 0.0), 1.0)
+            if quality == 0.0:
+                continue
+            entries.append((-quality, position, tag))
+        entries.sort()
+        return tuple(tag for _q, _p, tag in entries)
+
+    def resolve(self, *, cookie: str | None = None, accept_language: str | None = None) -> str:
+        """The language to answer in: cookie, then the header, then the default."""
+        if self.mode == FIXED:
+            return self.fixed
+        chosen = self.match(cookie)
+        if chosen is not None:
+            return chosen
+        for tag in self.order(accept_language):
+            chosen = self.match(tag)
+            if chosen is not None:
+                return chosen
+        return self.default
+
+    def switcher(self) -> bool:
+        """Whether the UI offers a language choice at all."""
+        return self.mode == AUTO and len(self.available) > 1
+
+    def name(self, tag: str) -> str:
+        """A language's own name: an override, the data table, then the tag."""
+        return (
+            self.labels.get(tag)
+            or LANGUAGE_NAMES.get(tag.replace("-", "_"))
+            or LANGUAGE_NAMES.get(tag)
+            or tag
+        )
+
+    def languages(self) -> tuple[tuple[str, str], ...]:
+        """The switcher's entries, the six United Nations languages first."""
+        ordered = [tag for tag in self.UN_LANGUAGES if tag in self.available]
+        ordered += sorted(tag for tag in self.available if tag not in ordered)
+        return tuple((tag, self.name(tag)) for tag in ordered)
 
 
 class Locales:
     """Build the CMS language policy from its settings."""
+
+    @classmethod
+    def discover(
+        cls,
+        directories: Sequence[str | Path],
+        *,
+        mode: str = AUTO,
+        default: str = DEFAULT_LOCALE,
+        fixed: str = DEFAULT_LOCALE,
+        cookie: str = LOCALE_COOKIE,
+    ) -> LocalePolicy:
+        """A policy over the catalogues: ``<dir>/<code>/LC_MESSAGES/messages.po``.
+
+        An optional ``<dir>/<code>/locale.json`` may override the name and
+        declare a right-to-left direction, so a deployment adds a language
+        without code. Earlier directories win.
+        """
+        available: dict[str, None] = {}
+        labels: dict[str, str] = {}
+        rtl: set[str] = set(RTL_LOCALES)
+        for directory in directories:
+            root = Path(directory)
+            if not root.is_dir():
+                continue
+            for language in sorted(root.iterdir()):
+                catalogue = language / "LC_MESSAGES" / "messages.po"
+                if not catalogue.is_file():
+                    continue
+                tag = LocalePolicy.canonical(language.name) or language.name
+                available[tag] = None
+                meta = language / "locale.json"
+                if meta.is_file():
+                    data = json.loads(meta.read_text(encoding="utf-8"))
+                    if data.get("name"):
+                        labels[tag] = str(data["name"])
+                    if str(data.get("direction", "")).lower() == "rtl":
+                        rtl.add(tag.lower())
+        default_tag = LocalePolicy.canonical(default) or DEFAULT_LOCALE
+        fixed_tag = LocalePolicy.canonical(fixed) or default_tag
+        available[default_tag] = None
+        available[fixed_tag] = None
+        return LocalePolicy(
+            mode=FIXED if str(mode).strip().lower() == FIXED else AUTO,
+            default=default_tag,
+            fixed=fixed_tag,
+            available=frozenset(available),
+            rtl=frozenset(rtl),
+            labels=labels,
+            cookie=cookie,
+        )
 
     @classmethod
     def policy(cls, settings: object | None = None) -> LocalePolicy:
@@ -238,14 +382,13 @@ class Locales:
             if part.strip()
         ]
         components = [LOCALES_DIR / name for name in COMPONENTS if (LOCALES_DIR / name).is_dir()]
-        discovered = UserLocales.discover(
+        return cls.discover(
             [*components, *extras],
             mode=str(getattr(settings, "locale_mode", AUTO)),
             default=DEFAULT_LOCALE,
             fixed=str(getattr(settings, "locale", DEFAULT_LOCALE)),
             cookie=LOCALE_COOKIE,
         )
-        return LocalePolicy.converted(discovered)
 
     @classmethod
     def selectable(cls, policy: LocalePolicy | None = None) -> tuple[LanguageChoice, ...]:
@@ -274,7 +417,7 @@ class Locales:
         return tuple(choices)
 
     @staticmethod
-    def own_name(policy: UserLocalePolicy, tag: str) -> str:
+    def own_name(policy: LocalePolicy, tag: str) -> str:
         """A language's own name: the data table, then the policy's label."""
         return LANGUAGE_NAMES.get(tag.replace("-", "_")) or policy.name(tag) or tag
 
@@ -318,8 +461,7 @@ def switcher() -> tuple[tuple[str, str], ...]:
     catalogue-only answer for callers that only need the shipped six.
     """
     policy = Locales.policy()
-    united = ("en", "zh-CN", "ar", "fr", "ru", "es")
-    return tuple((tag, policy.name(tag)) for tag in united)
+    return tuple((tag, policy.name(tag)) for tag in LocalePolicy.UN_LANGUAGES)
 
 
 @cache

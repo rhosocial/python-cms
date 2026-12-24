@@ -2,11 +2,14 @@
 """The identity seam and its adapters, against fakes only.
 
 No database and no user app process is involved: the local adapter is fed the
-authenticated records the user app's helpers return, and the agentplane adapter
-is fed a verifier shaped like the security kernel's.
+authenticated records a provider's helpers return, and the agentplane adapter
+is fed a verifier shaped like the security kernel's. The retired local provider
+is refused at selection, which the tests trigger through its own seam so they
+do not depend on what happens to be installed.
 """
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -14,12 +17,14 @@ from rhosocial.cms.adapters.identity.agentplane import AgentplaneIdentityResolve
 from rhosocial.cms.adapters.identity.base import Credentials, Principal
 from rhosocial.cms.adapters.identity.local import (
     LocalIdentityModels,
+    LocalIdentityProvider,
     LocalIdentityResolver,
+    LocalIdentityUnavailableError,
 )
 
 
 class Fakes:
-    """Records shaped like the user app's authenticated dataclasses."""
+    """Records shaped like a provider's authenticated dataclasses."""
 
     @staticmethod
     def session(user_id: int) -> SimpleNamespace:
@@ -113,15 +118,41 @@ def test_credentials_read_the_bearer_scheme_case_insensitively() -> None:
 # -- local --------------------------------------------------------------------
 
 
-def test_identity_connection_binds_only_the_four_models() -> None:
-    names = {model.__name__ for model in LocalIdentityModels.all()}
+def test_the_refusal_names_the_retired_layout_and_the_live_application() -> None:
+    """The failure says where the provider went and how to get a working system."""
+    message = str(LocalIdentityUnavailableError())
 
-    assert names == {
-        "AsyncUser",
-        "AsyncUserInfo",
-        "AsyncUserSession",
-        "AsyncUserAccessToken",
-    }
+    assert LocalIdentityProvider.PACKAGE in message
+    assert "rhosocial.user_app" in message
+    assert "CMS_IDENTITY_SYSTEM=agentplane" in message
+
+
+def test_the_identity_models_are_a_named_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The four models cannot be bound without the provider that owns them."""
+
+    def unavailable(cls: type[LocalIdentityProvider]) -> Any:
+        raise LocalIdentityUnavailableError()
+
+    monkeypatch.setattr(LocalIdentityProvider, "auth", classmethod(unavailable))
+
+    with pytest.raises(LocalIdentityUnavailableError):
+        LocalIdentityModels.all()
+
+
+def test_selecting_local_without_authenticators_is_a_named_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A resolver is never built around lookups that do not exist."""
+
+    def unavailable(cls: type[LocalIdentityProvider]) -> Any:
+        raise LocalIdentityUnavailableError()
+
+    monkeypatch.setattr(LocalIdentityProvider, "authenticators", classmethod(unavailable))
+
+    with pytest.raises(LocalIdentityUnavailableError):
+        LocalIdentityResolver()
 
 
 async def test_session_cookie_resolves_to_a_string_subject() -> None:
