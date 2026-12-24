@@ -45,6 +45,7 @@ from rhosocial.activerecord.backend.expression import (
     LimitOffsetClause,
     LogicalPredicate,
     NamedRelationRef,
+    OnConflictClause,
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
@@ -901,7 +902,7 @@ class ProjectionQuery:
                     ),
                 ),
             ),
-            or_ignore=True,
+            on_conflict=OnConflictClause(dialect, ["version_id"], do_nothing=True),
         )
 
     @classmethod
