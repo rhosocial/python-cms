@@ -58,9 +58,13 @@ class Principal:
 
 
 class Credentials:
-    """Read a request's credential without interpreting or trusting it."""
+    """Read a request's credential without interpreting or trusting it.
 
-    SESSION_COOKIE = "RHOSOCIAL_SESSION"
+    The session cookie name is a deployment value (``CMS_IDENTITY_SESSION_COOKIE``),
+    so no default lives here: the adapter is handed the configured name and this
+    value object only reads it.
+    """
+
     AUTHORIZATION = "authorization"
 
     @staticmethod
@@ -76,9 +80,9 @@ class Credentials:
         return None
 
     @staticmethod
-    def session(cookies: Mapping[str, str]) -> str | None:
-        """The browser session cookie, when the request carries one."""
-        raw = cookies.get(Credentials.SESSION_COOKIE) or ""
+    def session(cookies: Mapping[str, str], name: str) -> str | None:
+        """The browser session cookie named by the deployment, when present."""
+        raw = cookies.get(name) or ""
         return raw.strip() or None
 
     @staticmethod

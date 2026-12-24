@@ -57,10 +57,13 @@ class LocalWiring:
         self,
         sessions: RecordingAuthenticator | None = None,
         tokens: RecordingAuthenticator | None = None,
+        *,
+        session_cookie: str = "RHOSOCIAL_SESSION",
     ) -> None:
         self.sessions = sessions or RecordingAuthenticator({})
         self.tokens = tokens or RecordingAuthenticator({})
         self.resolver = LocalIdentityResolver(
+            session_cookie=session_cookie,
             authenticate_session=self.sessions,
             authenticate_token=self.tokens,
         )
@@ -112,7 +115,7 @@ def test_credentials_read_the_bearer_scheme_case_insensitively() -> None:
     assert Credentials.bearer({"Authorization": "bearer abc"}) == "abc"
     assert Credentials.bearer({"Authorization": "Basic abc"}) is None
     assert Credentials.bearer({"Authorization": "Bearer "}) is None
-    assert Credentials.session({"RHOSOCIAL_SESSION": " s1 "}) == "s1"
+    assert Credentials.session({"RHOSOCIAL_SESSION": " s1 "}, "RHOSOCIAL_SESSION") == "s1"
 
 
 # -- local --------------------------------------------------------------------
@@ -152,7 +155,7 @@ def test_selecting_local_without_authenticators_is_a_named_refusal(
     monkeypatch.setattr(LocalIdentityProvider, "authenticators", classmethod(unavailable))
 
     with pytest.raises(LocalIdentityUnavailableError):
-        LocalIdentityResolver()
+        LocalIdentityResolver(session_cookie="RHOSOCIAL_SESSION")
 
 
 async def test_session_cookie_resolves_to_a_string_subject() -> None:
@@ -203,6 +206,20 @@ async def test_no_credential_resolves_to_none() -> None:
 
     assert await wiring.resolver.resolve_request({}, {}) is None
     assert await wiring.resolver.resolve_bearer("   ") is None
+
+
+async def test_the_configured_session_cookie_name_is_the_one_read() -> None:
+    """``CMS_IDENTITY_SESSION_COOKIE`` decides; no built-in name is also read."""
+    wiring = LocalWiring(
+        sessions=RecordingAuthenticator({"session-1": Fakes.session(42)}),
+        session_cookie="tenant_session",
+    )
+
+    assert await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": "session-1"}, {}) is None
+    principal = await wiring.resolver.resolve_request({"tenant_session": "session-1"}, {})
+
+    assert principal is not None
+    assert principal.subject == "42"
 
 
 async def test_unknown_access_token_resolves_to_none() -> None:

@@ -180,6 +180,15 @@ def test_the_accessibility_gate_defaults_to_warn() -> None:
     assert settings.a11y_gate is AccessibilityGate.WARN
 
 
+def test_the_identity_session_cookie_is_a_deployment_value() -> None:
+    """The default stays ``RHOSOCIAL_SESSION``; the override renames the cookie."""
+    default = Settings.from_env(Environments.local())
+    override = Settings.from_env(Environments.local(CMS_IDENTITY_SESSION_COOKIE="tenant_session"))
+
+    assert default.identity.session_cookie == "RHOSOCIAL_SESSION"
+    assert override.identity.session_cookie == "tenant_session"
+
+
 def test_the_accessibility_gate_reads_its_vocabulary() -> None:
     settings = Settings.from_env(Environments.local(CMS_A11Y_GATE=" block "))
 

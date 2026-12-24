@@ -298,7 +298,7 @@ class Container:
     def identity_from(cls, settings: Settings) -> IdentityResolver:
         """The one identity adapter the deployment selected."""
         if settings.identity.system is IdentitySystem.LOCAL:
-            return LocalIdentityResolver()
+            return LocalIdentityResolver(session_cookie=settings.identity.session_cookie)
         oauth = settings.identity.oauth
         if oauth is None:  # pragma: no cover - guarded by IdentitySettings
             raise ValueError("the agentplane identity system needs OAuth settings")

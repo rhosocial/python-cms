@@ -22,14 +22,19 @@ __all__ = ["AgentplaneBrowserIdentity", "LocalBrowserIdentity"]
 
 
 class LocalBrowserIdentity:
-    """The bundled user app's ``RHOSOCIAL_SESSION`` plus its CSRF binding."""
+    """The bundled user app's session cookie plus its CSRF binding.
+
+    Both cookie names are deployment values and are injected: the session cookie
+    because the identity application decides it, the CSRF cookie because this
+    deployment's pages must agree with it.
+    """
 
     def __init__(
         self,
         identity: LocalIdentityResolver,
         *,
-        session_cookie: str = "RHOSOCIAL_SESSION",
-        csrf_cookie: str = "csrf_token",
+        session_cookie: str,
+        csrf_cookie: str,
     ) -> None:
         self._identity = identity
         self._session_cookie = session_cookie
@@ -60,8 +65,8 @@ class AgentplaneBrowserIdentity:
         self,
         identity: AgentplaneIdentityResolver,
         *,
-        access_cookie: str = "RHOSOCIAL_ACCESS",
-        csrf_cookie: str = "csrf_token",
+        access_cookie: str,
+        csrf_cookie: str,
     ) -> None:
         self._identity = identity
         self._access_cookie = access_cookie
