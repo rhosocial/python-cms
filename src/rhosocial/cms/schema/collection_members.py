@@ -34,6 +34,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     COLLECTION_MEMBERS,
@@ -44,7 +45,7 @@ from ..tables import (
     IX_COLLECTION_MEMBERS_PINNED_VERSION,
     UX_COLLECTION_MEMBERS_POSITION,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class CollectionMembersTable(TableDdl):
@@ -53,44 +54,49 @@ class CollectionMembersTable(TableDdl):
     NAME = COLLECTION_MEMBERS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column(
+                cls.column(
+                    dialect,
                     "collection_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(COLLECTIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.RESTRICT,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "position",
                     IntegerType(dialect),
                     not_null=True,
-                    check=ddl.at_least("position", 0),
+                    check=cls.at_least(dialect, "position", 0),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "role",
                     VarCharType(dialect, 20),
                     not_null=True,
                     default="chapter",
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "pinned_version_id",
                     UUIDType(dialect),
                     references=(DOCUMENT_VERSIONS, "id"),
                     on_delete=ReferentialAction.RESTRICT,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "excluded",
                     BooleanType(dialect),
                     not_null=True,
@@ -98,8 +104,9 @@ class CollectionMembersTable(TableDdl):
                 ),
             ],
             table_constraints=[
-                ddl.primary_key("collection_id", "document_id"),
-                ddl.unique(
+                cls.primary_key(dialect, "collection_id", "document_id"),
+                cls.unique(
+                    dialect,
                     "collection_id",
                     "position",
                     name=UX_COLLECTION_MEMBERS_POSITION,
@@ -110,12 +117,24 @@ class CollectionMembersTable(TableDdl):
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(IX_COLLECTION_MEMBERS_DOCUMENT, cls.NAME, ["document_id"]),
-            ddl.index(
-                IX_COLLECTION_MEMBERS_PINNED_VERSION,
-                cls.NAME,
-                ["pinned_version_id"],
-            ),
+            cls.ix_collection_members_document(dialect),
+            cls.ix_collection_members_pinned_version(dialect),
+        )
+
+    @classmethod
+    def ix_collection_members_document(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_collection_members_document`` index."""
+        return cls.index(dialect, IX_COLLECTION_MEMBERS_DOCUMENT, cls.NAME, ["document_id"])
+
+    @classmethod
+    def ix_collection_members_pinned_version(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_collection_members_pinned_version`` index."""
+        return cls.index(
+            dialect, IX_COLLECTION_MEMBERS_PINNED_VERSION, cls.NAME, ["pinned_version_id"]
         )

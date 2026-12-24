@@ -23,13 +23,14 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     COLLECTIONS,
     UX_COLLECTIONS_PARENT_SLUG,
     UX_COLLECTIONS_ROOT_SLUG,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 #: The default visibility policy: private, no subjects, no expiry.
 PRIVATE_VISIBILITY = '{"audience": "private", "subjects": [], "expires_at": null}'
@@ -41,83 +42,104 @@ class CollectionsTable(TableDdl):
     NAME = COLLECTIONS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(
+                    dialect,
                     "parent_id",
                     UUIDType(dialect),
                     references=(COLLECTIONS, "id"),
                     on_delete=ReferentialAction.RESTRICT,
                 ),
-                ddl.column("slug", VarCharType(dialect, 200), not_null=True),
-                ddl.column("name", VarCharType(dialect, 200), not_null=True),
-                ddl.column("description", TextType(dialect)),
-                ddl.column(
+                cls.column(dialect, "slug", VarCharType(dialect, 200), not_null=True),
+                cls.column(dialect, "name", VarCharType(dialect, 200), not_null=True),
+                cls.column(dialect, "description", TextType(dialect)),
+                cls.column(
+                    dialect,
                     "metadata_schema",
                     JsonBType(dialect),
                     not_null=True,
                     default="{}",
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "schema_version",
                     IntegerType(dialect),
                     not_null=True,
                     default=1,
-                    check=ddl.at_least("schema_version", 1),
+                    check=cls.at_least(dialect, "schema_version", 1),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "visibility",
                     JsonBType(dialect),
                     not_null=True,
                     default=PRIVATE_VISIBILITY,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "numbering_scope",
                     VarCharType(dialect, 20),
                     not_null=True,
                     default="collection",
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "toc_depth",
                     IntegerType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("toc_depth", 0),
+                    check=cls.at_least(dialect, "toc_depth", 0),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "default_media_mode",
                     VarCharType(dialect, 20),
                     not_null=True,
                     default="linked",
                 ),
-                ddl.column("created_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("updated_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("updated_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("deleted_at", TimestampTzType(dialect)),
+                cls.column(dialect, "created_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "updated_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "deleted_at", TimestampTzType(dialect)),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        parent = Column(ddl.dialect, "parent_id")
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_COLLECTIONS_ROOT_SLUG,
-                cls.NAME,
-                ["slug"],
-                unique=True,
-                where=parent.is_null(),
-            ),
-            ddl.index(
-                UX_COLLECTIONS_PARENT_SLUG,
-                cls.NAME,
-                ["parent_id", "slug"],
-                unique=True,
-                where=parent.is_not_null(),
-            ),
+            cls.ux_collections_root_slug(dialect),
+            cls.ux_collections_parent_slug(dialect),
+        )
+
+    @classmethod
+    def ux_collections_root_slug(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_collections_root_slug`` index."""
+        return cls.index(
+            dialect,
+            UX_COLLECTIONS_ROOT_SLUG,
+            cls.NAME,
+            ["slug"],
+            unique=True,
+            where=Column(dialect, "parent_id").is_null(),
+        )
+
+    @classmethod
+    def ux_collections_parent_slug(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_collections_parent_slug`` index."""
+        return cls.index(
+            dialect,
+            UX_COLLECTIONS_PARENT_SLUG,
+            cls.NAME,
+            ["parent_id", "slug"],
+            unique=True,
+            where=Column(dialect, "parent_id").is_not_null(),
         )

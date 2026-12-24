@@ -32,6 +32,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     COPILOT_MESSAGES,
@@ -42,7 +43,7 @@ from ..tables import (
     IX_COPILOT_SESSIONS_OWNER_UPDATED,
     UX_COPILOT_MESSAGES_SESSION_SEQ,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class CopilotSessionsTable(TableDdl):
@@ -51,45 +52,58 @@ class CopilotSessionsTable(TableDdl):
     NAME = COPILOT_SESSIONS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("created_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("title", VarCharType(dialect, 200)),
-                ddl.column("context_summary", TextType(dialect)),
-                ddl.column("summarized_through", UUIDType(dialect)),
-                ddl.column(
+                cls.column(dialect, "created_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "title", VarCharType(dialect, 200)),
+                cls.column(dialect, "context_summary", TextType(dialect)),
+                cls.column(dialect, "summarized_through", UUIDType(dialect)),
+                cls.column(
+                    dialect,
                     "revision",
                     BigIntType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("revision", 0),
+                    check=cls.at_least(dialect, "revision", 0),
                 ),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("updated_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("archived_at", TimestampTzType(dialect)),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "archived_at", TimestampTzType(dialect)),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                IX_COPILOT_SESSIONS_OWNER_UPDATED,
-                cls.NAME,
-                ["created_by", "updated_at"],
-            ),
-            ddl.index(IX_COPILOT_SESSIONS_DOCUMENT, cls.NAME, ["document_id"]),
+            cls.ix_copilot_sessions_owner_updated(dialect),
+            cls.ix_copilot_sessions_document(dialect),
         )
+
+    @classmethod
+    def ix_copilot_sessions_owner_updated(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_copilot_sessions_owner_updated`` index."""
+        return cls.index(
+            dialect, IX_COPILOT_SESSIONS_OWNER_UPDATED, cls.NAME, ["created_by", "updated_at"]
+        )
+
+    @classmethod
+    def ix_copilot_sessions_document(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_copilot_sessions_document`` index."""
+        return cls.index(dialect, IX_COPILOT_SESSIONS_DOCUMENT, cls.NAME, ["document_id"])
 
 
 class CopilotMessagesTable(TableDdl):
@@ -98,56 +112,68 @@ class CopilotMessagesTable(TableDdl):
     NAME = COPILOT_MESSAGES
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(
+                    dialect,
                     "session_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(COPILOT_SESSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "seq",
                     IntegerType(dialect),
                     not_null=True,
-                    check=ddl.at_least("seq", 1),
+                    check=cls.at_least(dialect, "seq", 1),
                 ),
-                ddl.column("role", VarCharType(dialect, 20), not_null=True),
-                ddl.column("parts", JsonBType(dialect), not_null=True),
-                ddl.column("model", VarCharType(dialect, 100)),
-                ddl.column("provider_request_id", VarCharType(dialect, 100)),
-                ddl.column(
+                cls.column(dialect, "role", VarCharType(dialect, 20), not_null=True),
+                cls.column(dialect, "parts", JsonBType(dialect), not_null=True),
+                cls.column(dialect, "model", VarCharType(dialect, 100)),
+                cls.column(dialect, "provider_request_id", VarCharType(dialect, 100)),
+                cls.column(
+                    dialect,
                     "token_count",
                     IntegerType(dialect),
-                    check=ddl.at_least("token_count", 0),
+                    check=cls.at_least(dialect, "token_count", 0),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "interrupted",
                     BooleanType(dialect),
                     not_null=True,
                     default=False,
                 ),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_COPILOT_MESSAGES_SESSION_SEQ,
-                cls.NAME,
-                ["session_id", "seq"],
-                unique=True,
-            ),
-            ddl.index(
-                IX_COPILOT_MESSAGES_SESSION_CREATED,
-                cls.NAME,
-                ["session_id", "created_at"],
-            ),
+            cls.ux_copilot_messages_session_seq(dialect),
+            cls.ix_copilot_messages_session_created(dialect),
+        )
+
+    @classmethod
+    def ux_copilot_messages_session_seq(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_copilot_messages_session_seq`` index."""
+        return cls.index(
+            dialect, UX_COPILOT_MESSAGES_SESSION_SEQ, cls.NAME, ["session_id", "seq"], unique=True
+        )
+
+    @classmethod
+    def ix_copilot_messages_session_created(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_copilot_messages_session_created`` index."""
+        return cls.index(
+            dialect, IX_COPILOT_MESSAGES_SESSION_CREATED, cls.NAME, ["session_id", "created_at"]
         )

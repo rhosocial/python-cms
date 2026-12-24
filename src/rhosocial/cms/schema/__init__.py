@@ -1,5 +1,19 @@
 # src/rhosocial/cms/schema/__init__.py
-"""The CMS schema: hand-written SQL DDL for every CMS table.
+"""The CMS schema: declarations, named queries and the provisioning plan.
+
+The table declarations live in this package's modules; the statements a
+deployment runs are the named queries in :mod:`rhosocial.cms.schema.queries`,
+ordered by :mod:`rhosocial.cms.schema.plan`. A deployment applies them with
+the backend CLI:
+
+    python -m rhosocial.activerecord.backend.impl.postgres \
+        named-expression rhosocial.cms.schema.queries.documents.documents_table
+
+Runtime code does not issue DDL: the application never creates or drops its
+tables, that is the deploy step's job. :meth:`CmsSchema.create_statements` /
+:meth:`CmsSchema.drop_statements` resolve the same named queries for callers
+that need the rendered text (description, tests) -- they are not a second
+definition.
 
 Everything is ``IF NOT EXISTS``. There is no migration path: the DDL is the
 schema, and a database carrying an older shape is not upgraded in place by this
@@ -16,11 +30,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from rhosocial.activerecord.backend.expression import CreateSchemaStatement
-from rhosocial.activerecord.backend.expression.objects import Schema
+from rhosocial.activerecord.backend.named_expression import NamedExpressionResolver
 
 from ..tables import ALL_TABLES, DROP_ORDER
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 from .accessibility_acks import AccessibilityAcksTable
 from .blocks import BlocksTable, VersionBlocksTable
 from .collection_members import CollectionMembersTable
@@ -32,6 +45,7 @@ from .document_tags import DocumentTagsTable
 from .document_versions import DocumentVersionsTable
 from .documents import DocumentsTable
 from .drafts import DraftsTable
+from .plan import CREATE_QUERIES, CREATE_SCHEMA_QUERY, DROP_QUERIES
 from .publications import PublicationsTable
 from .search_embedding import SearchEmbeddingJobTable, SearchEmbeddingTable
 from .suggestions import SuggestionsTable
@@ -43,11 +57,12 @@ if TYPE_CHECKING:
 
 
 class CmsSchema:
-    """The CMS schema as one ordered DDL assembly.
+    """The CMS schema as one ordered set of named queries.
 
-    ``TABLES`` is the single dependency order: creation walks it forward,
-    ``DROP_ORDER`` walks it backward. The schema name is always an argument,
-    never a constant of this module.
+    ``TABLES`` is the declaration order; the provisioning order is
+    :data:`rhosocial.cms.schema.plan.CREATE_QUERIES`, and ``DROP_ORDER`` walks
+    it backward. The schema name is always an argument, never a constant of
+    this module.
     """
 
     TABLES: tuple[type[TableDdl], ...] = (
@@ -80,24 +95,15 @@ class CmsSchema:
     ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
         """Every ``CREATE`` statement, schema first, in dependency order.
 
-        ``schema`` is the deployment's namespace: it is created when absent,
-        and it is handed to the raw SQL that must name objects itself (a
-        function body cannot rely on a session ``search_path``). Generated
-        statements stay unqualified and are qualified by the backend.
+        The statements are the named queries' rendered form, so describing or
+        testing the schema never restates it. ``schema`` is the deployment's
+        namespace: it is created when absent, and it is handed to the raw SQL
+        that must name objects itself (a function body cannot rely on a
+        session ``search_path``). Generated statements stay unqualified and
+        are qualified by the backend.
         """
-        ddl = CmsDdl(dialect)
-        statements: list[tuple[str, tuple[Any, ...]]] = [
-            CreateSchemaStatement(
-                dialect,
-                Schema(dialect, schema),
-                if_not_exists=True,
-            ).to_sql()
-        ]
-        for table in cls.TABLES:
-            statements.append(table.create_table(ddl).to_sql())
-            statements.extend(index.to_sql() for index in table.create_indexes(ddl))
-            statements.extend(table.extra_statements(ddl, schema))
-        return tuple(statements)
+        names = (CREATE_SCHEMA_QUERY, *CREATE_QUERIES)
+        return tuple(cls.rendered(name, dialect, schema) for name in names)
 
     @classmethod
     def drop_statements(
@@ -105,8 +111,24 @@ class CmsSchema:
         dialect: SQLDialectBase,
     ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
         """Every ``DROP TABLE`` statement, children before parents, unqualified."""
-        ddl = CmsDdl(dialect)
-        return tuple(ddl.drop_table(name).to_sql() for name in DROP_ORDER)
+        return tuple(cls.rendered(name, dialect) for name in DROP_QUERIES)
+
+    @classmethod
+    def rendered(
+        cls,
+        name: str,
+        dialect: SQLDialectBase,
+        schema: str | None = None,
+    ) -> tuple[str, tuple[Any, ...]]:
+        """Resolve one named query and render it on ``dialect``.
+
+        The query declares a ``schema`` parameter only when its SQL names an
+        object itself (the search functions); the deployment namespace is
+        passed to exactly those.
+        """
+        resolver = NamedExpressionResolver(name).load()
+        user_params = {"schema": schema} if "schema" in resolver.get_user_params() else None
+        return resolver.execute(dialect, user_params).to_sql()
 
     @classmethod
     def schema_of(cls, backend: AsyncPostgresBackend) -> str:
@@ -127,28 +149,12 @@ class CmsSchema:
                 return first
         return "public"
 
-    @classmethod
-    async def create_all(cls, backend: AsyncPostgresBackend) -> list[str]:
-        """Execute the DDL. Returns the table names that now exist."""
-        for sql, params in cls.create_statements(backend.dialect, cls.schema_of(backend)):
-            await backend.execute(sql, params)
-        return list(ALL_TABLES)
-
-    @classmethod
-    async def drop_all(cls, backend: AsyncPostgresBackend) -> None:
-        """Drop every CMS table, children before parents.
-
-        Never drops the schema itself: another application may share the
-        database, and the schema name is the CMS's own namespace only by
-        convention, not by ownership of the database.
-        """
-        for sql, params in cls.drop_statements(backend.dialect):
-            await backend.execute(sql, params)
-
 
 __all__ = [
-    "CmsDdl",
     "CmsSchema",
+    "TableDdl",
+    "ALL_TABLES",
+    "DROP_ORDER",
     "BlocksTable",
     "CollectionMembersTable",
     "CollectionsTable",
@@ -165,7 +171,6 @@ __all__ = [
     "SearchEmbeddingJobTable",
     "SearchEmbeddingTable",
     "SuggestionsTable",
-    "TableDdl",
     "TagsTable",
-    "VersionBlocksTable",
+    "AccessibilityAcksTable",
 ]

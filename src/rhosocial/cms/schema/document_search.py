@@ -35,6 +35,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     DOCUMENT_SEARCH,
@@ -46,7 +47,7 @@ from ..tables import (
     GIN_TAGS_NAME_TRGM,
     IX_DOCUMENT_SEARCH_DOCUMENT,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class SearchDdl:
@@ -264,13 +265,17 @@ ON CONFLICT ("version_id") DO NOTHING
         return f"SET search_path = {quoted}, public\n"
 
     @classmethod
+    def statement_text(cls, template: str, schema: str | None = None) -> str:
+        """One raw statement, with its function-level ``search_path`` applied."""
+        return template.replace(cls.SET_PATH, cls.search_path_clause(schema)).strip()
+
+    @classmethod
     def statements(
         cls,
         schema: str | None = None,
     ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
         """Every raw statement in creation order: functions, trigger, indexes."""
-        clause = cls.search_path_clause(schema)
-        return tuple((sql.replace(cls.SET_PATH, clause).strip(), ()) for sql in cls.ordered())
+        return tuple((cls.statement_text(sql, schema), ()) for sql in cls.ordered())
 
     @classmethod
     def ordered(cls) -> tuple[str, ...]:
@@ -298,45 +303,49 @@ class DocumentSearchTable(TableDdl):
     EXTRACTOR_VERSION = 1
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column(
+                cls.column(
+                    dialect,
                     "version_id",
                     UUIDType(dialect),
                     primary_key=True,
                     references=(DOCUMENT_VERSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("locale", VarCharType(dialect, 35), not_null=True),
-                ddl.column("lang", CustomType(dialect, raw="regconfig"), not_null=True),
-                ddl.column("title", TextType(dialect), not_null=True),
-                ddl.column("body", TextType(dialect), not_null=True),
-                ddl.column("tsv", CustomType(dialect, raw="tsvector"), not_null=True),
-                ddl.column("tsv_cjk", CustomType(dialect, raw="tsvector")),
-                ddl.column(
+                cls.column(dialect, "locale", VarCharType(dialect, 35), not_null=True),
+                cls.column(dialect, "lang", CustomType(dialect, raw="regconfig"), not_null=True),
+                cls.column(dialect, "title", TextType(dialect), not_null=True),
+                cls.column(dialect, "body", TextType(dialect), not_null=True),
+                cls.column(dialect, "tsv", CustomType(dialect, raw="tsvector"), not_null=True),
+                cls.column(dialect, "tsv_cjk", CustomType(dialect, raw="tsvector")),
+                cls.column(
+                    dialect,
                     "block_count",
                     IntegerType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("block_count", 0),
+                    check=cls.at_least(dialect, "block_count", 0),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "extractor_version",
                     IntegerType(dialect),
                     not_null=True,
-                    check=ddl.at_least("extractor_version", 1),
+                    check=cls.at_least(dialect, "extractor_version", 1),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "created_at",
                     TimestampTzType(dialect),
                     not_null=True,
@@ -346,37 +355,46 @@ class DocumentSearchTable(TableDdl):
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        dialect = ddl.dialect
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(IX_DOCUMENT_SEARCH_DOCUMENT, cls.NAME, ["document_id"]),
-            CreateIndexStatement(
-                dialect,
-                index=Index(dialect, GIN_DOCUMENT_SEARCH_TSV),
-                table=ddl.table(cls.NAME),
-                columns=["tsv"],
-                if_not_exists=True,
-                index_type="GIN",
-            ),
-            CreateIndexStatement(
-                dialect,
-                index=Index(dialect, GIN_DOCUMENT_SEARCH_CJK),
-                table=ddl.table(cls.NAME),
-                columns=["tsv_cjk"],
-                if_not_exists=True,
-                index_type="GIN",
-                where=Column(dialect, "tsv_cjk").is_not_null(),
-            ),
+            cls.ix_document_search_document(dialect),
+            cls.gin_document_search_tsv(dialect),
+            cls.gin_document_search_cjk(dialect),
         )
 
     @classmethod
-    def extra_statements(
-        cls,
-        ddl: CmsDdl,
-        schema: str | None = None,
-    ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
-        """The functions, the trigger and the optional trigram indexes."""
-        return SearchDdl.statements(schema)
+    def ix_document_search_document(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_document_search_document`` index."""
+        return cls.index(dialect, IX_DOCUMENT_SEARCH_DOCUMENT, cls.NAME, ["document_id"])
+
+    @classmethod
+    def gin_document_search_tsv(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``gin_document_search_tsv`` index."""
+        return CreateIndexStatement(
+            dialect,
+            index=Index(dialect, GIN_DOCUMENT_SEARCH_TSV),
+            table=cls.table(dialect, cls.NAME),
+            columns=["tsv"],
+            if_not_exists=True,
+            index_type="GIN",
+        )
+
+    @classmethod
+    def gin_document_search_cjk(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``gin_document_search_cjk`` index."""
+        return CreateIndexStatement(
+            dialect,
+            index=Index(dialect, GIN_DOCUMENT_SEARCH_CJK),
+            table=cls.table(dialect, cls.NAME),
+            columns=["tsv_cjk"],
+            if_not_exists=True,
+            index_type="GIN",
+            where=Column(dialect, "tsv_cjk").is_not_null(),
+        )
 
     @classmethod
     def trigram_index_names(cls) -> tuple[str, ...]:
