@@ -12,21 +12,20 @@ Two tables, both optional furniture of the search feature:
   enqueues one job per embedded part, and a worker drains it outside the
   writing transaction (an embedding is an HTTP call).
 
-The expression layer can build the two tables and the plain/unique indexes;
-it cannot express the HNSW index's operator class and ``WITH`` parameters, so
-that statement is raw, unqualified SQL from :class:`SearchEmbeddingDdl`. The
-extension itself is an operator step (``CREATE EXTENSION vector`` needs a
-superuser), never a CMS setting.
+The expression layer builds the two tables, the plain/unique indexes and the
+HNSW index: its operator class and ``WITH`` parameters are the PostgreSQL
+index node's typed fields. The extension itself is an operator step
+(``CREATE EXTENSION vector`` needs a superuser), never a CMS setting.
 
-The outbox trigger is deliberately **not** part of :meth:`SearchEmbeddingDdl.statements`:
-the existing ``document_search`` trigger already runs on the same event, and
-which one enqueues the jobs is an integration decision, so
+The outbox trigger is deliberately **not** provisioned: the existing
+``document_search`` trigger already runs on the same event, and which one
+enqueues the jobs is an integration decision, so
 :attr:`SearchEmbeddingDdl.OUTBOX_TRIGGER` is installed explicitly (or never).
 """
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from rhosocial.activerecord.backend.expression import (
     BetweenPredicate,
@@ -39,19 +38,14 @@ from rhosocial.activerecord.backend.expression import (
     CreateTableStatement,
     IdentityClause,
     LogicalPredicate,
+    Parameter,
     RawSQL,
     SQLPredicate,
     TableCheckConstraint,
     TableConstraint,
 )
-
-#: The inline value expression was called ``Literal`` and is ``Parameter`` after
-#: the parameter refactor; both take ``(dialect, value, inline=...)``.
-try:  # pragma: no cover - the branch is the core version, not CMS logic
-    from rhosocial.activerecord.backend.expression import Parameter as Literal
-except ImportError:  # pragma: no cover
-    from rhosocial.activerecord.backend.expression import Literal
 from rhosocial.activerecord.backend.expression.column_types import IntegerColumn
+from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import (
     BigIntType,
@@ -62,6 +56,10 @@ from rhosocial.activerecord.backend.expression.types import (
     TimestampTzType,
     UUIDType,
     VarCharType,
+)
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
+from rhosocial.activerecord.backend.impl.postgres.expression import (
+    PostgresCreateIndexExpression,
 )
 
 from ..domain.embeddings import EmbeddingJobState, EmbeddingPart, EmbeddingRules
@@ -75,7 +73,7 @@ from ..tables import (
     UX_SEARCH_EMBEDDING_JOB_TARGET,
     UX_SEARCH_EMBEDDING_TARGET,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class SearchEmbeddingTable(TableDdl):
@@ -88,8 +86,8 @@ class SearchEmbeddingTable(TableDdl):
     DIMS: ClassVar[int] = 1024
 
     @classmethod
-    def between(cls, dialect: Any, column: str, low: int, high: int) -> SQLPredicate:
-        """``"<column>" BETWEEN <low> AND <high>`` with inline literals.
+    def between(cls, dialect: PostgresDialect, column: str, low: int, high: int) -> SQLPredicate:
+        """``"<column>" BETWEEN <low> AND <high>`` with inline values.
 
         A CHECK clause accepts no bind parameters, so the bounds are rendered
         inline; both are internal integers, never caller input.
@@ -97,25 +95,26 @@ class SearchEmbeddingTable(TableDdl):
         return BetweenPredicate(
             dialect,
             IntegerColumn(dialect, column),
-            Literal(dialect, low, inline=True),
-            Literal(dialect, high, inline=True),
+            Parameter(dialect, low, inline=True),
+            Parameter(dialect, high, inline=True),
         )
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "version_id",
                     UUIDType(dialect),
                     not_null=True,
@@ -124,8 +123,11 @@ class SearchEmbeddingTable(TableDdl):
                 ),
                 # '' means the whole version, so the target key is unique:
                 # NULLs are distinct in a unique index and would let duplicates in.
-                ddl.column("block_id", VarCharType(dialect, 80), not_null=True, default=""),
-                ddl.column(
+                cls.column(
+                    dialect, "block_id", VarCharType(dialect, 80), not_null=True, default=""
+                ),
+                cls.column(
+                    dialect,
                     "part",
                     SmallIntType(dialect),
                     not_null=True,
@@ -137,12 +139,14 @@ class SearchEmbeddingTable(TableDdl):
                         int(EmbeddingPart.BLOCK),
                     ),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "model",
                     VarCharType(dialect, EmbeddingRules.MAX_MODEL_CHARS),
                     not_null=True,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "dims",
                     SmallIntType(dialect),
                     not_null=True,
@@ -153,49 +157,57 @@ class SearchEmbeddingTable(TableDdl):
                         EmbeddingRules.MAX_DIMS,
                     ),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "content_hash",
                     CharType(dialect, EmbeddingRules.HASH_CHARS),
                     not_null=True,
                 ),
                 # Native pgvector type: the width is the deployment's, and the
                 # extension must be installed before this table is created.
-                ddl.column(
+                cls.column(
+                    dialect,
                     "embedding",
                     CustomType(dialect, raw=f"vector({cls.DIMS})"),
                     not_null=True,
                 ),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
             ],
             table_constraints=[
                 TableConstraint(
                     dialect,
-                    branch=TableCheckConstraint(dialect, ddl.equals("dims", cls.DIMS)),
+                    branch=TableCheckConstraint(dialect, cls.equals(dialect, "dims", cls.DIMS)),
                     name="ck_search_embedding_dims",
                 )
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_SEARCH_EMBEDDING_TARGET,
-                cls.NAME,
-                ["version_id", "block_id", "part", "model", "dims"],
-                unique=True,
-            ),
-            ddl.index(IX_SEARCH_EMBEDDING_DOCUMENT, cls.NAME, ["document_id"]),
+            cls.ux_search_embedding_target(dialect),
+            cls.ix_search_embedding_document(dialect),
         )
 
     @classmethod
-    def extra_statements(
-        cls,
-        ddl: CmsDdl,
-        schema: str | None = None,
-    ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
-        """The HNSW index (the adopted one; see the class for the alternative)."""
-        return SearchEmbeddingDdl.statements()
+    def ux_search_embedding_target(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_search_embedding_target`` index."""
+        return cls.index(
+            dialect,
+            UX_SEARCH_EMBEDDING_TARGET,
+            cls.NAME,
+            ["version_id", "block_id", "part", "model", "dims"],
+            unique=True,
+        )
+
+    @classmethod
+    def ix_search_embedding_document(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_search_embedding_document`` index."""
+        return cls.index(dialect, IX_SEARCH_EMBEDDING_DOCUMENT, cls.NAME, ["document_id"])
 
 
 class SearchEmbeddingJobTable(TableDdl):
@@ -204,7 +216,7 @@ class SearchEmbeddingJobTable(TableDdl):
     NAME = SEARCH_EMBEDDING_JOB
 
     @classmethod
-    def state_check(cls, dialect: Any) -> SQLPredicate:
+    def state_check(cls, dialect: PostgresDialect) -> SQLPredicate:
         """``state IN (...`` over the domain enum's members, as ORed equalities."""
         return LogicalPredicate(
             dialect,
@@ -214,14 +226,14 @@ class SearchEmbeddingJobTable(TableDdl):
                     dialect,
                     "=",
                     Column(dialect, "state"),
-                    Literal(dialect, state.value, inline=True),
+                    Parameter(dialect, state.value, inline=True),
                 )
                 for state in EmbeddingJobState
             ),
         )
 
     @classmethod
-    def retryable_check(cls, dialect: Any) -> SQLPredicate:
+    def retryable_check(cls, dialect: PostgresDialect) -> SQLPredicate:
         """The partial index's predicate: the states a worker may claim."""
         return LogicalPredicate(
             dialect,
@@ -231,15 +243,14 @@ class SearchEmbeddingJobTable(TableDdl):
                     dialect,
                     "=",
                     Column(dialect, "state"),
-                    Literal(dialect, state.value, inline=True),
+                    Parameter(dialect, state.value, inline=True),
                 )
                 for state in (EmbeddingJobState.PENDING, EmbeddingJobState.FAILED)
             ),
         )
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
         identity = ColumnDefinition(
             dialect,
             "id",
@@ -252,72 +263,96 @@ class SearchEmbeddingJobTable(TableDdl):
             ],
             attributes=[IdentityClause(dialect, "ALWAYS")],
         )
-        return ddl.create_table(
-            cls.NAME,
+        return cls.table_statement(
+            dialect,
             [
                 identity,
-                ddl.column(
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "version_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENT_VERSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("block_id", VarCharType(dialect, 80), not_null=True, default=""),
-                ddl.column(
+                cls.column(
+                    dialect, "block_id", VarCharType(dialect, 80), not_null=True, default=""
+                ),
+                cls.column(
+                    dialect,
                     "part",
                     SmallIntType(dialect),
                     not_null=True,
                     default=int(EmbeddingPart.TITLE),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "state",
                     VarCharType(dialect, 16),
                     not_null=True,
                     default=EmbeddingJobState.PENDING.value,
                     check=cls.state_check(dialect),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "attempts",
                     SmallIntType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("attempts", 0),
+                    check=cls.at_least(dialect, "attempts", 0),
                 ),
-                ddl.column("model", VarCharType(dialect, EmbeddingRules.MAX_MODEL_CHARS)),
-                ddl.column("last_error", TextType(dialect)),
-                ddl.column(
+                cls.column(dialect, "model", VarCharType(dialect, EmbeddingRules.MAX_MODEL_CHARS)),
+                cls.column(dialect, "last_error", TextType(dialect)),
+                cls.column(
+                    dialect,
                     "created_at",
                     TimestampTzType(dialect),
                     not_null=True,
                     default=RawSQL(dialect, "now()"),
                 ),
-                ddl.column("updated_at", TimestampTzType(dialect)),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect)),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_SEARCH_EMBEDDING_JOB_TARGET,
-                cls.NAME,
-                ["version_id", "block_id", "part"],
-                unique=True,
-            ),
-            ddl.index(
-                IX_SEARCH_EMBEDDING_JOB_PENDING,
-                cls.NAME,
-                ["state", "id"],
-                where=cls.retryable_check(ddl.dialect),
-            ),
+            cls.ux_search_embedding_job_target(dialect),
+            cls.ix_search_embedding_job_pending(dialect),
+        )
+
+    @classmethod
+    def ux_search_embedding_job_target(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_search_embedding_job_target`` index."""
+        return cls.index(
+            dialect,
+            UX_SEARCH_EMBEDDING_JOB_TARGET,
+            cls.NAME,
+            ["version_id", "block_id", "part"],
+            unique=True,
+        )
+
+    @classmethod
+    def ix_search_embedding_job_pending(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_search_embedding_job_pending`` index."""
+        return cls.index(
+            dialect,
+            IX_SEARCH_EMBEDDING_JOB_PENDING,
+            cls.NAME,
+            ["state", "id"],
+            where=cls.retryable_check(dialect),
         )
 
 
@@ -334,19 +369,36 @@ class SearchEmbeddingDdl:
     """
 
     @classmethod
-    def hnsw_index(cls) -> str:
+    def hnsw_index(cls, dialect: PostgresDialect) -> PostgresCreateIndexExpression:
         """The adopted cosine HNSW index over the dimensioned column.
 
         Partial on the deployment's width, so a future second width could add
         its own index. Production builds it with ``CONCURRENTLY`` as an
-        operator step; this form is transaction-safe and idempotent.
+        operator step; this form is transaction-safe and idempotent. The
+        operator class and the graph parameters are PostgreSQL typed fields,
+        not a dialect option bag.
         """
-        return f"""
-CREATE INDEX IF NOT EXISTS "hnsw_search_embedding_{SearchEmbeddingTable.DIMS}"
-    ON "search_embedding" USING hnsw ("embedding" vector_cosine_ops)
-    WITH (m = 16, ef_construction = 64)
-    WHERE "dims" = {SearchEmbeddingTable.DIMS}
-"""
+        return PostgresCreateIndexExpression(
+            dialect,
+            index=Index(dialect, cls.index_name()),
+            table=Table(dialect, SearchEmbeddingTable.NAME),
+            columns=["embedding"],
+            if_not_exists=True,
+            index_type="hnsw",
+            where=ComparisonPredicate(
+                dialect,
+                "=",
+                Column(dialect, "dims"),
+                Parameter(dialect, SearchEmbeddingTable.DIMS, inline=True),
+            ),
+            opclasses={"embedding": "vector_cosine_ops"},
+            with_options={"m": 16, "ef_construction": 64},
+        )
+
+    @classmethod
+    def index_name(cls) -> str:
+        """The HNSW index's name, keyed by the deployment's width."""
+        return f"hnsw_search_embedding_{SearchEmbeddingTable.DIMS}"
 
     @classmethod
     def ivfflat_index(cls, *, lists: int = 100) -> str:
@@ -386,8 +438,3 @@ CREATE TRIGGER "document_versions_enqueue_embedding"
     AFTER INSERT ON "document_versions"
     FOR EACH ROW EXECUTE FUNCTION "document_versions_enqueue_embedding"();
 """
-
-    @classmethod
-    def statements(cls) -> tuple[tuple[str, tuple[Any, ...]], ...]:
-        """The statements the schema assembly executes (HNSW only)."""
-        return ((cls.hnsw_index().strip(), ()),)

@@ -27,6 +27,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     ACCESSIBILITY_ACKS,
@@ -34,7 +35,7 @@ from ..tables import (
     DOCUMENTS,
     IX_ACCESSIBILITY_ACKS_DOCUMENT,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class AccessibilityAcksTable(TableDdl):
@@ -43,39 +44,45 @@ class AccessibilityAcksTable(TableDdl):
     NAME = ACCESSIBILITY_ACKS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column(
+                cls.column(
+                    dialect,
                     "document_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENTS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "version_id",
                     UUIDType(dialect),
                     not_null=True,
                     references=(DOCUMENT_VERSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
-                ddl.column("code", VarCharType(dialect, 60), not_null=True),
-                ddl.column("actor", VarCharType(dialect, 255), not_null=True),
-                ddl.column("reason", TextType(dialect), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "code", VarCharType(dialect, 60), not_null=True),
+                cls.column(dialect, "actor", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "reason", TextType(dialect), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
             ],
-            table_constraints=[ddl.primary_key("version_id", "code", "actor")],
+            table_constraints=[cls.primary_key(dialect, "version_id", "code", "actor")],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        return (
-            ddl.index(
-                IX_ACCESSIBILITY_ACKS_DOCUMENT,
-                cls.NAME,
-                ["document_id", "created_at"],
-            ),
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
+        return (cls.ix_accessibility_acks_document(dialect),)
+
+    @classmethod
+    def ix_accessibility_acks_document(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_accessibility_acks_document`` index."""
+        return cls.index(
+            dialect, IX_ACCESSIBILITY_ACKS_DOCUMENT, cls.NAME, ["document_id", "created_at"]
         )

@@ -24,6 +24,7 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import (
     COLLECTIONS,
@@ -33,7 +34,7 @@ from ..tables import (
     IX_DOCUMENTS_TRANSLATION_GROUP,
     UX_DOCUMENTS_SLUG_LOCALE,
 )
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 from .collections import PRIVATE_VISIBILITY
 
 
@@ -43,79 +44,104 @@ class DocumentsTable(TableDdl):
     NAME = DOCUMENTS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column("slug", VarCharType(dialect, 200), not_null=True),
-                ddl.column("locale", VarCharType(dialect, 35), not_null=True),
-                ddl.column("translation_group", UUIDType(dialect), not_null=True),
-                ddl.column("title", VarCharType(dialect, 500), not_null=True),
-                ddl.column("summary", TextType(dialect)),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(dialect, "slug", VarCharType(dialect, 200), not_null=True),
+                cls.column(dialect, "locale", VarCharType(dialect, 35), not_null=True),
+                cls.column(dialect, "translation_group", UUIDType(dialect), not_null=True),
+                cls.column(dialect, "title", VarCharType(dialect, 500), not_null=True),
+                cls.column(dialect, "summary", TextType(dialect)),
+                cls.column(
+                    dialect,
                     "status",
                     VarCharType(dialect, 20),
                     not_null=True,
                     default="draft",
                 ),
-                ddl.column("tags", JsonBType(dialect), not_null=True, default="[]"),
-                ddl.column(
+                cls.column(dialect, "tags", JsonBType(dialect), not_null=True, default="[]"),
+                cls.column(
+                    dialect,
                     "collection_id",
                     UUIDType(dialect),
                     references=(COLLECTIONS, "id"),
                     on_delete=ReferentialAction.SET_NULL,
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "metadata",
                     JsonBType(dialect),
                     not_null=True,
                     default="{}",
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "metadata_schema_version",
                     IntegerType(dialect),
-                    check=ddl.at_least("metadata_schema_version", 1),
+                    check=cls.at_least(dialect, "metadata_schema_version", 1),
                 ),
-                ddl.column(
+                cls.column(
+                    dialect,
                     "visibility",
                     JsonBType(dialect),
                     not_null=True,
                     default=PRIVATE_VISIBILITY,
                 ),
-                ddl.column("head_version_id", UUIDType(dialect)),
-                ddl.column(
+                cls.column(dialect, "head_version_id", UUIDType(dialect)),
+                cls.column(
+                    dialect,
                     "revision",
                     BigIntType(dialect),
                     not_null=True,
                     default=0,
-                    check=ddl.at_least("revision", 0),
+                    check=cls.at_least(dialect, "revision", 0),
                 ),
-                ddl.column("created_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("updated_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("updated_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("deleted_at", TimestampTzType(dialect)),
+                cls.column(dialect, "created_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "updated_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "deleted_at", TimestampTzType(dialect)),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        active = Column(ddl.dialect, "deleted_at").is_null()
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
         return (
-            ddl.index(
-                UX_DOCUMENTS_SLUG_LOCALE,
-                cls.NAME,
-                ["slug", "locale"],
-                unique=True,
-                where=active,
-            ),
-            ddl.index(
-                IX_DOCUMENTS_TRANSLATION_GROUP,
-                cls.NAME,
-                ["translation_group"],
-            ),
-            ddl.index(IX_DOCUMENTS_STATUS, cls.NAME, ["status"]),
-            ddl.index(IX_DOCUMENTS_COLLECTION, cls.NAME, ["collection_id"]),
+            cls.ux_documents_slug_locale(dialect),
+            cls.ix_documents_translation_group(dialect),
+            cls.ix_documents_status(dialect),
+            cls.ix_documents_collection(dialect),
         )
+
+    @classmethod
+    def ux_documents_slug_locale(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_documents_slug_locale`` index."""
+        return cls.index(
+            dialect,
+            UX_DOCUMENTS_SLUG_LOCALE,
+            cls.NAME,
+            ["slug", "locale"],
+            unique=True,
+            where=Column(dialect, "deleted_at").is_null(),
+        )
+
+    @classmethod
+    def ix_documents_translation_group(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_documents_translation_group`` index."""
+        return cls.index(dialect, IX_DOCUMENTS_TRANSLATION_GROUP, cls.NAME, ["translation_group"])
+
+    @classmethod
+    def ix_documents_status(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_documents_status`` index."""
+        return cls.index(dialect, IX_DOCUMENTS_STATUS, cls.NAME, ["status"])
+
+    @classmethod
+    def ix_documents_collection(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ix_documents_collection`` index."""
+        return cls.index(dialect, IX_DOCUMENTS_COLLECTION, cls.NAME, ["collection_id"])

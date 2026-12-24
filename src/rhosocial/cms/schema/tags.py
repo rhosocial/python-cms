@@ -26,9 +26,10 @@ from rhosocial.activerecord.backend.expression.types import (
     UUIDType,
     VarCharType,
 )
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from ..tables import TAGS, UX_TAGS_NORMALIZED_NAME
-from ._ddl import CmsDdl, TableDdl
+from ._ddl import TableDdl
 
 
 class TagsTable(TableDdl):
@@ -37,34 +38,38 @@ class TagsTable(TableDdl):
     NAME = TAGS
 
     @classmethod
-    def create_table(cls, ddl: CmsDdl) -> CreateTableStatement:
-        dialect = ddl.dialect
-        return ddl.create_table(
-            cls.NAME,
+    def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
+        return cls.table_statement(
+            dialect,
             [
-                ddl.column("id", UUIDType(dialect), primary_key=True),
-                ddl.column("name", VarCharType(dialect, 50), not_null=True),
-                ddl.column("normalized_name", VarCharType(dialect, 100), not_null=True),
-                ddl.column(
+                cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
+                cls.column(dialect, "name", VarCharType(dialect, 50), not_null=True),
+                cls.column(dialect, "normalized_name", VarCharType(dialect, 100), not_null=True),
+                cls.column(
+                    dialect,
                     "merged_into_id",
                     UUIDType(dialect),
                     references=(TAGS, "id"),
                     on_delete=ReferentialAction.RESTRICT,
                 ),
-                ddl.column("created_by", VarCharType(dialect, 255), not_null=True),
-                ddl.column("created_at", TimestampTzType(dialect), not_null=True),
-                ddl.column("updated_by", VarCharType(dialect, 255)),
-                ddl.column("updated_at", TimestampTzType(dialect)),
+                cls.column(dialect, "created_by", VarCharType(dialect, 255), not_null=True),
+                cls.column(dialect, "created_at", TimestampTzType(dialect), not_null=True),
+                cls.column(dialect, "updated_by", VarCharType(dialect, 255)),
+                cls.column(dialect, "updated_at", TimestampTzType(dialect)),
             ],
         )
 
     @classmethod
-    def create_indexes(cls, ddl: CmsDdl) -> tuple[CreateIndexStatement, ...]:
-        return (
-            ddl.index(
-                UX_TAGS_NORMALIZED_NAME,
-                cls.NAME,
-                ["normalized_name"],
-                unique=True,
-            ),
+    def create_indexes(
+        cls,
+        dialect: PostgresDialect,
+    ) -> tuple[CreateIndexStatement, ...]:
+        """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
+        return (cls.ux_tags_normalized_name(dialect),)
+
+    @classmethod
+    def ux_tags_normalized_name(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_tags_normalized_name`` index."""
+        return cls.index(
+            dialect, UX_TAGS_NORMALIZED_NAME, cls.NAME, ["normalized_name"], unique=True
         )
