@@ -19,6 +19,7 @@ from typing import ClassVar
 from urllib.parse import urlsplit
 
 from .domain.accessibility import AccessibilityGate
+from .i18n import LOCALE_COOKIE
 from .tables import SCHEMA
 
 __all__ = [
@@ -580,6 +581,7 @@ class Settings:
     web_login_url: str = "/auth/login"
     web_access_cookie: str = "RHOSOCIAL_ACCESS"
     web_csrf_cookie: str = "csrf_token"
+    locale_cookie: str = LOCALE_COOKIE
     article_meta: tuple[ArticleMetaField, ...] = DEFAULT_ARTICLE_META
     a11y_gate: AccessibilityGate = AccessibilityGate.WARN
     copilot_context_window: int = 32_000
@@ -610,6 +612,8 @@ class Settings:
             raise ConfigurationError("CMS_WEB_ACCESS_COOKIE must not be empty")
         if not self.web_csrf_cookie.strip():
             raise ConfigurationError("CMS_WEB_CSRF_COOKIE must not be empty")
+        if not self.locale_cookie.strip():
+            raise ConfigurationError("CMS_LOCALE_COOKIE must not be empty")
         if self.copilot_context_window <= 0:
             raise ConfigurationError(
                 f"CMS_COPILOT_CONTEXT_WINDOW must be positive, got {self.copilot_context_window}"
@@ -668,6 +672,7 @@ class Settings:
             web_login_url=env.text("CMS_WEB_LOGIN_URL", "/auth/login"),
             web_access_cookie=env.text("CMS_WEB_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
             web_csrf_cookie=env.text("CMS_WEB_CSRF_COOKIE", "csrf_token"),
+            locale_cookie=env.text("CMS_LOCALE_COOKIE", LOCALE_COOKIE),
             article_meta=ArticleMetaField.parse_list(
                 env.csv(
                     "CMS_ARTICLE_META",
