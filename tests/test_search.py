@@ -1218,7 +1218,30 @@ class TestProjectionDdl:
         functions = [sql for sql in statements if "CREATE OR REPLACE FUNCTION" in sql]
         assert len(functions) == 4
         for sql in functions:
-            assert 'SET search_path = "tenant_cms", public' in sql
+            assert 'SET search_path = "tenant_cms", "public"' in sql
+
+    def test_the_functions_declare_their_characteristics(self, statements: tuple[str, ...]) -> None:
+        # Volatility, null-input behaviour and parallel safety are node fields;
+        # the body between the `$$` delimiters is the only text left, and every
+        # function is `CREATE OR REPLACE`, so re-applying the plan is harmless.
+        functions = [sql for sql in statements if "CREATE OR REPLACE FUNCTION" in sql]
+        assert len(functions) == 4
+        for sql in functions:
+            assert " IMMUTABLE" in sql
+            assert " PARALLEL SAFE SET search_path" in sql
+            assert " LANGUAGE sql AS $$ " in sql
+            assert sql.count("$$") == 2
+            # The body must not carry the statement's own wrapper a second time.
+            assert "CREATE OR REPLACE FUNCTION" not in sql[sql.index("AS $$") :]
+
+        strict = next(sql for sql in functions if '"search_lang"' in sql)
+        assert "IMMUTABLE STRICT PARALLEL SAFE" in strict
+        assert '"search_lang"(locale text) RETURNS regconfig' in strict
+        assert '"search_cjk"(text) RETURNS tsvector' in "\n".join(functions)
+        assert '"search_cjk_query"(text) RETURNS tsquery' in "\n".join(functions)
+        assert '"search_text"(blocks jsonb) RETURNS text' in "\n".join(functions)
+        # Only `search_lang` is strict: the others handle a NULL argument.
+        assert sum(sql.count("STRICT") for sql in functions) == 1
 
     def test_the_old_projection_trigger_is_dropped(self, statements: tuple[str, ...]) -> None:
         # The projection is written application-side from the assembled tree;
@@ -1231,23 +1254,63 @@ class TestProjectionDdl:
         assert '"tenant_cms".""' not in joined
 
     def test_without_a_schema_no_function_declares_one(self) -> None:
+        from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
+
         from rhosocial.cms.schema.document_search import SearchDdl
 
-        assert all("SET search_path" not in sql for sql, _ in SearchDdl.statements())
+        sql = SearchDdl.search_lang(PostgresDialect(version=(18, 0, 0))).to_sql()[0]
+        assert "SET search_path" not in sql
 
     def test_a_schema_name_is_quoted_not_interpolated(self) -> None:
+        # Quoting is the node's job now; a name that would smuggle a second
+        # schema into the clause is refused instead of being spliced in.
+        from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
+
         from rhosocial.cms.schema.document_search import SearchDdl
 
-        sql = SearchDdl.statements('we"ird')[0][0]
-        assert 'SET search_path = "we""ird", public' in sql
+        dialect = PostgresDialect(version=(18, 0, 0))
+        sql = SearchDdl.search_lang(dialect, "tenant_cms").to_sql()[0]
+        assert 'SET search_path = "tenant_cms", "public"' in sql
+        with pytest.raises(ValueError, match="change the clause"):
+            SearchDdl.search_lang(dialect, 'we"ird')
 
-    def test_the_trigram_indexes_are_gated_on_the_extension(
-        self, statements: tuple[str, ...]
-    ) -> None:
+    def test_the_trigram_indexes_are_typed_statements(self, statements: tuple[str, ...]) -> None:
+        # The guarded DO block is gone: the plan installs the extension, then
+        # declares the two GIN indexes as their own statements.
         joined = "\n".join(statements)
-        assert "extname = 'pg_trgm'" in joined
-        assert '"gin_documents_title_trgm"' in joined
-        assert '"gin_tags_name_trgm"' in joined
+        assert "DO $do$" not in joined
+        extension = next(
+            index
+            for index, sql in enumerate(statements)
+            if sql.startswith('CREATE EXTENSION IF NOT EXISTS "pg_trgm"')
+        )
+        indexes = [
+            index
+            for index, sql in enumerate(statements)
+            if '"gin_documents_title_trgm"' in sql or '"gin_tags_name_trgm"' in sql
+        ]
+        assert len(indexes) == 2
+        assert all(position > extension for position in indexes)
+        # Both indexes name a table, so the tables must exist first: a fresh
+        # deployment runs the plan in this order and has neither table yet.
+        tables = {
+            name: next(
+                position
+                for position, sql in enumerate(statements)
+                if sql.startswith(f'CREATE TABLE IF NOT EXISTS "{name}" (')
+            )
+            for name in ("documents", "tags")
+        }
+        assert tables["documents"] < indexes[0]
+        assert tables["tags"] < indexes[1]
+        assert (
+            'CREATE INDEX IF NOT EXISTS "gin_documents_title_trgm" ON "documents" '
+            'USING GIN ((LOWER("title")) gin_trgm_ops)'
+        ) in joined
+        assert (
+            'CREATE INDEX IF NOT EXISTS "gin_tags_name_trgm" ON "tags" '
+            'USING GIN ((LOWER("name")) gin_trgm_ops)'
+        ) in joined
 
     def test_no_search_statement_names_the_schema(self, statements: tuple[str, ...]) -> None:
         search = [sql for sql in statements if "document_search" in sql or "search_lang" in sql]

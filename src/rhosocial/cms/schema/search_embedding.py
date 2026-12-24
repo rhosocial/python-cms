@@ -39,12 +39,12 @@ from rhosocial.activerecord.backend.expression import (
     IdentityClause,
     LogicalPredicate,
     Parameter,
-    RawSQL,
     SQLPredicate,
     TableCheckConstraint,
     TableConstraint,
 )
 from rhosocial.activerecord.backend.expression.column_types import IntegerColumn
+from rhosocial.activerecord.backend.expression.functions import FunctionCall
 from rhosocial.activerecord.backend.expression.objects import Index, Table
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import (
@@ -316,7 +316,7 @@ class SearchEmbeddingJobTable(TableDdl):
                     "created_at",
                     TimestampTzType(dialect),
                     not_null=True,
-                    default=RawSQL(dialect, "now()"),
+                    default=FunctionCall(dialect, "now"),
                 ),
                 cls.column(dialect, "updated_at", TimestampTzType(dialect)),
             ],
