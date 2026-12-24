@@ -24,8 +24,9 @@ cms            127.0.0.1:8105
 ```
 
 - 两套身份画面：
-  - `local`：本地 user app 的 `RHOSOCIAL_SESSION` / 不透明 Bearer；
-  - `agentplane`：Keycloak JWT（realm `rhosocial`）。
+  - `local`：历史布局的 `RHOSOCIAL_SESSION` / 不透明 Bearer；该布局未合入
+    `rhosocial-user` 主线，当前选择 `local` 会以命名错误拒绝（见验收报告 §环境与方法）；
+  - `agentplane`：Keycloak JWT（realm `rhosocial`），当前受支持路径。
 - 测试账户：管理员、普通编辑、只读用户、被禁用用户各一。
 - 每个用例记录：步骤、期望、实际、证据（状态码 / 响应片段 / 页面快照文件）。
 

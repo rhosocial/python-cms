@@ -21,8 +21,9 @@ CMS 是独立部署的通用内容平台，不关心文章在某个领域里的�
 
 ## 2. 身份与权限
 
-- CMS 不建自己的用户体系：复用部署所选的身份系统（`local` 随包 user app 或
-  `agentplane`/Keycloak），canonical subject 为字符串。
+- CMS 不建自己的用户体系：复用部署所选的身份系统（受支持路径是
+  `agentplane`/Keycloak；`local` 所在的旧用户应用布局已退役，选择时以命名错误拒绝），
+  canonical subject 为字符串。
 - 同一组织内 CMS、console、legal 使用同一套用户与组。
 - 默认按用户隔离；文章或集合可显式分享给用户、组、或组织内公开。
 - 权限在 collection / article 级别；CMS 是文章可见性的权威，领域应用引用其结果，
@@ -358,11 +359,11 @@ Tools 负责检索与写入。
 ## 13. 部署与身份系统
 
 - 独立部署；一个组织一套。
-- 身份系统二选一：`local`（随包 user app）或 `agentplane`（Keycloak），部署时固定。
+- 身份系统部署时固定：受支持路径是 `agentplane`（Keycloak）。`local` 所在的未合入
+  用户应用布局已退役，选择 `local` 会以 `LocalIdentityUnavailableError` 明确拒绝。
 - 端口/数据库/容器名见 `LOCAL_STACK.md`；CMS 的表在 `cms` schema 内使用裸表名，
   不用表名前缀（schema 限定就是隔离手段）。
-- Web 面用 `RHOSOCIAL_SESSION`（local）或 Keycloak cookie（agentplane）；
-  REST 用 Bearer。
+- Web 面用 Keycloak cookie（agentplane）；REST 用 Bearer。
 
 ## 14. 非目标
 
