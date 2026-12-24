@@ -10,9 +10,14 @@ from __future__ import annotations
 from rhosocial.activerecord.backend.expression import (
     CreateIndexStatement,
     CreateTableStatement,
-    RawSQL,
 )
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
+from rhosocial.activerecord.backend.impl.postgres.expression.statements.ddl import (
+    PostgresCreateExtensionStatement,
+    PostgresCreateFunctionDdlStatement,
+    PostgresCreateIndexExpression,
+    PostgresDropTriggerStatement,
+)
 
 from ...tables import SCHEMA
 from ..document_search import (
@@ -41,31 +46,53 @@ def gin_document_search_cjk(dialect: PostgresDialect) -> CreateIndexStatement:
     return DocumentSearchTable.gin_document_search_cjk(dialect)
 
 
-def search_lang(dialect: PostgresDialect, schema: str = SCHEMA) -> RawSQL:
+def search_lang(
+    dialect: PostgresDialect,
+    schema: str = SCHEMA,
+) -> PostgresCreateFunctionDdlStatement:
     """The ``search_lang(locale)`` text-search configuration function."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.SEARCH_LANG, schema))
+    return SearchDdl.search_lang(dialect, schema)
 
 
-def search_cjk(dialect: PostgresDialect, schema: str = SCHEMA) -> RawSQL:
+def search_cjk(
+    dialect: PostgresDialect,
+    schema: str = SCHEMA,
+) -> PostgresCreateFunctionDdlStatement:
     """The ``search_cjk(text)`` character-bigram function."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.SEARCH_CJK, schema))
+    return SearchDdl.search_cjk(dialect, schema)
 
 
-def search_cjk_query(dialect: PostgresDialect, schema: str = SCHEMA) -> RawSQL:
+def search_cjk_query(
+    dialect: PostgresDialect,
+    schema: str = SCHEMA,
+) -> PostgresCreateFunctionDdlStatement:
     """The ``search_cjk_query(text)`` bigram query function."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.SEARCH_CJK_QUERY, schema))
+    return SearchDdl.search_cjk_query(dialect, schema)
 
 
-def search_text(dialect: PostgresDialect, schema: str = SCHEMA) -> RawSQL:
+def search_text(
+    dialect: PostgresDialect,
+    schema: str = SCHEMA,
+) -> PostgresCreateFunctionDdlStatement:
     """The ``search_text(blocks)`` block-tree extraction function."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.SEARCH_TEXT, schema))
+    return SearchDdl.search_text(dialect, schema)
 
 
-def document_search_trigger_drop(dialect: PostgresDialect) -> RawSQL:
+def document_search_trigger_drop(dialect: PostgresDialect) -> PostgresDropTriggerStatement:
     """Removes the pre-normalization projection trigger, if it exists."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.TRIGGER_DROP))
+    return SearchDdl.trigger_drop(dialect)
 
 
-def trigram_indexes(dialect: PostgresDialect) -> RawSQL:
-    """The trigram indexes, created only when pg_trgm is installed."""
-    return RawSQL(dialect, SearchDdl.statement_text(SearchDdl.TRIGRAM_INDEXES))
+def pg_trgm_extension(dialect: PostgresDialect) -> PostgresCreateExtensionStatement:
+    """The fuzzy-matching extension the two trigram indexes need."""
+    return SearchDdl.trigram_extension(dialect)
+
+
+def gin_documents_title_trgm(dialect: PostgresDialect) -> PostgresCreateIndexExpression:
+    """The trigram index over ``lower(documents.title)``."""
+    return SearchDdl.gin_documents_title_trgm(dialect)
+
+
+def gin_tags_name_trgm(dialect: PostgresDialect) -> PostgresCreateIndexExpression:
+    """The trigram index over ``lower(tags.name)``."""
+    return SearchDdl.gin_tags_name_trgm(dialect)

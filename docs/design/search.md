@@ -30,7 +30,7 @@
 | D9 | `python-nlq` is **never the executor** of CMS search: its unit is a database connection and its answer is raw rows, so using it against `cms` would bypass audience and scope rules. CMS takes only its *discipline* (typed plan over an allow-list, deterministic clarify) and may consume a **planner** and an optional **re-ranker** behind injectable ports once those contracts exist upstream (§9). |
 | D10 | The model never emits SQL, never picks a tool and never decides permissions; it fills a typed filter object or writes prose with mandated citations. |
 | D11 | Every fallback is explicit in the envelope (`mode_effective`, `degraded`); absence of `pg_trgm`/`vector` degrades, never fails the request. |
-| D12 | DDL lives in `schema/search.py` and stays unqualified; the deployment's `search_path` supplies `cms`. Extension installation is an operator step, not a CMS setting. |
+| D12 | DDL lives in `schema/search.py` and stays unqualified; the deployment's `search_path` supplies `cms`. `pg_trgm` is trusted and installed by the plan's own statement; only the untrusted `vector` stays an operator step, not a CMS setting. |
 | D13 | The surfaces are fixed: **MCP** carries structured + natural language + answers; the **Web console** consumes the same service in-process; **REST** carries none of it this phase; the **reading page** and the article copilot are untouched. |
 | D14 | Filter compilation, retrieval, fusion, the visibility predicate and the citation envelope are **one implementation** in CMS; only presentation differs per surface. |
 
@@ -202,7 +202,7 @@ works only for the whole clause.
 | Capability | CI requirement |
 |---|---|
 | `tsvector`/`tsquery`/`ts_headline`/`ts_rank_cd`, all six `regconfig`s | core PostgreSQL, always |
-| `pg_trgm` | `CREATE EXTENSION IF NOT EXISTS pg_trgm` in the bootstrap; **trusted**, needs only `CREATE ON DATABASE`. Tests must skip trigram assertions when `to_regprocedure('similarity(text,text)') IS NULL` |
+| `pg_trgm` | the plan's `pg_trgm_extension` statement installs it (`CREATE EXTENSION IF NOT EXISTS pg_trgm`, **trusted**, needs only `CREATE ON DATABASE`); a CI bootstrap may install it earlier. Tests must skip trigram assertions when `to_regprocedure('similarity(text,text)') IS NULL` |
 | `vector` | not in a stock `postgres` image; the CI image must add pgvector, and installation needs superuser. Tests skip when `SELECT extversion FROM pg_extension WHERE extname='vector'` is empty |
 | CJK tokeniser | never; the design must not depend on one |
 | Data | tests build their own corpus; no assertion reads the deployment rows |
@@ -1814,12 +1814,18 @@ Every degrade is visible; no silent change of meaning.
   typed node — `PostgresCreateIndexExpression` carries `index_type`, `opclasses`
   and `with_options`, and the HNSW index uses exactly that. The plain-index builder
   stays the plain case.
-- **What no expression layer can express:** `CREATE OR REPLACE FUNCTION`
-  (`search_lang`, `search_text`, `search_cjk`, `search_cjk_query`) needs
-  `IMMUTABLE`/`STRICT`/`PARALLEL SAFE`, which `CreateFunctionStatement` does not
-  model, and the optional trigram indexes live in a conditional `DO` block that has
-  no node. Those statements stay raw (a `RawSQL` node in their named query), so
-  they remain idempotent; the trigger is `DROP TRIGGER IF EXISTS`.
+- **What `CreateFunctionStatement` cannot express:** the PostgreSQL attribute block
+  (`IMMUTABLE`/`STRICT`/`PARALLEL SAFE`, `SET search_path`) is PostgreSQL-only, so the
+  four text-search functions (`search_lang`, `search_text`, `search_cjk`,
+  `search_cjk_query`) are declared with `PostgresCreateFunctionDdlStatement`; only
+  their bodies stay text, because a function body is text by definition.
+- **Conditional DDL has no anonymous block:** the optional trigram indexes used to
+  live in a guarded `DO` block. The plan declares them as typed statements instead —
+  `CREATE EXTENSION IF NOT EXISTS pg_trgm` (`PostgresCreateExtensionStatement`) then
+  two `CREATE INDEX IF NOT EXISTS … USING GIN ((lower(col)) gin_trgm_ops)`
+  (`PostgresCreateIndexExpression` with `index_type`, `expression_opclasses` and
+  `if_not_exists`). The trigger is `PostgresDropTriggerStatement`
+  (`DROP TRIGGER IF EXISTS … ON …`).
 - **Who applies it:** the deployment, through the backend CLI over the named
   queries in `schema/queries/`, ordered by `schema/plan.py`
   (`CREATE_SCHEMA_QUERY` + `CREATE_QUERIES`); the application never issues DDL.
@@ -1833,22 +1839,27 @@ Every degrade is visible; no silent change of meaning.
      history;
   4. changing the extraction means `extractor_version += 1` plus the delete/backfill
      pair — still derivable, never an in-place UPDATE of content.
-- **Extension installation is an operator step**, documented in the deployment
-  README, in this order:
-  1. `CREATE EXTENSION IF NOT EXISTS pg_trgm;` (trusted; `CREATE ON DATABASE`
-     suffices) — install into `cms` (operators with `cms` in `search_path` get the
-     operators for free);
-  2. `CREATE EXTENSION IF NOT EXISTS vector;` **as a superuser** (untrusted) — the
-     only step that cannot be delegated to the app role. Until it is done, vector
-     search reports `degraded` and the embedding table is not created.
+- **Extension installation:** `pg_trgm` is installed by the plan itself — it is
+  trusted, so `CREATE ON DATABASE` suffices and the deploying role needs no
+  superuser. That makes the two trigram indexes unconditional: they used to be
+  skipped when the extension was absent, which is no longer the shape.
+  1. `CREATE EXTENSION IF NOT EXISTS pg_trgm;` is the plan's `pg_trgm_extension`
+     named query, ordered ahead of the two indexes and after `tags`, the last
+     table they name; operators with `cms` in `search_path` get the operators
+     for free.
+  2. `CREATE EXTENSION IF NOT EXISTS vector;` stays **an operator step, as a
+     superuser** (untrusted) — the only step that cannot be delegated to the app
+     role. Until it is done, vector search reports `degraded` and the embedding
+     table is not created.
   3. If `vector` must live outside `cms`, every distance expression is
      `OPERATOR(<schema>.<=>)` (measured requirement).
 - **Recommendation on the role:** the app currently connects as `root` (superuser). Give
   the app a dedicated non-superuser role with `CREATE ON DATABASE` (for `pg_trgm`),
   table ownership via migration, and no bypassrls. Then a compromised app cannot
   install a superuser-owned extension or read other schemas.
-- **CI**: bootstrap creates the schema and runs `pg_trgm`; the pgvector image adds
-  `vector`; tests that need either skip when the extension is absent (§1.7).
+- **CI**: bootstrap creates the schema and runs the plan (which installs
+  `pg_trgm`); the pgvector image adds `vector`; tests that need either skip when
+  the extension is absent (§1.7).
 
 ## 14. Tests
 
