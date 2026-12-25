@@ -1,16 +1,25 @@
 # src/rhosocial/cms/settings.py
-"""Typed deployment settings, read once from ``CMS_*`` environment values.
+"""Typed deployment settings, read once from ``<BRAND>_CMS_*`` environment values.
 
 Every setting is validated when the object is constructed, so the rest of the
 process never re-checks the environment. The identity selector is the strict
-one: ``CMS_IDENTITY_SYSTEM`` names exactly one system, and supplying the
+one: ``<BRAND>_CMS_IDENTITY_SYSTEM`` names exactly one system, and supplying the
 coordinates of the other is an error rather than something to ignore. A process
 that can reach both systems can be switched per request by accident -- and no
 request may choose its identity system.
+
+Names are owned by the platform (rule 5 of the deployment configuration
+policy): one bootstrap value, ``APP_BRAND`` (default ``RHOSOCIAL``), is read
+once here, and every other name is composed ``<BRAND>_CMS_<FIELD>`` from it.
+A deployment running under ``ACME`` therefore reads
+``ACME_CMS_WEB_ACCESS_COOKIE`` without patching code. Names shipped before
+branding (``CMS_<FIELD>``) are still accepted for one release as an alias: the
+branded name wins, the old one is read once and logged.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -62,23 +71,84 @@ class IdentitySystem(StrEnum):
 
 
 class Environment:
-    """Typed reads from one mapping of environment values."""
+    """Typed reads from one mapping of environment values.
 
-    def __init__(self, values: Mapping[str, str]) -> None:
+    Every read takes the settings field name (``WEB_ACCESS_COOKIE``) and
+    composes the real variable from it: ``<BRAND>_CMS_<FIELD>``, where the
+    brand is read from the one bootstrap variable ``APP_BRAND`` (default
+    ``RHOSOCIAL``). The field name is therefore never a literal environment
+    name, which is what keeps a deployment's brand out of the code.
+
+    The pre-brand name ``CMS_<FIELD>`` remains readable for one release. The
+    branded value wins; the old name is read once, logged, and goes away in the
+    following release.
+    """
+
+    #: The application segment every name in this module carries.
+    APP_SEGMENT: ClassVar[str] = "CMS"
+
+    #: The bootstrap variable naming the deployment's brand.
+    BRAND_VARIABLE: ClassVar[str] = "APP_BRAND"
+
+    #: The brand a deployment gets when it says nothing.
+    DEFAULT_BRAND: ClassVar[str] = "RHOSOCIAL"
+
+    def __init__(self, values: Mapping[str, str], *, brand: str | None = None) -> None:
         self._values = values
+        self.brand = brand if brand is not None else self.brand_of(values)
+        self._logged_aliases: set[str] = set()
 
-    def text(self, name: str, default: str = "") -> str:
+    @classmethod
+    def brand_of(cls, values: Mapping[str, str]) -> str:
+        """The deployment's brand, read once from ``APP_BRAND``."""
+        raw = (values.get(cls.BRAND_VARIABLE) or "").strip()
+        return raw or cls.DEFAULT_BRAND
+
+    @classmethod
+    def of(cls, source: Mapping[str, str] | Environment) -> Environment:
+        """The environment of *source*: itself, or one read of a mapping."""
+        if isinstance(source, Environment):
+            return source
+        return cls(source)
+
+    def name(self, field: str) -> str:
+        """The branded name of one settings field, e.g. ``ACME_CMS_BIND_PORT``."""
+        return f"{self.brand}_{self.APP_SEGMENT}_{field}"
+
+    def alias(self, field: str) -> str:
+        """The pre-brand name of the same field, read for one release."""
+        return f"{self.APP_SEGMENT}_{field}"
+
+    def raw(self, field: str) -> str | None:
+        """The value under the branded name, else the one-release alias."""
+        value = self._values.get(self.name(field))
+        if value is not None:
+            return value
+        legacy = self.alias(field)
+        value = self._values.get(legacy)
+        if value is not None and legacy not in self._logged_aliases:
+            self._logged_aliases.add(legacy)
+            logging.getLogger(__name__).warning(
+                "%s is the pre-brand name of %s; read for one release, "
+                "rename it in the deployment",
+                legacy,
+                self.name(field),
+            )
+        return value
+
+    def text(self, field: str, default: str = "") -> str:
         """The raw value, because a password may legitimately contain spaces."""
-        raw = self._values.get(name)
+        raw = self.raw(field)
         return default if raw is None or raw == "" else raw
 
-    def optional(self, name: str) -> str | None:
+    def optional(self, field: str) -> str | None:
         """A stripped value, or ``None`` when it is unset or blank."""
-        raw = (self._values.get(name) or "").strip()
+        raw = (self.raw(field) or "").strip()
         return raw or None
 
-    def integer(self, name: str, default: int | None = None) -> int:
-        raw = self.optional(name)
+    def integer(self, field: str, default: int | None = None) -> int:
+        raw = self.optional(field)
+        name = self.name(field)
         if raw is None:
             if default is None:
                 raise ConfigurationError(f"{name} is required")
@@ -88,19 +158,19 @@ class Environment:
         except ValueError as exc:
             raise ConfigurationError(f"{name}={raw!r} is not an integer") from exc
 
-    def number(self, name: str, default: float) -> float:
+    def number(self, field: str, default: float) -> float:
         """A floating-point value, validated once at construction."""
-        raw = self.optional(name)
+        raw = self.optional(field)
         if raw is None:
             return default
         try:
             return float(raw)
         except ValueError as exc:
-            raise ConfigurationError(f"{name}={raw!r} is not a number") from exc
+            raise ConfigurationError(f"{self.name(field)}={raw!r} is not a number") from exc
 
-    def boolean(self, name: str, default: bool) -> bool:
+    def boolean(self, field: str, default: bool) -> bool:
         """A switch accepting the usual true/false spellings, nothing else."""
-        raw = self.optional(name)
+        raw = self.optional(field)
         if raw is None:
             return default
         text = raw.lower()
@@ -108,11 +178,11 @@ class Environment:
             return True
         if text in {"0", "false", "no", "off"}:
             return False
-        raise ConfigurationError(f"{name}={raw!r} is not a boolean")
+        raise ConfigurationError(f"{self.name(field)}={raw!r} is not a boolean")
 
-    def csv(self, name: str, default: tuple[str, ...] = ()) -> tuple[str, ...]:
+    def csv(self, field: str, default: tuple[str, ...] = ()) -> tuple[str, ...]:
         """A comma-separated list, with blank entries dropped."""
-        raw = self.optional(name)
+        raw = self.optional(field)
         if raw is None:
             return default
         return tuple(part.strip() for part in raw.split(",") if part.strip())
@@ -262,15 +332,15 @@ class IdentitySettings:
             )
 
     @classmethod
-    def from_values(cls, values: Mapping[str, str]) -> IdentitySettings:
+    def from_values(cls, source: Mapping[str, str] | Environment) -> IdentitySettings:
         """Read the identity block; the selector decides which parts apply."""
-        env = Environment(values)
-        system = IdentitySystem.parse(env.text("CMS_IDENTITY_SYSTEM", "local"))
+        env = Environment.of(source)
+        system = IdentitySystem.parse(env.text("IDENTITY_SYSTEM", "local"))
         return cls(
             system=system,
             database=cls.database_from(env, system=system),
             oauth=cls.oauth_from(env, system=system),
-            session_cookie=env.text("CMS_IDENTITY_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
+            session_cookie=env.text("IDENTITY_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
         )
 
     @classmethod
@@ -278,12 +348,12 @@ class IdentitySettings:
         cls, env: Environment, *, system: IdentitySystem
     ) -> IdentityDatabaseSettings | None:
         names = {
-            "host": "CMS_IDENTITY_DB_HOST",
-            "port": "CMS_IDENTITY_DB_PORT",
-            "name": "CMS_IDENTITY_DB_NAME",
-            "user": "CMS_IDENTITY_DB_USER",
-            "password": "CMS_IDENTITY_DB_PASSWORD",
-            "schema": "CMS_IDENTITY_DB_SCHEMA",
+            "host": "IDENTITY_DB_HOST",
+            "port": "IDENTITY_DB_PORT",
+            "name": "IDENTITY_DB_NAME",
+            "user": "IDENTITY_DB_USER",
+            "password": "IDENTITY_DB_PASSWORD",
+            "schema": "IDENTITY_DB_SCHEMA",
         }
         if not any(env.optional(name) for name in names.values()):
             return None
@@ -293,7 +363,9 @@ class IdentitySettings:
                 "CMS_IDENTITY_SYSTEM=agentplane selects Keycloak JWTs instead"
             )
         missing = [
-            names[key] for key in ("host", "port", "name", "user") if not env.optional(names[key])
+            env.name(names[key])
+            for key in ("host", "port", "name", "user")
+            if not env.optional(names[key])
         ]
         if missing:
             raise ConfigurationError(
@@ -311,10 +383,10 @@ class IdentitySettings:
     @classmethod
     def oauth_from(cls, env: Environment, *, system: IdentitySystem) -> OAuthSettings | None:
         names = (
-            "CMS_IDENTITY_OAUTH_ISSUER",
-            "CMS_IDENTITY_OAUTH_AUDIENCE",
-            "CMS_IDENTITY_OAUTH_JWKS_URI",
-            "CMS_IDENTITY_RESOURCE",
+            "IDENTITY_OAUTH_ISSUER",
+            "IDENTITY_OAUTH_AUDIENCE",
+            "IDENTITY_OAUTH_JWKS_URI",
+            "IDENTITY_RESOURCE",
         )
         if not any(env.optional(name) for name in names):
             return None
@@ -325,10 +397,10 @@ class IdentitySettings:
                 "credentials instead -- one deployment selects exactly one identity system"
             )
         return OAuthSettings(
-            issuer=env.optional("CMS_IDENTITY_OAUTH_ISSUER") or "",
-            audience=env.optional("CMS_IDENTITY_OAUTH_AUDIENCE"),
-            jwks_uri=env.optional("CMS_IDENTITY_OAUTH_JWKS_URI"),
-            resource=env.optional("CMS_IDENTITY_RESOURCE") or env.optional("CMS_PUBLIC_URL") or "",
+            issuer=env.optional("IDENTITY_OAUTH_ISSUER") or "",
+            audience=env.optional("IDENTITY_OAUTH_AUDIENCE"),
+            jwks_uri=env.optional("IDENTITY_OAUTH_JWKS_URI"),
+            resource=env.optional("IDENTITY_RESOURCE") or env.optional("PUBLIC_URL") or "",
         )
 
 
@@ -363,12 +435,12 @@ class SurfaceSettings:
         return tuple(names)
 
     @classmethod
-    def from_values(cls, values: Mapping[str, str]) -> SurfaceSettings:
-        env = Environment(values)
+    def from_values(cls, source: Mapping[str, str] | Environment) -> SurfaceSettings:
+        env = Environment.of(source)
         return cls(
-            web=env.boolean("CMS_ENABLE_WEB", False),
-            rest=env.boolean("CMS_ENABLE_REST", True),
-            mcp=env.boolean("CMS_ENABLE_MCP", True),
+            web=env.boolean("ENABLE_WEB", False),
+            rest=env.boolean("ENABLE_REST", True),
+            mcp=env.boolean("ENABLE_MCP", True),
         )
 
 
@@ -407,15 +479,15 @@ class EmbeddingSettings:
             )
 
     @classmethod
-    def from_values(cls, values: Mapping[str, str]) -> EmbeddingSettings:
-        env = Environment(values)
+    def from_values(cls, source: Mapping[str, str] | Environment) -> EmbeddingSettings:
+        env = Environment.of(source)
         return cls(
-            url=env.text("CMS_SEARCH_EMBEDDING_URL").strip(),
-            model=env.text("CMS_SEARCH_EMBEDDING_MODEL").strip(),
-            dims=env.integer("CMS_SEARCH_EMBEDDING_DIMS", 1024),
-            version=env.text("CMS_SEARCH_EMBEDDING_VERSION").strip(),
-            token=env.optional("CMS_SEARCH_EMBEDDING_TOKEN"),
-            timeout=env.number("CMS_SEARCH_EMBEDDING_TIMEOUT", 30.0),
+            url=env.text("SEARCH_EMBEDDING_URL").strip(),
+            model=env.text("SEARCH_EMBEDDING_MODEL").strip(),
+            dims=env.integer("SEARCH_EMBEDDING_DIMS", 1024),
+            version=env.text("SEARCH_EMBEDDING_VERSION").strip(),
+            token=env.optional("SEARCH_EMBEDDING_TOKEN"),
+            timeout=env.number("SEARCH_EMBEDDING_TIMEOUT", 30.0),
         )
 
 
@@ -464,15 +536,15 @@ class CopilotSettings:
             raise ConfigurationError(
                 f"CMS_COPILOT_MAX_OUTPUT_TOKENS must be 1..1000000, got {self.max_output_tokens}"
             )
-        for name, value in (
-            ("CMS_COPILOT_BASE_URL", self.base_url),
-            ("CMS_COPILOT_TOKEN_URL", self.token_url),
+        for label, value in (
+            ("the copilot base URL", self.base_url),
+            ("the copilot token URL", self.token_url),
         ):
             if not value.strip():
                 continue
             parsed = urlsplit(value)
             if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-                raise ConfigurationError(f"{name} must be an absolute http(s) URL, got {value!r}")
+                raise ConfigurationError(f"{label} must be an absolute http(s) URL, got {value!r}")
         if self.base_url.strip() and not self.enabled:
             raise ConfigurationError(
                 "CMS_COPILOT_BASE_URL needs CMS_COPILOT_CLIENT_ID, "
@@ -482,18 +554,21 @@ class CopilotSettings:
 
     @classmethod
     def from_values(
-        cls, values: Mapping[str, str], *, issuer: str | None = None
+        cls,
+        source: Mapping[str, str] | Environment,
+        *,
+        issuer: str | None = None,
     ) -> CopilotSettings:
         """Read the copilot block; the identity issuer supplies the token endpoint."""
-        env = Environment(values)
+        env = Environment.of(source)
         return cls(
-            base_url=env.text("CMS_COPILOT_BASE_URL").strip(),
-            model=env.text("CMS_COPILOT_MODEL").strip(),
-            client_id=env.text("CMS_COPILOT_CLIENT_ID").strip(),
-            client_secret=env.optional("CMS_COPILOT_CLIENT_SECRET"),
-            token_url=env.optional("CMS_COPILOT_TOKEN_URL") or cls.token_endpoint(issuer),
-            timeout=env.number("CMS_COPILOT_TIMEOUT", 60.0),
-            max_output_tokens=env.integer("CMS_COPILOT_MAX_OUTPUT_TOKENS", 1024),
+            base_url=env.text("COPILOT_BASE_URL").strip(),
+            model=env.text("COPILOT_MODEL").strip(),
+            client_id=env.text("COPILOT_CLIENT_ID").strip(),
+            client_secret=env.optional("COPILOT_CLIENT_SECRET"),
+            token_url=env.optional("COPILOT_TOKEN_URL") or cls.token_endpoint(issuer),
+            timeout=env.number("COPILOT_TIMEOUT", 60.0),
+            max_output_tokens=env.integer("COPILOT_MAX_OUTPUT_TOKENS", 1024),
         )
 
     @classmethod
@@ -544,17 +619,17 @@ class MediaSettings:
         return tuple(dict.fromkeys(names))
 
     @classmethod
-    def from_values(cls, values: Mapping[str, str]) -> MediaSettings:
-        env = Environment(values)
+    def from_values(cls, source: Mapping[str, str] | Environment) -> MediaSettings:
+        env = Environment.of(source)
         return cls(
-            providers=env.csv("CMS_MEDIA_PROVIDERS", ("local",)),
-            local_root=env.text("CMS_MEDIA_LOCAL_ROOT", "media"),
-            local_url_base=env.text("CMS_MEDIA_LOCAL_URL_BASE", "/media"),
-            s3_bucket=env.optional("CMS_MEDIA_S3_BUCKET"),
-            s3_prefix=env.text("CMS_MEDIA_S3_PREFIX"),
-            s3_region=env.optional("CMS_MEDIA_S3_REGION"),
-            s3_endpoint_url=env.optional("CMS_MEDIA_S3_ENDPOINT"),
-            cdn_base_url=env.optional("CMS_MEDIA_CDN_BASE_URL"),
+            providers=env.csv("MEDIA_PROVIDERS", ("local",)),
+            local_root=env.text("MEDIA_LOCAL_ROOT", "media"),
+            local_url_base=env.text("MEDIA_LOCAL_URL_BASE", "/media"),
+            s3_bucket=env.optional("MEDIA_S3_BUCKET"),
+            s3_prefix=env.text("MEDIA_S3_PREFIX"),
+            s3_region=env.optional("MEDIA_S3_REGION"),
+            s3_endpoint_url=env.optional("MEDIA_S3_ENDPOINT"),
+            cdn_base_url=env.optional("MEDIA_CDN_BASE_URL"),
         )
 
 
@@ -637,48 +712,53 @@ class Settings:
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
-        """Read and validate one deployment's configuration."""
+        """Read and validate one deployment's configuration.
+
+        ``APP_BRAND`` is read here, once, and the resulting :class:`Environment`
+        is handed to every block reader, so a deployment's brand is composed
+        into every name from a single value.
+        """
         source = os.environ if environ is None else environ
-        env = Environment(source)
-        identity = IdentitySettings.from_values(source)
+        env = Environment(source, brand=Environment.brand_of(source))
+        identity = IdentitySettings.from_values(env)
         oauth = identity.oauth
         return cls(
             identity=identity,
             database=DatabaseSettings(
-                host=env.text("CMS_DB_HOST", "127.0.0.1"),
-                port=env.integer("CMS_DB_PORT", 5432),
-                name=env.text("CMS_DB_NAME", "cms_db"),
-                user=env.text("CMS_DB_USER", "postgres"),
-                password=env.text("CMS_DB_PASSWORD"),
-                schema=env.text("CMS_DB_SCHEMA", SCHEMA),
+                host=env.text("DB_HOST", "127.0.0.1"),
+                port=env.integer("DB_PORT", 5432),
+                name=env.text("DB_NAME", "cms_db"),
+                user=env.text("DB_USER", "postgres"),
+                password=env.text("DB_PASSWORD"),
+                schema=env.text("DB_SCHEMA", SCHEMA),
             ),
-            surfaces=SurfaceSettings.from_values(source),
-            media=MediaSettings.from_values(source),
-            embeddings=EmbeddingSettings.from_values(source),
+            surfaces=SurfaceSettings.from_values(env),
+            media=MediaSettings.from_values(env),
+            embeddings=EmbeddingSettings.from_values(env),
             copilot=CopilotSettings.from_values(
-                source,
+                env,
                 issuer=oauth.issuer if oauth is not None else None,
             ),
-            public_url=env.text("CMS_PUBLIC_URL", "http://localhost:8000").rstrip("/"),
-            bind_host=env.text("CMS_BIND_HOST", "127.0.0.1"),
-            bind_port=env.integer("CMS_BIND_PORT", 8000),
-            log_level=env.text("CMS_LOG_LEVEL", "WARNING"),
-            site_title=env.text("CMS_SITE_TITLE", "RhoSocial CMS"),
-            site_description=env.text("CMS_SITE_DESCRIPTION"),
-            site_language=env.text("CMS_SITE_LANGUAGE", "en"),
-            pool_min_size=env.integer("CMS_POOL_MIN_SIZE", 1),
-            pool_max_size=env.integer("CMS_POOL_MAX_SIZE", 10),
-            pool_timeout=env.number("CMS_POOL_TIMEOUT", 30.0),
-            web_login_url=env.text("CMS_WEB_LOGIN_URL", "/auth/login"),
-            web_access_cookie=env.text("CMS_WEB_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
-            web_csrf_cookie=env.text("CMS_WEB_CSRF_COOKIE", "csrf_token"),
-            locale_cookie=env.text("CMS_LOCALE_COOKIE", LOCALE_COOKIE),
+            public_url=env.text("PUBLIC_URL", "http://localhost:8000").rstrip("/"),
+            bind_host=env.text("BIND_HOST", "127.0.0.1"),
+            bind_port=env.integer("BIND_PORT", 8000),
+            log_level=env.text("LOG_LEVEL", "WARNING"),
+            site_title=env.text("SITE_TITLE", "RhoSocial CMS"),
+            site_description=env.text("SITE_DESCRIPTION"),
+            site_language=env.text("SITE_LANGUAGE", "en"),
+            pool_min_size=env.integer("POOL_MIN_SIZE", 1),
+            pool_max_size=env.integer("POOL_MAX_SIZE", 10),
+            pool_timeout=env.number("POOL_TIMEOUT", 30.0),
+            web_login_url=env.text("WEB_LOGIN_URL", "/auth/login"),
+            web_access_cookie=env.text("WEB_ACCESS_COOKIE", "RHOSOCIAL_ACCESS"),
+            web_csrf_cookie=env.text("WEB_CSRF_COOKIE", "csrf_token"),
+            locale_cookie=env.text("LOCALE_COOKIE", LOCALE_COOKIE),
             article_meta=ArticleMetaField.parse_list(
                 env.csv(
-                    "CMS_ARTICLE_META",
+                    "ARTICLE_META",
                     tuple(field.value for field in DEFAULT_ARTICLE_META),
                 )
             ),
-            a11y_gate=env.text("CMS_A11Y_GATE", "warn"),  # type: ignore[arg-type]
-            copilot_context_window=env.integer("CMS_COPILOT_CONTEXT_WINDOW", 32_000),
+            a11y_gate=env.text("A11Y_GATE", "warn"),  # type: ignore[arg-type]
+            copilot_context_window=env.integer("COPILOT_CONTEXT_WINDOW", 32_000),
         )
