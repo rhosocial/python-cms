@@ -200,6 +200,56 @@ def test_a_gate_value_outside_the_vocabulary_is_refused() -> None:
         Settings.from_env(Environments.local(CMS_A11Y_GATE="strict"))
 
 
+class TestBrandedEnvironmentNames:
+    """Rule 5: ``APP_BRAND`` composes every name; the old name is an alias."""
+
+    def test_a_branded_deployment_reads_its_own_names(self) -> None:
+        values = Environments.local(
+            APP_BRAND="ACME",
+            ACME_CMS_WEB_ACCESS_COOKIE="acme_access",
+            ACME_CMS_IDENTITY_SESSION_COOKIE="acme_session",
+        )
+
+        settings = Settings.from_env(values)
+
+        assert settings.web_access_cookie == "acme_access"
+        assert settings.identity.session_cookie == "acme_session"
+
+    def test_the_branded_name_wins_over_the_one_release_alias(self) -> None:
+        values = Environments.local(
+            APP_BRAND="ACME",
+            ACME_CMS_WEB_ACCESS_COOKIE="acme_access",
+            CMS_WEB_ACCESS_COOKIE="legacy_access",
+        )
+
+        assert Settings.from_env(values).web_access_cookie == "acme_access"
+
+    def test_the_pre_brand_alias_still_reads_alone(self) -> None:
+        values = Environments.local(APP_BRAND="ACME", CMS_WEB_ACCESS_COOKIE="legacy_access")
+
+        assert Settings.from_env(values).web_access_cookie == "legacy_access"
+
+    def test_an_unset_brand_reads_the_default_branded_name(self) -> None:
+        values = Environments.local(RHOSOCIAL_CMS_WEB_ACCESS_COOKIE="rhosocial_access")
+
+        assert Settings.from_env(values).web_access_cookie == "rhosocial_access"
+
+    def test_defaults_are_unchanged_for_the_default_brand(self) -> None:
+        values = Environments.local()
+        unset = Settings.from_env(values)
+        explicit = Settings.from_env({**values, "APP_BRAND": "RHOSOCIAL"})
+
+        for settings in (unset, explicit):
+            assert settings.web_access_cookie == "RHOSOCIAL_ACCESS"
+            assert settings.identity.session_cookie == "RHOSOCIAL_SESSION"
+            assert settings.locale_cookie == "RHOSOCIAL_LOCALE"
+            assert settings.public_url == "http://localhost:8000"
+            assert settings.bind_host == "127.0.0.1"
+            assert settings.bind_port == 8000
+            assert settings.database.name == "cms_db"
+            assert settings.database.schema == "cms"
+
+
 class TestEmbeddingSettings:
     """The embeddings endpoint is optional and typed once, at startup."""
 
