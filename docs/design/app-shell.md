@@ -37,6 +37,7 @@ serve.create_mcp_asgi()   MCP transport factory
 
 | Group | Variables |
 |---|---|
+| Identity | `CMS_IDENTITY_SYSTEM` (`local` \| `agentplane`); `local`: `CMS_IDENTITY_SESSION_COOKIE`, `CMS_IDENTITY_SESSION_SECRET` (required), `CMS_IDENTITY_SESSION_TTL/SECURE/SAMESITE/DOMAIN`; `agentplane`: `CMS_IDENTITY_OAUTH_ISSUER/AUDIENCE/JWKS_URI`, `CMS_IDENTITY_RESOURCE` |
 | Surfaces | `CMS_ENABLE_WEB` (default 0), `CMS_ENABLE_REST` (default 1), `CMS_ENABLE_MCP` (default 1) — at least one must be on |
 | Public address | `CMS_PUBLIC_URL` (absolute http(s); its path is the deployment prefix), `CMS_BIND_HOST`, `CMS_BIND_PORT` |
 | Database | `CMS_DB_HOST/PORT/NAME/USER/PASSWORD/SCHEMA` (existing) |
@@ -57,15 +58,17 @@ deployment choice:
   repository/service set. Every override is a keyword for tests or embedding.
 - `AsyncContainer` owns what must be opened and closed: the storage pool
   (`PostgresStorage`, an `AsyncBackendPool` of `AsyncPostgresBackend`
-  connections) and, in `local` identity mode, the bundled user app's models
-  (`LocalIdentityBootstrap`). The `local` provider belongs to a user-application
-  layout that was never merged; selecting it raises
-  `LocalIdentityUnavailableError` instead of importing it, so `agentplane` is
-  the deployable identity system.
+  connections) and, in `local` identity mode, the identity models' own
+  connections (`LocalIdentityBootstrap`). The standalone identity tables
+  (`users`, `password_auths`, `local_tokens`) are CMS tables: the same database
+  and the same schema as the content tables, created by the same provisioning
+  plan.
 - No domain module knows the identity system's name. The local/agentplane
   switch exists only here; `adapters/identity/access.py` converts the CMS
   principal to agentplane's two shapes (Access resolver and MCP
-  `CredentialSource`) without naming a system either.
+  `CredentialSource`) without naming a system either. In `local` mode the MCP
+  and REST surfaces verify the library's opaque local tokens; in `agentplane`
+  mode they verify Keycloak JWTs.
 
 Media: `local` is always registered; `s3` and `cdn` only when enabled. `cdn` is
 a delivery layer over the same keys, and only `s3` receives replicas.

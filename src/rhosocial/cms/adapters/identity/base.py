@@ -4,8 +4,8 @@
 One :class:`Principal` shape and one :class:`IdentityResolver` protocol, so the
 layers above never learn which system authenticated the caller. An adapter only
 answers "who is this credential?" -- it does not authorize, and it never issues
-SQL itself: the local system goes through the user app's helpers and the
-agentplane system through the security kernel.
+SQL itself: the standalone system goes through the identity library's verifiers
+and the agentplane system through the security kernel.
 """
 
 from __future__ import annotations

@@ -1,10 +1,12 @@
 # src/rhosocial/cms/schema/__init__.py
 """The CMS schema: declarations, named queries and the provisioning plan.
 
-The table declarations live in this package's modules; the statements a
-deployment runs are the named queries in :mod:`rhosocial.cms.schema.queries`,
-ordered by :mod:`rhosocial.cms.schema.plan`. A deployment applies them with
-the backend CLI:
+The table declarations live in this package's modules -- except the standalone
+identity tables, whose declarations belong to ``rhosocial.user`` and whose
+named queries (:mod:`rhosocial.cms.schema.queries.identity`) delegate to that
+library. The statements a deployment runs are the named queries in
+:mod:`rhosocial.cms.schema.queries`, ordered by :mod:`rhosocial.cms.schema.plan`.
+A deployment applies them with the backend CLI:
 
     python -m rhosocial.activerecord.backend.impl.postgres \
         named-expression rhosocial.cms.schema.queries.documents.documents_table
@@ -32,7 +34,7 @@ from typing import TYPE_CHECKING, Any
 
 from rhosocial.activerecord.backend.named_expression import NamedExpressionResolver
 
-from ..tables import ALL_TABLES, DROP_ORDER
+from ..tables import ALL_TABLES, DROP_ORDER, IDENTITY_TABLES
 from ._ddl import TableDdl
 from .accessibility_acks import AccessibilityAcksTable
 from .blocks import BlocksTable, VersionBlocksTable
@@ -154,6 +156,7 @@ __all__ = [
     "CmsSchema",
     "TableDdl",
     "ALL_TABLES",
+    "IDENTITY_TABLES",
     "DROP_ORDER",
     "BlocksTable",
     "CollectionMembersTable",

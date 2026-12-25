@@ -1,190 +1,171 @@
 # src/rhosocial/cms/adapters/identity/local.py
-"""The ``local`` identity system: unavailable in the current layout.
+"""The standalone (``local``) identity system: signed sessions and local tokens.
 
-CMS used to resolve the ``RHOSOCIAL_SESSION`` cookie and opaque personal
-access tokens through the bundled user application's own helpers
-(``rhosocial.user.app.local``): revocation, expiry and a disabled account were
-honoured by the identity app's code rather than reimplemented here. That layout
-was never merged. ``rhosocial-user`` main ships the identity library, and the
-live application is ``rhosocial.user_app`` (``python-user/apps/user_app``),
-which keeps browser sessions in an HMAC-signed cookie and has no server-side
-session or personal-access-token models to resolve.
+A CMS deployment with no authorization server still needs to know who is
+calling. This adapter answers that question from the identity library that
+owns the credentials:
 
-This module therefore imports cleanly and never touches the retired path at
-module scope. The provider is loaded only when a deployment selects ``local``;
-if it is absent, selection raises :class:`LocalIdentityUnavailableError`, which
-names the move. The ``agentplane`` identity system is unaffected.
+* a **browser session** is the HMAC-signed cookie of
+  :mod:`rhosocial.user.identity.session` -- ``{sub, issued_at, expires_at,
+  session_epoch}`` -- re-checked against the account row on every request, so a
+  password change or a deactivation revokes every outstanding cookie;
+* an **MCP/REST credential** is an opaque token of
+  :mod:`rhosocial.user.identity.token`, whose SHA-256 digest is the only stored
+  form and whose expiry, revocation and account state are re-read on every call.
+
+The login form itself is the library's mountable
+:class:`rhosocial.user.identity.web.LocalLoginSurface`; :class:`LocalSignIn`
+carries the deployment values (cookie names, secret, session shape, paths) that
+the Web adapter hands it.
+
+The CMS may not depend on the identity application (``rhosocial.user_app`` is a
+separate, unpublished distribution), so the library's account anchor is all
+this adapter can use. That anchor has no username, e-mail or status column: the
+profile table lives in the application distribution. Two consequences are
+deliberate and visible rather than hidden:
+
+* the sign-in form's username field carries the local account id (``users.id``),
+  the one name every identity table already shares;
+* an account is refused when its row is gone or its ``session_epoch`` moved; a
+  "disabled" state needs a status table this deployment does not have yet.
+
+Neither is a security weakening: the credential checks (signature, epoch,
+expiry, revocation) are the library's own, unchanged.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable, Mapping
-from importlib import import_module
-from types import ModuleType
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from rhosocial.user.identity.models import AsyncUser
+from rhosocial.user.identity.password import AsyncPasswordAuth
+from rhosocial.user.identity.session import (
+    AsyncLocalSessionVerifier,
+    AsyncSessionAccountSource,
+    AsyncUserAccountSource,
+    LocalSession,
+)
+from rhosocial.user.identity.token import AsyncLocalToken, AsyncLocalTokenVerifier
 
+from ...settings import Settings
 from .base import Credentials, Principal
 
 __all__ = [
+    "LocalAccountLookup",
     "LocalIdentityModels",
-    "LocalIdentityProvider",
     "LocalIdentityResolver",
-    "LocalIdentityUnavailableError",
+    "LocalSignIn",
 ]
-
-#: The retired layout and its provider module; named so the refusal explains the move.
-RETIRED_LAYOUT = "rhosocial.user.app"
-RETIRED_PROVIDER = f"{RETIRED_LAYOUT}.local"
-
-
-class LocalIdentityUnavailableError(RuntimeError):
-    """The ``local`` identity system has no provider in the current layout."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            f"CMS_IDENTITY_SYSTEM=local is unavailable: {RETIRED_PROVIDER} belonged "
-            "to a user-application layout that was never merged. The live "
-            "application ships as `rhosocial.user_app` (python-user/apps/user_app) "
-            "and keeps browser sessions in an HMAC-signed cookie, so it offers no "
-            "server-side session or personal-access-token models. Select "
-            "CMS_IDENTITY_SYSTEM=agentplane, or pass authenticate_session and "
-            "authenticate_token explicitly."
-        )
-
-
-class LocalIdentityProvider:
-    """The retired provider's modules, imported only when ``local`` is selected."""
-
-    PACKAGE = RETIRED_PROVIDER
-
-    @classmethod
-    def auth(cls) -> ModuleType:
-        """``...local.auth`` (sessions, tokens, helpers), or the named refusal."""
-        return cls.module(f"{cls.PACKAGE}.auth")
-
-    @classmethod
-    def profile(cls) -> ModuleType:
-        """``...local.profile`` (the application's ``AsyncUserInfo``)."""
-        return cls.module(f"{cls.PACKAGE}.profile")
-
-    @classmethod
-    def module(cls, name: str) -> ModuleType:
-        """Import one provider module; a failed import names the refusal."""
-        try:
-            return import_module(name)
-        except ModuleNotFoundError as exc:
-            missing = exc.name or ""
-            if missing == RETIRED_LAYOUT or missing.startswith(f"{RETIRED_LAYOUT}."):
-                raise LocalIdentityUnavailableError() from exc
-            raise
-
-    @classmethod
-    def authenticators(
-        cls,
-    ) -> tuple[
-        Callable[[str], Awaitable[Any | None]],
-        Callable[[str], Awaitable[Any | None]],
-    ]:
-        """The provider's session and token lookups."""
-        auth = cls.auth()
-        return (
-            auth.authenticate_session_async,
-            auth.authenticate_access_token_async,
-        )
 
 
 class LocalIdentityModels:
-    """The models the identity connection may bind -- exactly these, no others."""
+    """The models the standalone identity connection binds -- exactly these.
 
-    @staticmethod
-    def all() -> tuple[type[Any], ...]:
-        """The provider's models, or :class:`LocalIdentityUnavailableError`."""
-        auth = LocalIdentityProvider.auth()
-        profile = LocalIdentityProvider.profile()
-        return (
-            AsyncUser,
-            profile.AsyncUserInfo,
-            auth.AsyncUserSession,
-            auth.AsyncUserAccessToken,
-        )
-
-
-class LocalTokenScopes:
-    """The normalized scope names of a stored token value.
-
-    The retired provider's ``split_scopes`` helper went with it, so this value
-    object owns the same normalization: whitespace or commas separate names and
-    duplicates collapse in first-seen order.
+    ``users`` is the account anchor; ``password_auths`` the credential the
+    sign-in form checks; ``local_tokens`` the MCP/REST credentials. They are
+    the library's declarations (one definition, no CMS copy): the provisioning
+    plan creates their tables in the CMS schema.
     """
 
     @staticmethod
-    def split(raw: str | Iterable[str] | None) -> tuple[str, ...]:
-        """Scope names of a serialized or iterable value."""
-        if raw is None:
-            return ()
-        if isinstance(raw, str):
-            parts = raw.replace(",", " ").split()
-        else:
-            parts = [part for item in raw for part in str(item).replace(",", " ").split()]
-        return tuple(dict.fromkeys(parts))
+    def all() -> tuple[type[Any], ...]:
+        """The three async models the ``local`` identity system reads."""
+        return (AsyncUser, AsyncPasswordAuth, AsyncLocalToken)
+
+    @staticmethod
+    def tables() -> tuple[str, ...]:
+        """The table names those models own, in dependency order."""
+        return tuple(model.table_name() for model in LocalIdentityModels.all())
+
+
+class LocalAccountLookup:
+    """The sign-in form's username seam over the library's account anchor.
+
+    The library's anchor row carries no username: its profile table is shipped
+    with the identity application, not with the library, and the CMS does not
+    depend on that application. The account id is therefore the one login name
+    every identity table already shares; anything else is not an account, so an
+    unknown name costs the same wall time as a wrong password
+    (:class:`~rhosocial.user.identity.web.LocalPasswordCheck` spends it).
+    """
+
+    async def find_user(self, username: str) -> Any | None:
+        """The account row named by *username*, or ``None``."""
+        text = (username or "").strip()
+        if not text.isdigit():
+            return None
+        return await AsyncUser.find_one(int(text))
 
 
 class LocalIdentityResolver:
-    """Resolve sessions and opaque access tokens of the retired provider.
+    """Resolve the standalone session cookie and opaque local tokens.
 
-    Constructing it needs either both authenticators (tests and embedding) or
-    an installed provider. Anything else raises
-    :class:`LocalIdentityUnavailableError` instead of leaving a resolver that fails
-    on every request. ``session_cookie`` is the deployment's
-    ``CMS_IDENTITY_SESSION_COOKIE`` and is required: the resolver reads that name
-    and never a built-in one.
+    One account source serves both checks, so the two can never disagree about
+    which account row is current. A session cookie wins over a bearer token and
+    a rejected session is never re-answered as the token's owner: a request
+    that presents a revoked cookie must fail.
+
+    ``sessions`` / ``tokens`` may be injected (tests and embedding); the
+    defaults are the library's real verifiers over the account source.
     """
 
     def __init__(
         self,
         *,
         session_cookie: str,
-        authenticate_session: Callable[[str], Awaitable[Any | None]] | None = None,
-        authenticate_token: Callable[[str], Awaitable[Any | None]] | None = None,
+        session_secret: str,
+        accounts: AsyncSessionAccountSource | None = None,
+        sessions: Any | None = None,
+        tokens: Any | None = None,
     ) -> None:
-        session = authenticate_session
-        token = authenticate_token
-        if session is None or token is None:
-            provider_session, provider_token = LocalIdentityProvider.authenticators()
-            session = session or provider_session
-            token = token or provider_token
+        if not session_secret:
+            raise ValueError("the standalone identity system needs a session secret")
+        source = accounts if accounts is not None else AsyncUserAccountSource()
         self._session_cookie = session_cookie
-        self._authenticate_session = session
-        self._authenticate_token = token
+        self._accounts = source
+        self._sessions = (
+            sessions if sessions is not None else AsyncLocalSessionVerifier(session_secret, source)
+        )
+        self._tokens = tokens if tokens is not None else AsyncLocalTokenVerifier(source)
+
+    @property
+    def accounts(self) -> AsyncSessionAccountSource:
+        """The account-state source both verifiers read."""
+        return self._accounts
+
+    @property
+    def token_verifier(self) -> AsyncLocalTokenVerifier:
+        """The verifier the MCP transport wires in as its credential source."""
+        return self._tokens
+
+    async def resolve_session(self, cookies: Mapping[str, str]) -> LocalSession | None:
+        """Verify the configured session cookie, or ``None``."""
+        session = Credentials.session(cookies, self._session_cookie)
+        if session is None:
+            return None
+        return await self._sessions.verify(session)
 
     async def resolve_bearer(self, token: str) -> Principal | None:
+        """Resolve an opaque local token to its owner and scopes."""
         raw = (token or "").strip()
         if not raw:
             return None
-        authenticated = await self._authenticate_token(raw)
-        if authenticated is None:
+        verified = await self._tokens.verify(raw)
+        if verified is None:
             return None
-        return Principal(
-            subject=str(authenticated.user.id),
-            scopes=frozenset(LocalTokenScopes.split(authenticated.token.scopes)),
-        )
+        return Principal(subject=str(verified.subject), scopes=verified.scopes)
 
     async def resolve_request(
         self, cookies: Mapping[str, str], headers: Mapping[str, str]
     ) -> Principal | None:
-        """A session cookie wins; a bearer token is read only without one.
-
-        Deliberately no fallback from a rejected session to a bearer token: a
-        request that presents a revoked cookie must fail, not be re-answered as
-        the token's owner.
-        """
-        authenticated = await self.resolve_session(cookies)
-        if authenticated is not None:
-            # The session cookie carries no scope vocabulary; RBAC expansion is
-            # the authorization layer's job, not this adapter's.
-            return Principal(subject=str(authenticated.user.id))
+        """A session cookie wins; a bearer token is read only without one."""
+        session = await self.resolve_session(cookies)
+        if session is not None:
+            # The cookie carries no scope vocabulary; RBAC expansion is the
+            # authorization layer's job, not this adapter's.
+            return Principal(subject=session.subject)
         if Credentials.session(cookies, self._session_cookie) is not None:
             return None
         bearer = Credentials.bearer(headers)
@@ -192,13 +173,98 @@ class LocalIdentityResolver:
             return None
         return await self.resolve_bearer(bearer)
 
-    async def resolve_session(self, cookies: Mapping[str, str]) -> Any | None:
-        """Validate the browser session cookie through the provider's helper.
 
-        The returned row is the provider's own value: the Web adapter reads the
-        stored CSRF digest from it and never issues SQL itself.
-        """
-        session = Credentials.session(cookies, self._session_cookie)
-        if session is None:
-            return None
-        return await self._authenticate_session(session)
+@dataclass(frozen=True)
+class LocalSignIn:
+    """The deployment values of the standalone sign-in, ready to mount.
+
+    Every field is a deployment value read by :mod:`rhosocial.cms.settings`
+    (rule 5 of the deployment configuration policy): no cookie name, secret,
+    ``SameSite`` or domain is defaulted here. The composition root decides
+    whether this deployment mounts the surface at all; the Web adapter supplies
+    the Jinja source and the host base template it extends.
+    """
+
+    secret: str
+    session_cookie: str
+    session_secure: bool
+    session_samesite: str
+    session_domain: str
+    session_ttl_seconds: int
+    csrf_cookie: str
+    locale_cookie: str
+    login_path: str
+    logout_path: str
+    logout_redirect: str
+    accounts: AsyncSessionAccountSource
+    extra_to_clear: tuple[str, ...] = field(default_factory=tuple)
+
+    @classmethod
+    def from_settings(cls, settings: Settings, accounts: AsyncSessionAccountSource) -> LocalSignIn:
+        """Read this deployment's sign-in values; the container calls this once."""
+        identity = settings.identity
+        return cls(
+            secret=identity.require_session_secret(),
+            session_cookie=identity.session_cookie,
+            session_secure=identity.session_secure,
+            session_samesite=identity.session_samesite,
+            session_domain=identity.session_domain,
+            session_ttl_seconds=identity.session_ttl_seconds,
+            csrf_cookie=settings.web_csrf_cookie,
+            locale_cookie=settings.locale_cookie,
+            login_path=settings.login_path,
+            logout_path=settings.logout_path,
+            logout_redirect=settings.base_path or "/",
+            accounts=accounts,
+            # A deployment switching from agentplane may still have the access
+            # cookie in the browser; signing out of the local system clears it.
+            extra_to_clear=(settings.web_access_cookie,),
+        )
+
+    def surface(self, *, templates: Any, base_template: str) -> Any:
+        """Build the library's login surface for this deployment."""
+        from rhosocial.user.identity.web import (
+            LocalLoginCookie,
+            LocalLoginCsrf,
+            LocalLoginLocale,
+            LocalLoginSurface,
+            LocalPasswordCheck,
+        )
+
+        return LocalLoginSurface(
+            usernames=LocalAccountLookup(),
+            passwords=LocalPasswordCheck(),
+            accounts=self.accounts,
+            secret=self.secret,
+            cookie=LocalLoginCookie(
+                name=self.session_cookie,
+                secure=self.session_secure,
+                samesite=self.session_samesite,
+                path="/",
+                max_age=self.session_ttl_seconds,
+                domain=self.session_domain,
+            ),
+            csrf=LocalLoginCsrf(
+                cookie_name=self.csrf_cookie,
+                # The CMS pages' double-submit field, the same one CsrfGuard
+                # reads; it is page protocol, not a deployment value.
+                form_field="csrf_token",
+                same_site="lax",
+                secure=self.session_secure,
+                domain=self.session_domain,
+            ),
+            templates=templates,
+            base_template=base_template,
+            login_path=self.login_path,
+            logout_path=self.logout_path,
+            logout_redirect=self.logout_redirect,
+            extra_to_clear=self.extra_to_clear,
+            locale=LocalLoginLocale(cookie_name=self.locale_cookie),
+        )
+
+    def mount(self, app: Any, *, templates: Any, base_template: str) -> Any:
+        """Serve the form, its submission and its sign-out at the settings path."""
+        surface = self.surface(templates=templates, base_template=base_template)
+        surface.mount_assets(app)
+        app.include_router(surface.router)
+        return surface

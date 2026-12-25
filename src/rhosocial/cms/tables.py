@@ -43,6 +43,16 @@ COPILOT_TURN_EVENTS = "copilot_turn_events"
 PUBLICATIONS = "publications"
 ACCESSIBILITY_ACKS = "accessibility_acks"
 
+#: The standalone (``local``) identity tables: the identity library's own
+#: declarations, created by the CMS provisioning plan into the CMS schema.
+#: They are not part of ``ALL_TABLES``: ``agentplane`` deployments never create
+#: them, and the content readiness list stays the same in both modes.
+IDENTITY_TABLES: tuple[str, ...] = (
+    "users",
+    "password_auths",
+    "local_tokens",
+)
+
 ALL_TABLES: tuple[str, ...] = (
     COLLECTIONS,
     DOCUMENTS,
@@ -124,3 +134,7 @@ IX_PUBLICATIONS_VERSION = "ix_publications_version"
 IX_PUBLICATIONS_DOCUMENT_PUBLISHED = "ix_publications_document_published"
 
 IX_ACCESSIBILITY_ACKS_DOCUMENT = "ix_accessibility_acks_document"
+
+#: The identity library declares this index on ``local_tokens``; the CMS plan
+#: names it so the provisioning list stays one list.
+IX_LOCAL_TOKENS_USER = "idx_local_tokens_user"

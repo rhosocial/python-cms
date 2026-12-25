@@ -160,6 +160,10 @@ __all__ = ["CmsWebSurface"]
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
+#: The host shell the library's login page extends. It is deliberately a
+#: minimal shell: an anonymous visitor has no content navigation to see.
+LOGIN_BASE_TEMPLATE = "login_base.html"
+
 
 @dataclass(frozen=True)
 class WebAssets:
@@ -1044,6 +1048,15 @@ class CmsWebSurface:
                 name="cms-media",
             )
         app.include_router(self._router, prefix=prefix)
+        if self._container.sign_in is not None:
+            # The standalone sign-in is the library's mountable surface, served
+            # on this same origin at ``CMS_WEB_LOGIN_URL`` (the path the
+            # anonymous redirect already uses) with a host-only cookie.
+            self._container.sign_in.mount(
+                app,
+                templates=TEMPLATES_DIR,
+                base_template=LOGIN_BASE_TEMPLATE,
+            )
 
     # --- language ---------------------------------------------------------
 

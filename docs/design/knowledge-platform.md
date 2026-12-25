@@ -359,11 +359,15 @@ Tools 负责检索与写入。
 ## 13. 部署与身份系统
 
 - 独立部署；一个组织一套。
-- 身份系统部署时固定：受支持路径是 `agentplane`（Keycloak）。`local` 所在的未合入
-  用户应用布局已退役，选择 `local` 会以 `LocalIdentityUnavailableError` 明确拒绝。
+- 身份系统部署时固定，二者择一：
+  - `local`（独立）：库自带的用户 + 密码登录面挂在本进程（同源、host-only cookie），
+    浏览器凭据是 HMAC 签名会话 cookie，REST/MCP 凭据是不透明本地令牌（`local_tokens`）。
+    账号表 `users` / `password_auths` / `local_tokens` 就在 CMS 库里，由同一份 provisioning
+    plan 建在 `cms` schema 内。
+  - `agentplane`：Keycloak JWT 经安全核本地验签，浏览器用 `RHOSOCIAL_ACCESS` cookie。
 - 端口/数据库/容器名见 `LOCAL_STACK.md`；CMS 的表在 `cms` schema 内使用裸表名，
   不用表名前缀（schema 限定就是隔离手段）。
-- Web 面用 Keycloak cookie（agentplane）；REST 用 Bearer。
+- Web 面用所选身份系统自己的 cookie；REST/MCP 用 Bearer。
 
 ## 14. 非目标
 

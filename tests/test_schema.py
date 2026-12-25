@@ -14,10 +14,13 @@ import pytest
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from rhosocial.cms.schema import CmsSchema
-from rhosocial.cms.tables import ALL_TABLES, DROP_ORDER
+from rhosocial.cms.tables import ALL_TABLES, DROP_ORDER, IDENTITY_TABLES
 
 #: Deliberately not ``tables.SCHEMA``: proves the DDL uses its argument.
 DEPLOYED_SCHEMA = "tenant_cms"
+
+#: The identity tables were created first, so they are dropped after the content.
+IDENTITY_DROP_ORDER = ("local_tokens", "password_auths", "users")
 
 
 @pytest.fixture
@@ -48,11 +51,31 @@ class TestCreateStatements:
 
     def test_every_table_is_unqualified_and_idempotent(self, dialect: PostgresDialect) -> None:
         tables = [sql for sql in sql_of(dialect) if sql.startswith("CREATE TABLE")]
-        assert len(tables) == len(ALL_TABLES)
-        for name in ALL_TABLES:
+        expected = (*ALL_TABLES, *IDENTITY_TABLES)
+        assert len(tables) == len(expected)
+        for name in expected:
             prefix = f'CREATE TABLE IF NOT EXISTS "{name}" ('
             matching = [sql for sql in tables if sql.startswith(prefix)]
             assert len(matching) == 1, name
+
+    def test_the_standalone_identity_tables_are_in_the_same_plan(
+        self, dialect: PostgresDialect
+    ) -> None:
+        """``users`` and its dependants are the library's DDL, not a second copy."""
+        users = table_sql(dialect, "users")
+        assert '"id" SERIAL PRIMARY KEY' in users
+        assert '"session_epoch" INTEGER DEFAULT 0 NOT NULL' in users
+        for name in ("password_auths", "local_tokens"):
+            sql = table_sql(dialect, name)
+            assert 'REFERENCES "users"("id") ON DELETE CASCADE' in sql
+        token_index = next(s for s in sql_of(dialect) if "idx_local_tokens_user" in s)
+        assert token_index.startswith('CREATE INDEX IF NOT EXISTS "idx_local_tokens_user"')
+        assert 'ON "local_tokens" ("user_id")' in token_index
+
+    def test_no_table_is_created_in_the_public_schema(self, dialect: PostgresDialect) -> None:
+        """An unqualified table follows the connection schema, never ``public``."""
+        tables = [sql for sql in sql_of(dialect) if sql.startswith("CREATE TABLE")]
+        assert all('"public".' not in sql for sql in tables)
 
     def test_documents_declares_its_columns(self, dialect: PostgresDialect) -> None:
         sql = table_sql(dialect, "documents")
@@ -103,12 +126,21 @@ class TestDropStatements:
 
     def test_children_are_dropped_before_parents(self, dialect: PostgresDialect) -> None:
         statements = tuple(sql for sql, _ in CmsSchema.drop_statements(dialect))
-        assert statements == tuple(f'DROP TABLE IF EXISTS "{name}"' for name in DROP_ORDER)
+        expected = tuple(f'DROP TABLE IF EXISTS "{name}"' for name in DROP_ORDER) + tuple(
+            f'DROP TABLE IF EXISTS "{name}"' for name in IDENTITY_DROP_ORDER
+        )
+        assert statements == expected
         assert statements.index('DROP TABLE IF EXISTS "suggestions"') < statements.index(
             'DROP TABLE IF EXISTS "document_versions"'
         )
         assert statements.index('DROP TABLE IF EXISTS "document_versions"') < statements.index(
             'DROP TABLE IF EXISTS "documents"'
+        )
+        assert statements.index('DROP TABLE IF EXISTS "local_tokens"') < statements.index(
+            'DROP TABLE IF EXISTS "password_auths"'
+        )
+        assert statements.index('DROP TABLE IF EXISTS "password_auths"') < statements.index(
+            'DROP TABLE IF EXISTS "users"'
         )
 
     def test_the_schema_itself_is_never_dropped(self, dialect: PostgresDialect) -> None:
