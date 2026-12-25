@@ -56,7 +56,7 @@ def _container_from_environment() -> Container:
 
 def mcp_resource_url(settings: Settings) -> str:
     """The RFC 8707 resource identifier of the MCP endpoint."""
-    return f"{settings.public_url.rstrip('/')}/mcp"
+    return settings.mcp_resource_url
 
 
 class McpTransportSecurity:

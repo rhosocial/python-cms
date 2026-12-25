@@ -49,6 +49,7 @@ ACCESSIBILITY_ACKS = "accessibility_acks"
 #: them, and the content readiness list stays the same in both modes.
 IDENTITY_TABLES: tuple[str, ...] = (
     "users",
+    "user_infos",
     "password_auths",
     "local_tokens",
 )
@@ -135,6 +136,8 @@ IX_PUBLICATIONS_DOCUMENT_PUBLISHED = "ix_publications_document_published"
 
 IX_ACCESSIBILITY_ACKS_DOCUMENT = "ix_accessibility_acks_document"
 
-#: The identity library declares this index on ``local_tokens``; the CMS plan
-#: names it so the provisioning list stays one list.
+#: The identity library declares these indexes on its own tables; the CMS plan
+#: names them so the provisioning list stays one list. PostgreSQL does not
+#: inline indexes, so each declaration is a separate plan entry.
 IX_LOCAL_TOKENS_USER = "idx_local_tokens_user"
+IX_USER_INFOS_STATUS = "idx_user_infos_status"

@@ -737,6 +737,17 @@ class Settings:
         head, _, _ = self.login_path.rpartition("/")
         return f"{head}/logout" if head else "/logout"
 
+    @property
+    def mcp_resource_url(self) -> str:
+        """The RFC 8707 resource identifier of this deployment's MCP endpoint.
+
+        It is derived, not configured: the transport is always served at
+        ``/mcp`` on this deployment's public origin. The MCP SDK compares an
+        access token's ``resource`` with this value, so the local token verifier
+        stamps exactly it.
+        """
+        return f"{self.public_url.rstrip('/')}/mcp"
+
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
         """Read and validate one deployment's configuration.

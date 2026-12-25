@@ -22,10 +22,13 @@ schema, and a database carrying an older shape is not upgraded in place by this
 package. Order matters -- a referenced table is created before the table
 pointing at it, and dropped after it.
 
-The statements are unqualified. The schema is a deployment value handed in by
-the caller (``CMS_DB_SCHEMA``) and applied to the connection as
+The content statements are unqualified: the schema is a deployment value handed
+in by the caller (``CMS_DB_SCHEMA``) and applied to the connection as
 ``search_path``; :meth:`CmsSchema.create_statements` also creates it when it is
-absent. No statement names a schema of its own.
+absent. The identity statements are the one exception: they are the identity
+library's declarations and take the deployment schema as a parameter, so they
+name the namespace themselves (``CREATE TABLE "cms"."users"``) and their
+foreign keys follow it. No content statement names a schema of its own.
 """
 
 from __future__ import annotations
@@ -101,8 +104,9 @@ class CmsSchema:
         testing the schema never restates it. ``schema`` is the deployment's
         namespace: it is created when absent, and it is handed to the function
         bodies that must name objects themselves (a body cannot rely on a
-        session ``search_path``). Generated statements stay unqualified and
-        are qualified by the backend.
+        session ``search_path``). Content statements stay unqualified and are
+        qualified by the backend; the identity statements take it as a
+        parameter and qualify their own tables and foreign keys.
         """
         names = (CREATE_SCHEMA_QUERY, *CREATE_QUERIES)
         return tuple(cls.rendered(name, dialect, schema) for name in names)
@@ -111,9 +115,15 @@ class CmsSchema:
     def drop_statements(
         cls,
         dialect: SQLDialectBase,
+        schema: str | None = None,
     ) -> tuple[tuple[str, tuple[Any, ...]], ...]:
-        """Every ``DROP TABLE`` statement, children before parents, unqualified."""
-        return tuple(cls.rendered(name, dialect) for name in DROP_QUERIES)
+        """Every ``DROP TABLE`` statement, children before parents.
+
+        ``schema`` qualifies the identity statements when given; ``None``
+        leaves every statement unqualified for a schema-qualified connection,
+        which is what the content tables already rely on.
+        """
+        return tuple(cls.rendered(name, dialect, schema) for name in DROP_QUERIES)
 
     @classmethod
     def rendered(

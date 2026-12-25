@@ -170,11 +170,12 @@ class LocalIdentityBootstrap:
     """Bind the library's identity models to the CMS database.
 
     In standalone mode the identity tables are CMS tables: ``users``,
-    ``password_auths`` and ``local_tokens`` live in the deployment's schema
-    (``CMS_DB_SCHEMA``), created by the same provisioning plan as the content
-    tables. Only the models named by :class:`LocalIdentityModels` are bound,
-    and their own connection carries the schema as ``default_schema`` exactly
-    as the CMS content connection does.
+    ``user_infos``, ``password_auths`` and ``local_tokens`` live in the
+    deployment's schema (``CMS_DB_SCHEMA``), created by the same provisioning
+    plan as the content tables. Only the models named by
+    :class:`LocalIdentityModels` are bound, and their own connection carries
+    the schema as ``default_schema`` exactly as the CMS content connection
+    does.
     """
 
     def __init__(self, settings: Settings) -> None:
@@ -331,6 +332,9 @@ class Container:
             return LocalIdentityResolver(
                 session_cookie=settings.identity.session_cookie,
                 session_secret=settings.identity.require_session_secret(),
+                # The deployment's own MCP endpoint, so a local token the transport
+                # verifies carries the resource the SDK expects to see.
+                resource=settings.mcp_resource_url,
             )
         oauth = settings.identity.oauth
         if oauth is None:  # pragma: no cover - guarded by IdentitySettings
