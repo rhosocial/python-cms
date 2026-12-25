@@ -18,10 +18,7 @@ class Environments:
 
     LOCAL = {
         "CMS_IDENTITY_SYSTEM": "local",
-        "CMS_IDENTITY_DB_HOST": "127.0.0.1",
-        "CMS_IDENTITY_DB_PORT": "5432",
-        "CMS_IDENTITY_DB_NAME": "user_dev",
-        "CMS_IDENTITY_DB_USER": "postgres",
+        "CMS_IDENTITY_SESSION_SECRET": "the-standalone-session-secret",
     }
 
     @staticmethod

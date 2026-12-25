@@ -37,7 +37,6 @@ __all__ = [
     "CopilotSettings",
     "DatabaseSettings",
     "Environment",
-    "IdentityDatabaseSettings",
     "IdentitySettings",
     "IdentitySystem",
     "MediaSettings",
@@ -263,15 +262,6 @@ class DatabaseSettings:
 
 
 @dataclass(frozen=True)
-class IdentityDatabaseSettings(DatabaseSettings):
-    """The read-only coordinates of the identity application's database."""
-
-    schema: str = "public"
-
-    label: ClassVar[str] = "identity database"
-
-
-@dataclass(frozen=True)
 class OAuthSettings:
     """What verifying a Keycloak JWT needs in ``agentplane`` mode."""
 
@@ -298,38 +288,78 @@ class OAuthSettings:
 
 @dataclass(frozen=True)
 class IdentitySettings:
-    """The selected identity system and only that system's coordinates."""
+    """The selected identity system and only that system's coordinates.
+
+    The two systems need different things, and supplying the other system's
+    coordinates is an error rather than something to ignore:
+
+    * ``local`` signs a browser in with the library's HMAC session cookie and
+      accepts the library's opaque local tokens. It needs the session secret
+      that signs the cookie and the shape of the cookie itself; the identity
+      tables live in the CMS database (see :class:`DatabaseSettings`), so it
+      takes no database coordinates of its own.
+    * ``agentplane`` verifies Keycloak JWTs; it needs the OAuth block and has no
+      cookies to sign.
+
+    The cookie *shape* values are the local system's, and are defaulted here so
+    a deployment only names what it changes. Names are owned by the platform:
+    the environment names are composed ``<BRAND>_CMS_IDENTITY_<FIELD>``.
+    """
 
     system: IdentitySystem
-    database: IdentityDatabaseSettings | None = None
     oauth: OAuthSettings | None = None
     session_cookie: str = "RHOSOCIAL_SESSION"
+    session_secret: str | None = None
+    session_ttl_seconds: int = 12 * 3600
+    session_secure: bool = True
+    session_samesite: str = "lax"
+    session_domain: str = ""
+
+    #: The ``SameSite`` spellings a browser accepts.
+    SAME_SITE_VALUES: ClassVar[frozenset[str]] = frozenset({"lax", "strict", "none"})
 
     def __post_init__(self) -> None:
         if not self.session_cookie or not self.session_cookie.strip():
             raise ConfigurationError("CMS_IDENTITY_SESSION_COOKIE must not be empty")
+        samesite = self.session_samesite.strip().lower()
+        if samesite not in self.SAME_SITE_VALUES:
+            allowed = ", ".join(sorted(self.SAME_SITE_VALUES))
+            raise ConfigurationError(
+                f"CMS_IDENTITY_SESSION_SAMESITE={self.session_samesite!r} is not one "
+                f"of: {allowed}"
+            )
+        if samesite == "none" and not self.session_secure:
+            raise ConfigurationError(
+                "CMS_IDENTITY_SESSION_SAMESITE=none requires " "CMS_IDENTITY_SESSION_SECURE=true"
+            )
+        if self.session_ttl_seconds <= 0:
+            raise ConfigurationError(
+                "CMS_IDENTITY_SESSION_TTL must be a positive number of seconds"
+            )
+        object.__setattr__(self, "session_samesite", samesite)
         if self.system is IdentitySystem.LOCAL:
-            if self.database is None:
-                raise ConfigurationError(
-                    "CMS_IDENTITY_SYSTEM=local needs the identity database "
-                    "coordinates (CMS_IDENTITY_DB_*)"
-                )
             if self.oauth is not None:
                 raise ConfigurationError(
                     "CMS_IDENTITY_SYSTEM=local cannot be combined with "
                     "CMS_IDENTITY_OAUTH_*; one deployment selects exactly one "
                     "identity system"
                 )
+            if not self.session_secret or not self.session_secret.strip():
+                raise ConfigurationError(
+                    "CMS_IDENTITY_SYSTEM=local needs CMS_IDENTITY_SESSION_SECRET: "
+                    "the standalone session cookie is HMAC-signed with it"
+                )
             return
         if self.oauth is None:
             raise ConfigurationError(
                 "CMS_IDENTITY_SYSTEM=agentplane needs CMS_IDENTITY_OAUTH_ISSUER"
             )
-        if self.database is not None:
-            raise ConfigurationError(
-                "CMS_IDENTITY_SYSTEM=agentplane cannot be combined with "
-                "CMS_IDENTITY_DB_*; one deployment selects exactly one identity system"
-            )
+
+    def require_session_secret(self) -> str:
+        """The signing secret, or the configuration error that says what is missing."""
+        if not self.session_secret or not self.session_secret.strip():
+            raise ConfigurationError("CMS_IDENTITY_SYSTEM=local needs CMS_IDENTITY_SESSION_SECRET")
+        return self.session_secret
 
     @classmethod
     def from_values(cls, source: Mapping[str, str] | Environment) -> IdentitySettings:
@@ -338,46 +368,13 @@ class IdentitySettings:
         system = IdentitySystem.parse(env.text("IDENTITY_SYSTEM", "local"))
         return cls(
             system=system,
-            database=cls.database_from(env, system=system),
             oauth=cls.oauth_from(env, system=system),
             session_cookie=env.text("IDENTITY_SESSION_COOKIE", "RHOSOCIAL_SESSION"),
-        )
-
-    @classmethod
-    def database_from(
-        cls, env: Environment, *, system: IdentitySystem
-    ) -> IdentityDatabaseSettings | None:
-        names = {
-            "host": "IDENTITY_DB_HOST",
-            "port": "IDENTITY_DB_PORT",
-            "name": "IDENTITY_DB_NAME",
-            "user": "IDENTITY_DB_USER",
-            "password": "IDENTITY_DB_PASSWORD",
-            "schema": "IDENTITY_DB_SCHEMA",
-        }
-        if not any(env.optional(name) for name in names.values()):
-            return None
-        if system is IdentitySystem.AGENTPLANE:
-            raise ConfigurationError(
-                "CMS_IDENTITY_DB_* is only used by the local identity system; "
-                "CMS_IDENTITY_SYSTEM=agentplane selects Keycloak JWTs instead"
-            )
-        missing = [
-            env.name(names[key])
-            for key in ("host", "port", "name", "user")
-            if not env.optional(names[key])
-        ]
-        if missing:
-            raise ConfigurationError(
-                "incomplete identity database configuration; missing: " + ", ".join(missing)
-            )
-        return IdentityDatabaseSettings(
-            host=env.text(names["host"]),
-            port=env.integer(names["port"]),
-            name=env.text(names["name"]),
-            user=env.text(names["user"]),
-            password=env.text(names["password"]),
-            schema=env.text(names["schema"], "public"),
+            session_secret=env.optional("IDENTITY_SESSION_SECRET"),
+            session_ttl_seconds=env.integer("IDENTITY_SESSION_TTL", 12 * 3600),
+            session_secure=env.boolean("IDENTITY_SESSION_SECURE", True),
+            session_samesite=env.text("IDENTITY_SESSION_SAMESITE", "lax"),
+            session_domain=env.text("IDENTITY_SESSION_DOMAIN"),
         )
 
     @classmethod
@@ -393,8 +390,9 @@ class IdentitySettings:
         if system is IdentitySystem.LOCAL:
             raise ConfigurationError(
                 "CMS_IDENTITY_OAUTH_* is only used by the agentplane identity "
-                "system; CMS_IDENTITY_SYSTEM=local validates the bundled user app "
-                "credentials instead -- one deployment selects exactly one identity system"
+                "system; CMS_IDENTITY_SYSTEM=local validates the standalone "
+                "session cookie and local tokens instead -- one deployment "
+                "selects exactly one identity system"
             )
         return OAuthSettings(
             issuer=env.optional("IDENTITY_OAUTH_ISSUER") or "",
@@ -689,6 +687,19 @@ class Settings:
             raise ConfigurationError("CMS_WEB_CSRF_COOKIE must not be empty")
         if not self.locale_cookie.strip():
             raise ConfigurationError("CMS_LOCALE_COOKIE must not be empty")
+        if self.identity.system is IdentitySystem.LOCAL and self.surfaces.web:
+            login = urlsplit(self.web_login_url)
+            if login.netloc and (login.scheme, login.netloc) != (parsed.scheme, parsed.netloc):
+                raise ConfigurationError(
+                    "CMS_WEB_LOGIN_URL must stay on this deployment's own origin "
+                    "when CMS_IDENTITY_SYSTEM=local: the standalone sign-in page "
+                    "is mounted by this process, not redirected to another host"
+                )
+            if not login.path.startswith("/"):
+                raise ConfigurationError(
+                    "CMS_WEB_LOGIN_URL must name an absolute path when "
+                    "CMS_IDENTITY_SYSTEM=local mounts the sign-in page"
+                )
         if self.copilot_context_window <= 0:
             raise ConfigurationError(
                 f"CMS_COPILOT_CONTEXT_WINDOW must be positive, got {self.copilot_context_window}"
@@ -709,6 +720,22 @@ class Settings:
         link never drops it.
         """
         return urlsplit(self.public_url).path.rstrip("/")
+
+    @property
+    def login_path(self) -> str:
+        """Where this deployment's sign-in page lives, as a path.
+
+        ``CMS_WEB_LOGIN_URL`` is the one value; the local identity system mounts
+        the library's form at exactly that path, so an anonymous redirect and
+        the mounted route cannot disagree.
+        """
+        return urlsplit(self.web_login_url).path
+
+    @property
+    def logout_path(self) -> str:
+        """The sign-out path, the sign-in path's sibling."""
+        head, _, _ = self.login_path.rpartition("/")
+        return f"{head}/logout" if head else "/logout"
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:

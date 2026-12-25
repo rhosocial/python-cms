@@ -44,11 +44,14 @@ class BearerAccessResolver:
 
 
 class LocalCredentialSource:
-    """The MCP transport's credential source for the bundled user app.
+    """The MCP transport's credential source for a custom identity resolver.
 
-    The local identity system is not an OAuth authorization server, so
-    ``metadata()`` answers ``None``: the RFC 9728 document is then a 404, which
-    is the honest answer for self-issued credentials.
+    The two selected systems hand the transport their own verifier (the library's
+    ``AsyncLocalTokenVerifier`` / the JWKS-backed one); this adapter is what an
+    injected resolver uses, so every credential still passes through the CMS
+    seam. The standalone system issues its own credentials, so ``metadata()``
+    answers ``None``: the RFC 9728 document is then a 404, which is the honest
+    answer when there is no authorization server to discover.
     """
 
     def __init__(self, identity: IdentityResolver) -> None:

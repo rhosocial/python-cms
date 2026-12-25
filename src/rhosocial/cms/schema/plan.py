@@ -13,6 +13,10 @@ parameters. ``CREATE_QUERIES`` walks forward (a referenced table before the
 table pointing at it); ``DROP_QUERIES`` walks backward. The deployment schema
 itself is created by ``CREATE_SCHEMA_QUERY`` and never dropped: another
 application may share the database.
+
+The first four entries are the standalone identity tables. Their declarations
+belong to ``rhosocial.user`` and the queries delegate to that library; they are
+in this one ordered list so a ``local`` deployment applies one plan, not two.
 """
 
 from __future__ import annotations
@@ -20,6 +24,15 @@ from __future__ import annotations
 CREATE_SCHEMA_QUERY: str = "rhosocial.cms.schema.queries.schema.cms_schema"
 
 CREATE_QUERIES: tuple[str, ...] = (
+    # The standalone identity tables come first: `password_auths` and
+    # `local_tokens` reference `users`, and nothing in the content schema
+    # references them. They are the identity library's declarations, applied
+    # through the same plan; an `agentplane` deployment creates none of them
+    # and the deployment only runs this plan for a `local` one.
+    "rhosocial.cms.schema.queries.identity.users_table",
+    "rhosocial.cms.schema.queries.identity.password_auths_table",
+    "rhosocial.cms.schema.queries.identity.local_tokens_table",
+    "rhosocial.cms.schema.queries.identity.ix_local_tokens_user",
     "rhosocial.cms.schema.queries.collections.collections_table",
     "rhosocial.cms.schema.queries.collections.ux_collections_root_slug",
     "rhosocial.cms.schema.queries.collections.ux_collections_parent_slug",
@@ -108,4 +121,9 @@ DROP_QUERIES: tuple[str, ...] = (
     "rhosocial.cms.schema.queries.drop.document_versions_drop",
     "rhosocial.cms.schema.queries.drop.documents_drop",
     "rhosocial.cms.schema.queries.drop.collections_drop",
+    # The identity tables were created first, so they are dropped last: a
+    # rebuild of the content schema never destroys accounts or issued tokens.
+    "rhosocial.cms.schema.queries.identity.local_tokens_drop",
+    "rhosocial.cms.schema.queries.identity.password_auths_drop",
+    "rhosocial.cms.schema.queries.identity.users_drop",
 )

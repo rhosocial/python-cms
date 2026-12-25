@@ -1,71 +1,99 @@
 # tests/test_identity.py
 """The identity seam and its adapters, against fakes only.
 
-No database and no user app process is involved: the local adapter is fed the
-authenticated records a provider's helpers return, and the agentplane adapter
-is fed a verifier shaped like the security kernel's. The retired local provider
-is refused at selection, which the tests trigger through its own seam so they
-do not depend on what happens to be installed.
+No database and no user application process is involved. The standalone
+adapter is fed a real signed cookie and a fake account-state source, and a fake
+token verifier where a database row would otherwise be read; the agentplane
+adapter is fed a verifier shaped like the security kernel's.
 """
 
-from types import SimpleNamespace
-from typing import Any
+from __future__ import annotations
+
+import time
 
 import pytest
+from rhosocial.user.identity.session import (
+    DISABLED_STATUS,
+    AccountState,
+    LocalSessionCodec,
+)
+from rhosocial.user.identity.token import LocalTokenPrincipal
 
 from rhosocial.cms.adapters.identity.agentplane import AgentplaneIdentityResolver
 from rhosocial.cms.adapters.identity.base import Credentials, Principal
 from rhosocial.cms.adapters.identity.local import (
+    LocalAccountLookup,
     LocalIdentityModels,
-    LocalIdentityProvider,
     LocalIdentityResolver,
-    LocalIdentityUnavailableError,
 )
+from rhosocial.cms.adapters.web.identity import LocalBrowserIdentity
+
+SESSION_SECRET = "the-standalone-session-secret"
+CSRF_COOKIE = "csrf_token"
 
 
-class Fakes:
-    """Records shaped like a provider's authenticated dataclasses."""
+class FakeAccounts:
+    """An account-state source over a fixed table, remembering its lookups."""
 
-    @staticmethod
-    def session(user_id: int) -> SimpleNamespace:
-        return SimpleNamespace(user=SimpleNamespace(id=user_id))
+    def __init__(self, rows: dict[str, AccountState] | None = None) -> None:
+        self._rows = rows if rows is not None else {"42": AccountState(user_id=42, session_epoch=0)}
+        self.calls: list[str] = []
 
-    @staticmethod
-    def token(user_id: int, scopes: str) -> SimpleNamespace:
-        return SimpleNamespace(
-            user=SimpleNamespace(id=user_id),
-            token=SimpleNamespace(scopes=scopes),
-        )
+    async def load(self, subject: str) -> AccountState | None:
+        self.calls.append(subject)
+        return self._rows.get(subject)
 
 
-class RecordingAuthenticator:
-    """An authenticator that answers from a table and remembers its calls."""
+class FakeTokens:
+    """A token verifier shaped like the library's ``AsyncLocalTokenVerifier``."""
 
-    def __init__(self, answers: dict[str, SimpleNamespace]) -> None:
+    def __init__(self, answers: dict[str, LocalTokenPrincipal]) -> None:
         self._answers = answers
         self.calls: list[str] = []
 
-    async def __call__(self, raw: str) -> SimpleNamespace | None:
-        self.calls.append(raw)
-        return self._answers.get(raw)
+    async def verify(self, token: str) -> LocalTokenPrincipal | None:
+        self.calls.append(token)
+        return self._answers.get(token)
+
+
+class Cookies:
+    """Built signed session cookies for one account."""
+
+    @staticmethod
+    def of(
+        subject: str = "42",
+        *,
+        secret: str = SESSION_SECRET,
+        session_epoch: int = 0,
+        ttl_seconds: int = 3600,
+    ) -> str:
+        return LocalSessionCodec.encode(
+            subject=subject,
+            session_epoch=session_epoch,
+            secret=secret,
+            ttl_seconds=ttl_seconds,
+            now=time.time(),
+        )
 
 
 class LocalWiring:
-    """A local resolver wired to two recording authenticators."""
+    """A standalone resolver over a fake account table and token table."""
 
     def __init__(
         self,
-        sessions: RecordingAuthenticator | None = None,
-        tokens: RecordingAuthenticator | None = None,
+        accounts: FakeAccounts | None = None,
+        tokens: FakeTokens | None = None,
         *,
         session_cookie: str = "RHOSOCIAL_SESSION",
+        secret: str = SESSION_SECRET,
     ) -> None:
-        self.sessions = sessions or RecordingAuthenticator({})
-        self.tokens = tokens or RecordingAuthenticator({})
+        self.accounts = accounts or FakeAccounts()
+        self.tokens = tokens or FakeTokens({})
         self.resolver = LocalIdentityResolver(
             session_cookie=session_cookie,
-            authenticate_session=self.sessions,
-            authenticate_token=self.tokens,
+            session_secret=secret,
+            accounts=self.accounts,
+            tokens=self.tokens,
         )
 
 
@@ -121,60 +149,81 @@ def test_credentials_read_the_bearer_scheme_case_insensitively() -> None:
 # -- local --------------------------------------------------------------------
 
 
-def test_the_refusal_names_the_retired_layout_and_the_live_application() -> None:
-    """The failure says where the provider went and how to get a working system."""
-    message = str(LocalIdentityUnavailableError())
+def test_the_identity_models_are_the_library_tables() -> None:
+    names = [model.table_name() for model in LocalIdentityModels.all()]
 
-    assert LocalIdentityProvider.PACKAGE in message
-    assert "rhosocial.user_app" in message
-    assert "CMS_IDENTITY_SYSTEM=agentplane" in message
+    assert names == ["users", "password_auths", "local_tokens"]
+    assert LocalIdentityModels.tables() == ("users", "password_auths", "local_tokens")
 
 
-def test_the_identity_models_are_a_named_refusal(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The four models cannot be bound without the provider that owns them."""
-
-    def unavailable(cls: type[LocalIdentityProvider]) -> Any:
-        raise LocalIdentityUnavailableError()
-
-    monkeypatch.setattr(LocalIdentityProvider, "auth", classmethod(unavailable))
-
-    with pytest.raises(LocalIdentityUnavailableError):
-        LocalIdentityModels.all()
-
-
-def test_selecting_local_without_authenticators_is_a_named_refusal(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A resolver is never built around lookups that do not exist."""
-
-    def unavailable(cls: type[LocalIdentityProvider]) -> Any:
-        raise LocalIdentityUnavailableError()
-
-    monkeypatch.setattr(LocalIdentityProvider, "authenticators", classmethod(unavailable))
-
-    with pytest.raises(LocalIdentityUnavailableError):
-        LocalIdentityResolver(session_cookie="RHOSOCIAL_SESSION")
+def test_the_resolver_refuses_to_exist_without_a_session_secret() -> None:
+    with pytest.raises(ValueError, match="session secret"):
+        LocalIdentityResolver(session_cookie="RHOSOCIAL_SESSION", session_secret="")
 
 
 async def test_session_cookie_resolves_to_a_string_subject() -> None:
-    wiring = LocalWiring(sessions=RecordingAuthenticator({"session-1": Fakes.session(42)}))
+    wiring = LocalWiring()
 
-    principal = await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": "session-1"}, {})
+    principal = await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": Cookies.of()}, {})
 
     assert principal is not None
     assert principal.subject == "42"
     assert principal.kind == "user"
     assert principal.scopes == frozenset()
-    assert wiring.sessions.calls == ["session-1"]
+    assert wiring.accounts.calls == ["42"]
     assert wiring.tokens.calls == []
+
+
+async def test_a_cookie_signed_with_another_secret_is_refused() -> None:
+    wiring = LocalWiring()
+
+    principal = await wiring.resolver.resolve_request(
+        {"RHOSOCIAL_SESSION": Cookies.of(secret="some-other-secret")}, {}
+    )
+
+    assert principal is None
+    assert wiring.accounts.calls == []
+
+
+async def test_a_session_epoch_that_moved_is_refused() -> None:
+    """A password change or a deactivation bumps the row and retires the cookie."""
+    wiring = LocalWiring(accounts=FakeAccounts({"42": AccountState(user_id=42, session_epoch=3)}))
+
+    principal = await wiring.resolver.resolve_request(
+        {"RHOSOCIAL_SESSION": Cookies.of(session_epoch=0)}, {}
+    )
+
+    assert principal is None
+
+
+async def test_a_disabled_account_is_refused() -> None:
+    wiring = LocalWiring(
+        accounts=FakeAccounts(
+            {"42": AccountState(user_id=42, status=DISABLED_STATUS, session_epoch=0)}
+        )
+    )
+
+    assert await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": Cookies.of()}, {}) is None
+    assert wiring.accounts.calls == ["42"]
+
+
+async def test_a_deleted_account_is_refused() -> None:
+    wiring = LocalWiring(accounts=FakeAccounts({}))
+
+    assert await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": Cookies.of()}, {}) is None
 
 
 async def test_bearer_token_carries_its_scopes() -> None:
     wiring = LocalWiring(
-        tokens=RecordingAuthenticator(
-            {"rs_t_abc": Fakes.token(7, "cms.documents:read cms.documents:write")}
+        tokens=FakeTokens(
+            {
+                "rs_t_abc": LocalTokenPrincipal(
+                    subject="7",
+                    scopes=frozenset({"cms.documents:read", "cms.documents:write"}),
+                    expires_at=None,
+                    token_id="3",
+                )
+            }
         )
     )
 
@@ -189,12 +238,18 @@ async def test_bearer_token_carries_its_scopes() -> None:
 
 async def test_rejected_session_is_not_reanswered_as_a_bearer_token() -> None:
     wiring = LocalWiring(
-        sessions=RecordingAuthenticator({}),
-        tokens=RecordingAuthenticator({"rs_t_abc": Fakes.token(7, "")}),
+        accounts=FakeAccounts({}),
+        tokens=FakeTokens(
+            {
+                "rs_t_abc": LocalTokenPrincipal(
+                    subject="7", scopes=frozenset(), expires_at=None, token_id="3"
+                )
+            }
+        ),
     )
 
     principal = await wiring.resolver.resolve_request(
-        {"RHOSOCIAL_SESSION": "revoked"}, {"Authorization": "Bearer rs_t_abc"}
+        {"RHOSOCIAL_SESSION": Cookies.of()}, {"Authorization": "Bearer rs_t_abc"}
     )
 
     assert principal is None
@@ -210,22 +265,66 @@ async def test_no_credential_resolves_to_none() -> None:
 
 async def test_the_configured_session_cookie_name_is_the_one_read() -> None:
     """``CMS_IDENTITY_SESSION_COOKIE`` decides; no built-in name is also read."""
-    wiring = LocalWiring(
-        sessions=RecordingAuthenticator({"session-1": Fakes.session(42)}),
-        session_cookie="tenant_session",
-    )
+    wiring = LocalWiring(session_cookie="tenant_session")
 
-    assert await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": "session-1"}, {}) is None
-    principal = await wiring.resolver.resolve_request({"tenant_session": "session-1"}, {})
+    assert await wiring.resolver.resolve_request({"RHOSOCIAL_SESSION": Cookies.of()}, {}) is None
+    principal = await wiring.resolver.resolve_request({"tenant_session": Cookies.of()}, {})
 
     assert principal is not None
     assert principal.subject == "42"
 
 
 async def test_unknown_access_token_resolves_to_none() -> None:
-    wiring = LocalWiring(tokens=RecordingAuthenticator({}))
+    wiring = LocalWiring(tokens=FakeTokens({}))
 
     assert await wiring.resolver.resolve_bearer("rs_t_unknown") is None
+
+
+# -- the standalone browser identity -------------------------------------------
+
+
+async def test_the_browser_identity_is_the_signed_session_and_a_double_submit() -> None:
+    identity = LocalWiring().resolver
+    browser = LocalBrowserIdentity(
+        identity,
+        session_cookie="RHOSOCIAL_SESSION",
+        csrf_cookie=CSRF_COOKIE,
+    )
+
+    found = await browser.authenticate(
+        {"RHOSOCIAL_SESSION": Cookies.of(), CSRF_COOKIE: "token-1"}, {}
+    )
+
+    assert found is not None
+    assert found.principal.subject == "42"
+    assert found.csrf_token == "token-1"
+    # The standalone cookie carries no server-side CSRF digest; the double
+    # submit is the whole binding and every echoed token is acceptable to the
+    # identity value.
+    assert found.csrf_digest is None
+    assert found.accepts_csrf("token-1")
+
+
+async def test_the_standalone_browser_never_reads_the_access_cookie() -> None:
+    identity = LocalWiring().resolver
+    browser = LocalBrowserIdentity(
+        identity,
+        session_cookie="RHOSOCIAL_SESSION",
+        csrf_cookie=CSRF_COOKIE,
+    )
+
+    assert await browser.authenticate({"RHOSOCIAL_ACCESS": "keycloak-token"}, {}) is None
+
+
+# -- the account lookup --------------------------------------------------------
+
+
+async def test_the_account_lookup_refuses_a_name_that_is_not_an_account_id() -> None:
+    """Without a profile table the one login name is the account id."""
+    lookup = LocalAccountLookup()
+
+    assert await lookup.find_user("not-a-number") is None
+    assert await lookup.find_user("  ") is None
 
 
 # -- agentplane ---------------------------------------------------------------

@@ -1,0 +1,29 @@
+<!doctype html>
+{# src/rhosocial/cms/adapters/web/templates/login_base.html #}
+{#
+  The shell the identity library's login page extends in a standalone CMS
+  deployment.
+
+  It is deliberately not `base.html`: that shell expects the CMS context (site
+  settings, link builder, content navigation and request language) which the
+  library's surface builds nowhere -- it owns its own six-language catalogue
+  and passes `texts`. This shell therefore reads only the values the surface
+  provides (`title`, `locale`, `direction`, `texts`) and links the shared design
+  system assets at the origin root, where the surface mounts them.
+
+  RTL is a markup decision (`dir`), not a stylesheet override.
+#}
+<html lang="{{ locale | replace('_', '-') }}" dir="{{ direction }}" data-theme="default" data-scheme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/webui/webui.css">
+  <link rel="stylesheet" href="/static/webui/themes/default.css">
+</head>
+<body class="center">
+  <main class="stack" id="cms-main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

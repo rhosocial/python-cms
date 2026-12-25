@@ -248,8 +248,10 @@ class TestAssembly:
         # unset).
         assert getattr(config, "search_path", None) is None
 
-    async def test_the_local_identity_backend_carries_its_schema(self, tmp_path: Path) -> None:
-        """``CMS_IDENTITY_DB_SCHEMA`` lands on the identity connection only."""
+    async def test_the_local_identity_backend_carries_the_cms_schema(
+        self, tmp_path: Path
+    ) -> None:
+        """The standalone identity tables live in the CMS schema, not a second one."""
         from rhosocial.cms.container import LocalIdentityBootstrap
 
         settings = Environments.settings(
@@ -257,16 +259,14 @@ class TestAssembly:
             CMS_IDENTITY_SYSTEM="local",
             CMS_IDENTITY_OAUTH_ISSUER="",
             CMS_IDENTITY_RESOURCE="",
-            CMS_IDENTITY_DB_HOST="127.0.0.1",
-            CMS_IDENTITY_DB_PORT="5432",
-            CMS_IDENTITY_DB_NAME="user_dev",
-            CMS_IDENTITY_DB_USER="postgres",
-            CMS_IDENTITY_DB_SCHEMA="identity",
+            CMS_IDENTITY_SESSION_SECRET="the-standalone-session-secret",
+            CMS_DB_SCHEMA="tenant_cms",
         )
 
         config = LocalIdentityBootstrap(settings).connection_config()
 
-        assert config.default_schema == "identity"
+        assert config.default_schema == "tenant_cms"
+        assert config.database == settings.database.name
         assert getattr(config, "search_path", None) is None
 
     async def test_the_surfaces_carry_the_declared_actions(self, tmp_path: Path) -> None:

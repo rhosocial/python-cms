@@ -3,10 +3,16 @@
 
 Neither class verifies a credential itself:
 
-* ``local`` delegates to the bundled user app's session helper and reads the
-  CSRF digest the identity app stored on that session;
+* ``local`` verifies the HMAC-signed session cookie with the identity library's
+  :class:`~rhosocial.user.identity.session.AsyncLocalSessionVerifier` (through
+  the CMS resolver); the cookie has no server-side CSRF digest, so the page's
+  CSRF token is the double-submit cookie the login surface issues;
 * ``agentplane`` reads the access-token cookie the identity app already set and
   verifies it with the same Keycloak/JWKS resolver the MCP transport uses.
+
+The standalone system never reads the Keycloak access cookie, and agentplane
+never reads the standalone session cookie: each deployment carries exactly the
+cookie its selected system issues.
 """
 
 from __future__ import annotations
@@ -22,11 +28,13 @@ __all__ = ["AgentplaneBrowserIdentity", "LocalBrowserIdentity"]
 
 
 class LocalBrowserIdentity:
-    """The bundled user app's session cookie plus its CSRF binding.
+    """The standalone signed session cookie plus the double-submit token.
 
-    Both cookie names are deployment values and are injected: the session cookie
-    because the identity application decides it, the CSRF cookie because this
-    deployment's pages must agree with it.
+    Both cookie names are deployment values and are injected: the session
+    cookie because the identity library writes it on every mounted surface,
+    the CSRF cookie because this deployment's pages must agree with the login
+    surface that issues it. The session cookie is host-only (the login surface
+    is mounted on this origin), so no access cookie is involved.
     """
 
     def __init__(
@@ -48,13 +56,16 @@ class LocalBrowserIdentity:
         del headers  # The browser session is the only credential of this mode.
         if not (cookies.get(self._session_cookie) or "").strip():
             return None
-        authenticated = await self._identity.resolve_session(cookies)
-        if authenticated is None:
+        session = await self._identity.resolve_session(cookies)
+        if session is None:
             return None
         return BrowserIdentity(
-            principal=Principal(subject=str(authenticated.user.id)),
+            principal=Principal(subject=session.subject),
             csrf_token=(cookies.get(self._csrf_cookie) or "").strip() or None,
-            csrf_digest=authenticated.session.csrf_hash,
+            # The standalone cookie carries the session epoch, not a server-side
+            # CSRF digest; the double submit is the whole binding, exactly as
+            # the login surface's own check is.
+            csrf_digest=None,
         )
 
 

@@ -11,8 +11,8 @@ Two objects are kept apart on purpose:
 * :class:`Container` is a pure value: it assembles repositories, services and
   adapters without opening a connection.
 * :class:`AsyncContainer` owns the things that must be opened and closed -- the
-  storage pool and the local identity backend -- so a request handler never
-  manages their lifetime.
+  storage pool and, in standalone identity mode, the identity models' own
+  connections -- so a request handler never manages their lifetime.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from rhosocial.agentplane.assist import TurnStore
 from .adapters.identity.access import BearerAccessResolver, LocalCredentialSource
 from .adapters.identity.agentplane import AgentplaneIdentityResolver
 from .adapters.identity.base import IdentityResolver
-from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver
+from .adapters.identity.local import LocalIdentityModels, LocalIdentityResolver, LocalSignIn
 from .adapters.llm.completion import LlmCenterCompletion, LlmCenterCompletionSettings
 from .adapters.llm.search_answer import LlmSearchAnswerer
 from .adapters.llm.search_intent import LlmSearchIntentPlanner
@@ -108,7 +108,7 @@ from .services import (
 from .settings import ConfigurationError, IdentitySystem, Settings
 from .site import SiteConfig
 from .storage import PostgresStorage, Storage
-from .tables import ALL_TABLES
+from .tables import ALL_TABLES, IDENTITY_TABLES
 
 __all__ = [
     "AsyncContainer",
@@ -167,20 +167,21 @@ class SchemaState:
 
 
 class LocalIdentityBootstrap:
-    """Bind the bundled user app's models to the identity database.
+    """Bind the library's identity models to the CMS database.
 
-    Only the models named by :class:`LocalIdentityModels` are configured: the
-    CMS connection never gains access to the identity tables, and the identity
-    connection never gains access to the CMS tables.
+    In standalone mode the identity tables are CMS tables: ``users``,
+    ``password_auths`` and ``local_tokens`` live in the deployment's schema
+    (``CMS_DB_SCHEMA``), created by the same provisioning plan as the content
+    tables. Only the models named by :class:`LocalIdentityModels` are bound,
+    and their own connection carries the schema as ``default_schema`` exactly
+    as the CMS content connection does.
     """
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
     def connection_config(self) -> PostgresConnectionConfig:
-        database = self._settings.identity.database
-        if database is None:  # pragma: no cover - guarded by IdentitySettings
-            raise ValueError("the local identity system needs identity database coordinates")
+        database = self._settings.database
         return PostgresConnectionConfig(
             host=database.host,
             port=database.port,
@@ -190,11 +191,27 @@ class LocalIdentityBootstrap:
             default_schema=database.schema,
         )
 
-    async def configure(self) -> None:
-        """Configure exactly the models the local resolver reads."""
+    async def configure(self) -> tuple[Any, ...]:
+        """Configure exactly the models the local resolver reads.
+
+        Returns the backends it created, so the container can close them
+        instead of leaking one connection per model. A failure halfway leaves
+        no half-open set behind.
+        """
         config = self.connection_config()
-        for model in LocalIdentityModels.all():
-            await model.configure(config, AsyncPostgresBackend)
+        backends: list[Any] = []
+        try:
+            for model in LocalIdentityModels.all():
+                await model.configure(config, AsyncPostgresBackend)
+                backends.append(model.backend())
+        except Exception:
+            for backend in backends:
+                try:
+                    await backend.disconnect()
+                except Exception:  # noqa: BLE001 - already failing
+                    pass
+            raise
+        return tuple(backends)
 
 
 @dataclass(frozen=True)
@@ -212,6 +229,7 @@ class Container:
     services: Services
     manages_identity_backend: bool = False
     browser: BrowserAuthenticator | None = None
+    sign_in: LocalSignIn | None = None
     copilot: AsyncCopilotService | None = None
     turns: CopilotTurnService | None = None
     copilot_commands: CopilotCommandRegistry = field(
@@ -223,8 +241,16 @@ class Container:
         return self.storage
 
     def schema_state(self) -> SchemaState:
-        """The tables this deployment expects."""
-        return SchemaState(schema=self.settings.database.schema, tables=ALL_TABLES)
+        """The tables this deployment expects.
+
+        The standalone identity tables are CMS tables, so a ``local``
+        deployment reports them with the content tables; an ``agentplane``
+        deployment never creates them and must not claim to have them.
+        """
+        tables = ALL_TABLES
+        if self.settings.identity.system is IdentitySystem.LOCAL:
+            tables = (*tables, *IDENTITY_TABLES)
+        return SchemaState(schema=self.settings.database.schema, tables=tables)
 
     @classmethod
     def from_settings(
@@ -239,6 +265,7 @@ class Container:
         repositories: Repositories | None = None,
         clock: Clock | None = None,
         browser: BrowserAuthenticator | None = None,
+        sign_in: LocalSignIn | None = None,
         completion: AsyncCompletionClient | None = None,
         embedding_provider: AsyncEmbeddingProvider | None = None,
     ) -> Container:
@@ -290,6 +317,9 @@ class Container:
             browser=(
                 browser if browser is not None else cls.browser_from(settings, resolved_identity)
             ),
+            sign_in=(
+                sign_in if sign_in is not None else cls.sign_in_from(settings, resolved_identity)
+            ),
             copilot=resolved_copilot,
             turns=cls.turns_from(resolved_repositories, resolved_clock, resolved_copilot),
         )
@@ -298,7 +328,10 @@ class Container:
     def identity_from(cls, settings: Settings) -> IdentityResolver:
         """The one identity adapter the deployment selected."""
         if settings.identity.system is IdentitySystem.LOCAL:
-            return LocalIdentityResolver(session_cookie=settings.identity.session_cookie)
+            return LocalIdentityResolver(
+                session_cookie=settings.identity.session_cookie,
+                session_secret=settings.identity.require_session_secret(),
+            )
         oauth = settings.identity.oauth
         if oauth is None:  # pragma: no cover - guarded by IdentitySettings
             raise ValueError("the agentplane identity system needs OAuth settings")
@@ -306,12 +339,20 @@ class Container:
 
     @classmethod
     def credential_source_from(cls, settings: Settings, identity: IdentityResolver) -> Any:
-        """The MCP transport's view of the same identity decision."""
-        if settings.identity.system is IdentitySystem.LOCAL or not isinstance(
-            identity, AgentplaneIdentityResolver
-        ):
-            return LocalCredentialSource(identity)
-        return identity.verifier
+        """The MCP transport's view of the same identity decision.
+
+        The standalone system hands the transport the library's own token
+        verifier (``verify`` / ``verify_token`` / ``metadata`` are exactly the
+        ``CredentialSource`` protocol); agentplane hands it the one JWKS-backed
+        verifier the Access resolver already uses. A custom resolver keeps the
+        adapter that routes every credential through the CMS seam.
+        """
+        del settings  # The concrete resolver decides, so an injected one is honoured.
+        if isinstance(identity, LocalIdentityResolver):
+            return identity.token_verifier
+        if isinstance(identity, AgentplaneIdentityResolver):
+            return identity.verifier
+        return LocalCredentialSource(identity)
 
     @classmethod
     def browser_from(
@@ -321,15 +362,14 @@ class Container:
     ) -> BrowserAuthenticator | None:
         """The browser identity of the selected system, when Web is on.
 
-        The branch on the identity system's name exists only here. A custom
-        resolver (tests, embedding) has no browser mechanism of its own, so it
-        answers anonymous until the host injects one.
+        The standalone system reads only its signed session cookie; agentplane
+        reads only the access-token cookie. A custom resolver (tests,
+        embedding) has no browser mechanism of its own, so it answers
+        anonymous until the host injects one.
         """
         if not settings.surfaces.web:
             return None
-        if settings.identity.system is IdentitySystem.LOCAL:
-            if not isinstance(identity, LocalIdentityResolver):
-                return None
+        if isinstance(identity, LocalIdentityResolver):
             return LocalBrowserIdentity(
                 identity,
                 session_cookie=settings.identity.session_cookie,
@@ -342,6 +382,26 @@ class Container:
             access_cookie=settings.web_access_cookie,
             csrf_cookie=settings.web_csrf_cookie,
         )
+
+    @classmethod
+    def sign_in_from(
+        cls,
+        settings: Settings,
+        identity: IdentityResolver,
+    ) -> LocalSignIn | None:
+        """The standalone sign-in this deployment mounts, or ``None``.
+
+        Only a ``local`` deployment with the Web surface on serves a form of
+        its own: the account source and the session secret live in this
+        process, and an anonymous browser has nowhere else to go. The Web
+        adapter supplies the Jinja source and the base template when it mounts
+        the value; the deployment values are read here, once.
+        """
+        if not settings.surfaces.web:
+            return None
+        if not isinstance(identity, LocalIdentityResolver):
+            return None
+        return LocalSignIn.from_settings(settings, identity.accounts)
 
     @classmethod
     def search_planner_from(
@@ -662,6 +722,7 @@ class AsyncContainer:
     def __init__(self, container: Container) -> None:
         self._container = container
         self._started = False
+        self._identity_backends: tuple[Any, ...] = ()
 
     @classmethod
     def from_settings(cls, settings: Settings, **overrides: Any) -> AsyncContainer:
@@ -679,16 +740,24 @@ class AsyncContainer:
         return self._started
 
     async def start(self) -> Container:
-        """Open the storage pool and, for ``local``, the identity backend."""
+        """Open the storage pool and, for ``local``, the identity backends."""
         if not self._started:
             await self._container.storage.open()
             if self._container.manages_identity_backend:
-                await LocalIdentityBootstrap(self._container.settings).configure()
+                self._identity_backends = await LocalIdentityBootstrap(
+                    self._container.settings
+                ).configure()
             self._started = True
         return self._container
 
     async def stop(self) -> None:
         """Release every backend this container opened."""
         if self._started:
+            for backend in self._identity_backends:
+                try:
+                    await backend.disconnect()
+                except Exception:  # noqa: BLE001 - teardown is best effort
+                    pass
+            self._identity_backends = ()
             await self._container.storage.close()
             self._started = False

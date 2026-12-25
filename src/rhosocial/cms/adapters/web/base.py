@@ -4,9 +4,11 @@
 The browser identity is the same :class:`~rhosocial.cms.adapters.identity.base.Principal`
 the REST and MCP surfaces use, plus the CSRF facts the page needs. CSRF is a
 double submit -- the token in a cookie must equal the token echoed by the form --
-and, for the ``local`` identity system, the echoed token's digest must equal the
-one stored on the server-side session. Both checks live in :class:`CsrfGuard`;
-the identity adapter only reports what the identity system already knows.
+and, for an identity system that keeps a server-side digest, the echoed token's
+digest must also equal that stored value. The standalone ``local`` system keeps
+no session digest, so there the double submit is the whole binding; both checks
+live in :class:`CsrfGuard`, and the identity adapter only reports what the
+identity system already knows.
 """
 
 from __future__ import annotations

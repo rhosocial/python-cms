@@ -8,7 +8,6 @@ from rhosocial.cms.settings import (
     ConfigurationError,
     DatabaseSettings,
     EmbeddingSettings,
-    IdentityDatabaseSettings,
     IdentitySettings,
     IdentitySystem,
     OAuthSettings,
@@ -21,12 +20,7 @@ class Environments:
 
     LOCAL = {
         "CMS_IDENTITY_SYSTEM": "local",
-        "CMS_IDENTITY_DB_HOST": "127.0.0.1",
-        "CMS_IDENTITY_DB_PORT": "5432",
-        "CMS_IDENTITY_DB_NAME": "user_dev",
-        "CMS_IDENTITY_DB_USER": "postgres",
-        "CMS_IDENTITY_DB_PASSWORD": "",
-        "CMS_IDENTITY_DB_SCHEMA": "public",
+        "CMS_IDENTITY_SESSION_SECRET": "the-standalone-session-secret",
     }
     AGENTPLANE = {
         "CMS_IDENTITY_SYSTEM": "agentplane",
@@ -50,13 +44,12 @@ def test_local_is_the_default_selector() -> None:
     settings = Settings.from_env(values)
 
     assert settings.identity.system is IdentitySystem.LOCAL
-    assert settings.identity.database is not None
-    assert settings.identity.database.name == "user_dev"
     assert settings.identity.oauth is None
+    assert settings.identity.require_session_secret() == "the-standalone-session-secret"
 
 
-def test_local_requires_identity_database_coordinates() -> None:
-    with pytest.raises(ConfigurationError, match="identity database"):
+def test_local_requires_a_session_secret() -> None:
+    with pytest.raises(ConfigurationError, match="CMS_IDENTITY_SESSION_SECRET"):
         Settings.from_env({"CMS_IDENTITY_SYSTEM": "local"})
 
 
@@ -72,38 +65,15 @@ def test_agentplane_requires_an_issuer() -> None:
         Settings.from_env({"CMS_IDENTITY_SYSTEM": "agentplane"})
 
 
-def test_agentplane_rejects_identity_database_coordinates() -> None:
-    values = Environments.agentplane(CMS_IDENTITY_DB_NAME="user_dev")
-
-    with pytest.raises(ConfigurationError, match="only used by the local identity system"):
-        Settings.from_env(values)
-
-
 def test_unknown_selector_is_refused() -> None:
     with pytest.raises(ConfigurationError, match="not a registered identity system"):
         Settings.from_env({"CMS_IDENTITY_SYSTEM": "keycloak"})
 
 
-def test_incomplete_identity_database_names_the_missing_variables() -> None:
-    values = Environments.local()
-    del values["CMS_IDENTITY_DB_USER"]
-
-    with pytest.raises(ConfigurationError, match="CMS_IDENTITY_DB_USER"):
-        Settings.from_env(values)
-
-
-def test_identity_database_port_must_be_an_integer() -> None:
-    values = Environments.local(CMS_IDENTITY_DB_PORT="postgres")
-
-    with pytest.raises(ConfigurationError, match="CMS_IDENTITY_DB_PORT"):
-        Settings.from_env(values)
-
-
-def test_agentplane_settings_expose_oauth_and_no_database() -> None:
+def test_agentplane_settings_expose_oauth() -> None:
     settings = Settings.from_env(Environments.agentplane())
 
     assert settings.identity.system is IdentitySystem.AGENTPLANE
-    assert settings.identity.database is None
     assert settings.identity.oauth is not None
     assert settings.identity.oauth.issuer.startswith("https://")
     assert settings.identity.oauth.resource == "https://cms.example.com"
@@ -138,20 +108,16 @@ def test_cms_database_is_read_from_its_own_prefix() -> None:
     )
 
 
-def test_schema_defaults_are_cms_for_content_and_public_for_identity() -> None:
-    """The defaults are deployment values: cms for content, public for identity."""
-    values = Environments.local()
-    del values["CMS_IDENTITY_DB_SCHEMA"]
-
-    settings = Settings.from_env(values)
+def test_the_cms_schema_defaults_to_cms() -> None:
+    """One database, one schema: the standalone identity tables live there too."""
+    settings = Settings.from_env(Environments.local())
 
     assert settings.database.schema == "cms"
-    assert settings.identity.database is not None
-    assert settings.identity.database.schema == "public"
+    assert settings.identity.oauth is None
 
 
-def test_construction_rejects_local_without_a_database() -> None:
-    with pytest.raises(ConfigurationError, match="identity database"):
+def test_construction_rejects_local_without_a_session_secret() -> None:
+    with pytest.raises(ConfigurationError, match="CMS_IDENTITY_SESSION_SECRET"):
         IdentitySettings(system=IdentitySystem.LOCAL)
 
 
@@ -159,9 +125,7 @@ def test_construction_rejects_both_identity_systems() -> None:
     with pytest.raises(ConfigurationError, match="exactly one identity system"):
         IdentitySettings(
             system=IdentitySystem.LOCAL,
-            database=IdentityDatabaseSettings(
-                host="127.0.0.1", port=5432, name="user_dev", user="postgres"
-            ),
+            session_secret="the-standalone-session-secret",
             oauth=OAuthSettings(
                 issuer="https://keycloak.example.com",
                 resource="https://cms.example.com",
@@ -171,7 +135,7 @@ def test_construction_rejects_both_identity_systems() -> None:
 
 def test_database_port_range_is_validated() -> None:
     with pytest.raises(ConfigurationError, match="1..65535"):
-        IdentityDatabaseSettings(host="h", port=70000, name="n", user="u")
+        DatabaseSettings(host="h", port=70000, name="n", user="u")
 
 
 def test_the_accessibility_gate_defaults_to_warn() -> None:
@@ -187,6 +151,103 @@ def test_the_identity_session_cookie_is_a_deployment_value() -> None:
 
     assert default.identity.session_cookie == "RHOSOCIAL_SESSION"
     assert override.identity.session_cookie == "tenant_session"
+
+
+class TestSessionCookieShape:
+    """The standalone cookie's shape is typed once, in the settings module."""
+
+    def test_the_shape_defaults_are_the_standalone_system_s(self) -> None:
+        identity = Settings.from_env(Environments.local()).identity
+
+        assert identity.session_ttl_seconds == 12 * 3600
+        assert identity.session_secure is True
+        assert identity.session_samesite == "lax"
+        assert identity.session_domain == ""
+
+    def test_the_shape_reads_its_values(self) -> None:
+        identity = Settings.from_env(
+            Environments.local(
+                CMS_IDENTITY_SESSION_TTL="3600",
+                CMS_IDENTITY_SESSION_SECURE="false",
+                CMS_IDENTITY_SESSION_SAMESITE="strict",
+                CMS_IDENTITY_SESSION_DOMAIN="cms.example",
+            )
+        ).identity
+
+        assert identity.session_ttl_seconds == 3600
+        assert identity.session_secure is False
+        assert identity.session_samesite == "strict"
+        assert identity.session_domain == "cms.example"
+
+    def test_a_ttl_of_zero_is_refused(self) -> None:
+        with pytest.raises(ConfigurationError, match="CMS_IDENTITY_SESSION_TTL"):
+            Settings.from_env(Environments.local(CMS_IDENTITY_SESSION_TTL="0"))
+
+    def test_an_unknown_samesite_is_refused(self) -> None:
+        with pytest.raises(ConfigurationError, match="CMS_IDENTITY_SESSION_SAMESITE"):
+            Settings.from_env(Environments.local(CMS_IDENTITY_SESSION_SAMESITE="sometimes"))
+
+    def test_samesite_none_needs_secure(self) -> None:
+        with pytest.raises(ConfigurationError, match="SAMESITE=none"):
+            Settings.from_env(
+                Environments.local(
+                    CMS_IDENTITY_SESSION_SAMESITE="none",
+                    CMS_IDENTITY_SESSION_SECURE="false",
+                )
+            )
+
+
+class TestLoginPaths:
+    """The sign-in path is the settings value; sign-out is its sibling."""
+
+    def test_the_default_paths(self) -> None:
+        settings = Settings.from_env(Environments.local())
+
+        assert settings.login_path == "/auth/login"
+        assert settings.logout_path == "/auth/logout"
+
+    def test_a_deployment_prefix_is_kept_in_the_paths(self) -> None:
+        settings = Settings.from_env(
+            Environments.local(
+                CMS_PUBLIC_URL="https://cms.example.com/cms",
+                CMS_WEB_LOGIN_URL="/cms/auth/login",
+            )
+        )
+
+        assert settings.login_path == "/cms/auth/login"
+        assert settings.logout_path == "/cms/auth/logout"
+
+    def test_an_absolute_login_url_on_the_public_origin_keeps_its_path(self) -> None:
+        settings = Settings.from_env(
+            Environments.local(CMS_WEB_LOGIN_URL="https://cms.example.com/auth/login")
+        )
+
+        assert settings.login_path == "/auth/login"
+
+    def test_local_refuses_a_login_url_on_another_origin_when_web_is_on(self) -> None:
+        with pytest.raises(ConfigurationError, match="own origin"):
+            Settings.from_env(
+                Environments.local(
+                    CMS_ENABLE_WEB="1",
+                    CMS_WEB_LOGIN_URL="https://identity.example.com/auth/login",
+                )
+            )
+
+    def test_a_relative_login_path_is_refused_when_local_mounts_it(self) -> None:
+        with pytest.raises(ConfigurationError, match="absolute path"):
+            Settings.from_env(
+                Environments.local(CMS_ENABLE_WEB="1", CMS_WEB_LOGIN_URL="auth/login")
+            )
+
+    def test_agentplane_may_point_its_login_url_at_another_origin(self) -> None:
+        settings = Settings.from_env(
+            Environments.agentplane(
+                CMS_ENABLE_WEB="1",
+                CMS_WEB_LOGIN_URL="https://identity.example.com/auth/login",
+            )
+        )
+
+        assert settings.login_path == "/auth/login"
 
 
 def test_the_accessibility_gate_reads_its_vocabulary() -> None:
@@ -208,12 +269,14 @@ class TestBrandedEnvironmentNames:
             APP_BRAND="ACME",
             ACME_CMS_WEB_ACCESS_COOKIE="acme_access",
             ACME_CMS_IDENTITY_SESSION_COOKIE="acme_session",
+            ACME_CMS_IDENTITY_SESSION_SECRET="acme-secret",
         )
 
         settings = Settings.from_env(values)
 
         assert settings.web_access_cookie == "acme_access"
         assert settings.identity.session_cookie == "acme_session"
+        assert settings.identity.require_session_secret() == "acme-secret"
 
     def test_the_branded_name_wins_over_the_one_release_alias(self) -> None:
         values = Environments.local(
