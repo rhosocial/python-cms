@@ -1,6 +1,6 @@
 # Local development database for the CMS.
 #
-#   copy .env.example .env   (fill CMS_DB_PASSWORD)
+#   copy .env.example .env   (fill RHOSOCIAL_CMS_DB_PASSWORD)
 #   docker compose up -d
 #
 # The application image waits for the server entrypoint; this file provisions
@@ -10,11 +10,11 @@ services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_DB: ${CMS_DB_NAME:-cms_db}
-      POSTGRES_USER: ${CMS_DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${CMS_DB_PASSWORD:?set CMS_DB_PASSWORD in .env}
+      POSTGRES_DB: ${RHOSOCIAL_CMS_DB_NAME:-cms_db}
+      POSTGRES_USER: ${RHOSOCIAL_CMS_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${RHOSOCIAL_CMS_DB_PASSWORD:?set RHOSOCIAL_CMS_DB_PASSWORD in .env}
     ports:
-      - "${CMS_DB_PORT:-5432}:5432"
+      - "${RHOSOCIAL_CMS_DB_PORT:-5432}:5432"
     volumes:
       - cms-postgres:/var/lib/postgresql/data
       - ./docker/init:/docker-entrypoint-initdb.d:ro
