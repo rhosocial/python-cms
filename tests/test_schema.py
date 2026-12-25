@@ -14,13 +14,19 @@ import pytest
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from rhosocial.cms.schema import CmsSchema
-from rhosocial.cms.tables import ALL_TABLES, DROP_ORDER, IDENTITY_TABLES
+from rhosocial.cms.tables import (
+    ALL_TABLES,
+    DROP_ORDER,
+    IDENTITY_TABLES,
+    IX_LOCAL_TOKENS_USER,
+    IX_USER_INFOS_STATUS,
+)
 
 #: Deliberately not ``tables.SCHEMA``: proves the DDL uses its argument.
 DEPLOYED_SCHEMA = "tenant_cms"
 
 #: The identity tables were created first, so they are dropped after the content.
-IDENTITY_DROP_ORDER = ("local_tokens", "password_auths", "users")
+IDENTITY_DROP_ORDER = ("local_tokens", "password_auths", "user_infos", "users")
 
 
 @pytest.fixture
@@ -34,8 +40,19 @@ def sql_of(dialect: PostgresDialect, schema: str = DEPLOYED_SCHEMA) -> tuple[str
     return tuple(sql for sql, _ in CmsSchema.create_statements(dialect, schema))
 
 
+def table_prefix(table: str) -> str:
+    """The ``CREATE TABLE`` prefix a table is declared with.
+
+    The identity tables are the identity library's declarations: they take the
+    deployment schema as a parameter and name their own namespace. Content
+    tables stay unqualified for a schema-qualified connection.
+    """
+    qualified = f'"{DEPLOYED_SCHEMA}".' if table in IDENTITY_TABLES else ""
+    return f'CREATE TABLE IF NOT EXISTS {qualified}"{table}" ('
+
+
 def table_sql(dialect: PostgresDialect, table: str) -> str:
-    prefix = f'CREATE TABLE IF NOT EXISTS "{table}" ('
+    prefix = table_prefix(table)
     return next(sql for sql in sql_of(dialect) if sql.startswith(prefix))
 
 
@@ -49,14 +66,22 @@ class TestCreateStatements:
     def test_no_statement_embeds_the_module_constant(self, dialect: PostgresDialect) -> None:
         assert all('"cms"' not in sql for sql in sql_of(dialect))
 
-    def test_every_table_is_unqualified_and_idempotent(self, dialect: PostgresDialect) -> None:
+    def test_every_table_is_created_once_and_idempotent(self, dialect: PostgresDialect) -> None:
         tables = [sql for sql in sql_of(dialect) if sql.startswith("CREATE TABLE")]
         expected = (*ALL_TABLES, *IDENTITY_TABLES)
         assert len(tables) == len(expected)
-        for name in expected:
-            prefix = f'CREATE TABLE IF NOT EXISTS "{name}" ('
-            matching = [sql for sql in tables if sql.startswith(prefix)]
-            assert len(matching) == 1, name
+        assert all(tables.count(sql) == 1 for sql in tables)
+
+    def test_the_identity_tables_are_qualified_by_the_given_schema(
+        self, dialect: PostgresDialect
+    ) -> None:
+        """The identity DDL names its own namespace; no statement trusts a search_path."""
+        qualified = f'CREATE TABLE IF NOT EXISTS "{DEPLOYED_SCHEMA}".'
+        statements = [sql for sql in sql_of(dialect) if sql.startswith(qualified)]
+        assert len(statements) == len(IDENTITY_TABLES)
+        for name in IDENTITY_TABLES:
+            prefix = f'{qualified}"{name}" ('
+            assert sum(sql.startswith(prefix) for sql in statements) == 1, name
 
     def test_the_standalone_identity_tables_are_in_the_same_plan(
         self, dialect: PostgresDialect
@@ -65,12 +90,19 @@ class TestCreateStatements:
         users = table_sql(dialect, "users")
         assert '"id" SERIAL PRIMARY KEY' in users
         assert '"session_epoch" INTEGER DEFAULT 0 NOT NULL' in users
+        info = table_sql(dialect, "user_infos")
+        assert '"username" VARCHAR(128) NOT NULL' in info
+        assert '"status" VARCHAR(16) NOT NULL' in info
+        assert f'REFERENCES "{DEPLOYED_SCHEMA}"."users"("id") ON DELETE CASCADE' in info
         for name in ("password_auths", "local_tokens"):
             sql = table_sql(dialect, name)
-            assert 'REFERENCES "users"("id") ON DELETE CASCADE' in sql
+            assert f'REFERENCES "{DEPLOYED_SCHEMA}"."users"("id") ON DELETE CASCADE' in sql
         token_index = next(s for s in sql_of(dialect) if "idx_local_tokens_user" in s)
         assert token_index.startswith('CREATE INDEX IF NOT EXISTS "idx_local_tokens_user"')
-        assert 'ON "local_tokens" ("user_id")' in token_index
+        assert f'ON "{DEPLOYED_SCHEMA}"."local_tokens" ("user_id")' in token_index
+        status_index = next(s for s in sql_of(dialect) if "idx_user_infos_status" in s)
+        assert status_index.startswith('CREATE INDEX IF NOT EXISTS "idx_user_infos_status"')
+        assert f'ON "{DEPLOYED_SCHEMA}"."user_infos" ("status")' in status_index
 
     def test_no_table_is_created_in_the_public_schema(self, dialect: PostgresDialect) -> None:
         """An unqualified table follows the connection schema, never ``public``."""
@@ -112,13 +144,21 @@ class TestCreateStatements:
         assert "UNIQUE" in sql
         assert '("document_id", "version_no")' in sql
 
-    def test_every_index_is_unqualified(self, dialect: PostgresDialect) -> None:
-        indexes = [sql for sql in sql_of(dialect) if sql.startswith("CREATE INDEX")]
-        uniques = [sql for sql in sql_of(dialect) if sql.startswith("CREATE UNIQUE INDEX")]
-        assert indexes and uniques
-        for sql in (*indexes, *uniques):
+    def test_content_indexes_are_unqualified_and_identity_indexes_are_qualified(
+        self, dialect: PostgresDialect
+    ) -> None:
+        statements = [
+            sql
+            for sql in sql_of(dialect)
+            if sql.startswith(("CREATE INDEX", "CREATE UNIQUE INDEX"))
+        ]
+        assert statements
+        identity = f'ON "{DEPLOYED_SCHEMA}".'
+        names = (IX_LOCAL_TOKENS_USER, IX_USER_INFOS_STATUS)
+        for sql in statements:
             assert 'ON "' in sql
-            assert f'ON "{DEPLOYED_SCHEMA}".' not in sql
+            named = any(f'"{name}"' in sql for name in names)
+            assert (identity in sql) is named, sql
 
 
 class TestDropStatements:
@@ -140,9 +180,23 @@ class TestDropStatements:
             'DROP TABLE IF EXISTS "password_auths"'
         )
         assert statements.index('DROP TABLE IF EXISTS "password_auths"') < statements.index(
+            'DROP TABLE IF EXISTS "user_infos"'
+        )
+        assert statements.index('DROP TABLE IF EXISTS "user_infos"') < statements.index(
             'DROP TABLE IF EXISTS "users"'
         )
 
     def test_the_schema_itself_is_never_dropped(self, dialect: PostgresDialect) -> None:
         statements = tuple(sql for sql, _ in CmsSchema.drop_statements(dialect))
         assert all("SCHEMA" not in sql for sql in statements)
+
+    def test_identity_drops_take_the_schema_when_one_is_given(
+        self, dialect: PostgresDialect
+    ) -> None:
+        """The drop half follows the identity tables' own qualification."""
+        statements = tuple(sql for sql, _ in CmsSchema.drop_statements(dialect, DEPLOYED_SCHEMA))
+        qualified = f'"{DEPLOYED_SCHEMA}".'
+        dropped = [sql for sql in statements if qualified in sql]
+        assert len(dropped) == len(IDENTITY_TABLES)
+        for name in IDENTITY_DROP_ORDER:
+            assert f'DROP TABLE IF EXISTS "{DEPLOYED_SCHEMA}"."{name}"' in statements, name

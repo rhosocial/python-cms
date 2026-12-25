@@ -8,15 +8,18 @@ applies it with the backend CLI, one named query at a time:
         named-expression <name> --param schema=<CMS_DB_SCHEMA> ...
 
 ``--param schema=`` is required by the queries whose SQL names an object
-itself (``cms_schema`` and the search functions); the others take no
-parameters. ``CREATE_QUERIES`` walks forward (a referenced table before the
-table pointing at it); ``DROP_QUERIES`` walks backward. The deployment schema
-itself is created by ``CREATE_SCHEMA_QUERY`` and never dropped: another
-application may share the database.
+itself (``cms_schema`` and the search functions); the identity queries accept it
+and use it when given, so the tables and their foreign keys can be qualified
+without relying on the connection's ``search_path``. They are optional there
+because a caller that renders the plan over a schema-qualified connection may
+leave the statements unqualified. ``CREATE_QUERIES`` walks forward (a referenced
+table before the table pointing at it); ``DROP_QUERIES`` walks backward. The
+deployment schema itself is created by ``CREATE_SCHEMA_QUERY`` and never dropped:
+another application may share the database.
 
-The first four entries are the standalone identity tables. Their declarations
-belong to ``rhosocial.user`` and the queries delegate to that library; they are
-in this one ordered list so a ``local`` deployment applies one plan, not two.
+The first entries are the standalone identity tables. Their declarations belong
+to ``rhosocial.user`` and the queries delegate to that library; they are in this
+one ordered list so a ``local`` deployment applies one plan, not two.
 """
 
 from __future__ import annotations
@@ -24,12 +27,16 @@ from __future__ import annotations
 CREATE_SCHEMA_QUERY: str = "rhosocial.cms.schema.queries.schema.cms_schema"
 
 CREATE_QUERIES: tuple[str, ...] = (
-    # The standalone identity tables come first: `password_auths` and
-    # `local_tokens` reference `users`, and nothing in the content schema
+    # The standalone identity tables come first: `user_infos`, `password_auths`
+    # and `local_tokens` reference `users`, and nothing in the content schema
     # references them. They are the identity library's declarations, applied
     # through the same plan; an `agentplane` deployment creates none of them
-    # and the deployment only runs this plan for a `local` one.
+    # and the deployment only runs this plan for a `local` one. PostgreSQL
+    # renders indexes as their own statements, so the two declared indexes sit
+    # right after the table they belong to.
     "rhosocial.cms.schema.queries.identity.users_table",
+    "rhosocial.cms.schema.queries.identity.user_infos_table",
+    "rhosocial.cms.schema.queries.identity.ix_user_infos_status",
     "rhosocial.cms.schema.queries.identity.password_auths_table",
     "rhosocial.cms.schema.queries.identity.local_tokens_table",
     "rhosocial.cms.schema.queries.identity.ix_local_tokens_user",
@@ -125,5 +132,6 @@ DROP_QUERIES: tuple[str, ...] = (
     # rebuild of the content schema never destroys accounts or issued tokens.
     "rhosocial.cms.schema.queries.identity.local_tokens_drop",
     "rhosocial.cms.schema.queries.identity.password_auths_drop",
+    "rhosocial.cms.schema.queries.identity.user_infos_drop",
     "rhosocial.cms.schema.queries.identity.users_drop",
 )

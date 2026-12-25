@@ -15,14 +15,14 @@ import pytest
 from rhosocial.user.identity.session import (
     DISABLED_STATUS,
     AccountState,
+    AsyncUserAccountSource,
     LocalSessionCodec,
 )
-from rhosocial.user.identity.token import LocalTokenPrincipal
+from rhosocial.user.identity.token import AsyncLocalTokenVerifier, LocalTokenPrincipal
 
 from rhosocial.cms.adapters.identity.agentplane import AgentplaneIdentityResolver
 from rhosocial.cms.adapters.identity.base import Credentials, Principal
 from rhosocial.cms.adapters.identity.local import (
-    LocalAccountLookup,
     LocalIdentityModels,
     LocalIdentityResolver,
 )
@@ -152,8 +152,13 @@ def test_credentials_read_the_bearer_scheme_case_insensitively() -> None:
 def test_the_identity_models_are_the_library_tables() -> None:
     names = [model.table_name() for model in LocalIdentityModels.all()]
 
-    assert names == ["users", "password_auths", "local_tokens"]
-    assert LocalIdentityModels.tables() == ("users", "password_auths", "local_tokens")
+    assert names == ["users", "user_infos", "password_auths", "local_tokens"]
+    assert LocalIdentityModels.tables() == (
+        "users",
+        "user_infos",
+        "password_auths",
+        "local_tokens",
+    )
 
 
 def test_the_resolver_refuses_to_exist_without_a_session_secret() -> None:
@@ -316,15 +321,20 @@ async def test_the_standalone_browser_never_reads_the_access_cookie() -> None:
     assert await browser.authenticate({"RHOSOCIAL_ACCESS": "keycloak-token"}, {}) is None
 
 
-# -- the account lookup --------------------------------------------------------
+# -- the default verifiers -----------------------------------------------------
 
 
-async def test_the_account_lookup_refuses_a_name_that_is_not_an_account_id() -> None:
-    """Without a profile table the one login name is the account id."""
-    lookup = LocalAccountLookup()
+def test_the_default_verifiers_are_the_library_s_profile_aware_ones() -> None:
+    """No lookup seam of our own: the library resolves the profile username."""
+    resolver = LocalIdentityResolver(
+        session_cookie="RHOSOCIAL_SESSION",
+        session_secret=SESSION_SECRET,
+        resource="https://cms.example.test/mcp",
+    )
 
-    assert await lookup.find_user("not-a-number") is None
-    assert await lookup.find_user("  ") is None
+    assert isinstance(resolver.accounts, AsyncUserAccountSource)
+    assert isinstance(resolver.token_verifier, AsyncLocalTokenVerifier)
+    assert resolver.token_verifier.resource == "https://cms.example.test/mcp"
 
 
 # -- agentplane ---------------------------------------------------------------

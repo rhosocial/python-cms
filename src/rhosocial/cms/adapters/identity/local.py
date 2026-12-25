@@ -18,19 +18,20 @@ The login form itself is the library's mountable
 carries the deployment values (cookie names, secret, session shape, paths) that
 the Web adapter hands it.
 
-The CMS may not depend on the identity application (``rhosocial.user_app`` is a
-separate, unpublished distribution), so the library's account anchor is all
-this adapter can use. That anchor has no username, e-mail or status column: the
-profile table lives in the application distribution. Two consequences are
-deliberate and visible rather than hidden:
+The login name is the profile's, not the account id: the library now ships the
+optional profile table (:mod:`rhosocial.user.identity.profile`, ``user_infos``)
+together with the seam that resolves its ``username`` to the ``users`` row
+(:class:`rhosocial.user.identity.web.LocalProfileUsernameLookup`). The CMS
+provisioning plan creates that table with the other identity tables, so the
+sign-in form asks for a name a person can type, and the surface's own default
+lookup is the one this adapter wires in.
 
-* the sign-in form's username field carries the local account id (``users.id``),
-  the one name every identity table already shares;
-* an account is refused when its row is gone or its ``session_epoch`` moved; a
-  "disabled" state needs a status table this deployment does not have yet.
-
-Neither is a security weakening: the credential checks (signature, epoch,
-expiry, revocation) are the library's own, unchanged.
+The same profile carries ``status``, which makes a deployment able to refuse a
+disabled account instead of only a deleted or re-keyed one: the account source
+both verifiers read is built with ``status_model=AsyncUserInfo``, so a login,
+a session cookie and an opaque token are all refused when the profile row
+says anything but ``active``. The credential checks themselves (signature,
+epoch, expiry, revocation) remain the library's own, unchanged.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from typing import Any
 
 from rhosocial.user.identity.models import AsyncUser
 from rhosocial.user.identity.password import AsyncPasswordAuth
+from rhosocial.user.identity.profile import AsyncUserInfo
 from rhosocial.user.identity.session import (
     AsyncLocalSessionVerifier,
     AsyncSessionAccountSource,
@@ -53,7 +55,6 @@ from ...settings import Settings
 from .base import Credentials, Principal
 
 __all__ = [
-    "LocalAccountLookup",
     "LocalIdentityModels",
     "LocalIdentityResolver",
     "LocalSignIn",
@@ -63,40 +64,23 @@ __all__ = [
 class LocalIdentityModels:
     """The models the standalone identity connection binds -- exactly these.
 
-    ``users`` is the account anchor; ``password_auths`` the credential the
-    sign-in form checks; ``local_tokens`` the MCP/REST credentials. They are
-    the library's declarations (one definition, no CMS copy): the provisioning
-    plan creates their tables in the CMS schema.
+    ``users`` is the account anchor; ``user_infos`` the profile the sign-in
+    form resolves a username on and reads the account status from;
+    ``password_auths`` the credential the sign-in form checks; ``local_tokens``
+    the MCP/REST credentials. They are the library's declarations (one
+    definition, no CMS copy): the provisioning plan creates their tables in the
+    CMS schema.
     """
 
     @staticmethod
     def all() -> tuple[type[Any], ...]:
-        """The three async models the ``local`` identity system reads."""
-        return (AsyncUser, AsyncPasswordAuth, AsyncLocalToken)
+        """The four async models the ``local`` identity system reads."""
+        return (AsyncUser, AsyncUserInfo, AsyncPasswordAuth, AsyncLocalToken)
 
     @staticmethod
     def tables() -> tuple[str, ...]:
         """The table names those models own, in dependency order."""
         return tuple(model.table_name() for model in LocalIdentityModels.all())
-
-
-class LocalAccountLookup:
-    """The sign-in form's username seam over the library's account anchor.
-
-    The library's anchor row carries no username: its profile table is shipped
-    with the identity application, not with the library, and the CMS does not
-    depend on that application. The account id is therefore the one login name
-    every identity table already shares; anything else is not an account, so an
-    unknown name costs the same wall time as a wrong password
-    (:class:`~rhosocial.user.identity.web.LocalPasswordCheck` spends it).
-    """
-
-    async def find_user(self, username: str) -> Any | None:
-        """The account row named by *username*, or ``None``."""
-        text = (username or "").strip()
-        if not text.isdigit():
-            return None
-        return await AsyncUser.find_one(int(text))
 
 
 class LocalIdentityResolver:
@@ -109,6 +93,11 @@ class LocalIdentityResolver:
 
     ``sessions`` / ``tokens`` may be injected (tests and embedding); the
     defaults are the library's real verifiers over the account source.
+
+    ``resource`` is the deployment's MCP resource identifier: the library
+    stamps it on the principal and on the SDK-shaped access token, which is
+    what lets the MCP transport accept this deployment's own tokens without a
+    wrapper. Empty means "not declared".
     """
 
     def __init__(
@@ -119,16 +108,21 @@ class LocalIdentityResolver:
         accounts: AsyncSessionAccountSource | None = None,
         sessions: Any | None = None,
         tokens: Any | None = None,
+        resource: str = "",
     ) -> None:
         if not session_secret:
             raise ValueError("the standalone identity system needs a session secret")
-        source = accounts if accounts is not None else AsyncUserAccountSource()
+        source = (
+            accounts if accounts is not None else AsyncUserAccountSource(status_model=AsyncUserInfo)
+        )
         self._session_cookie = session_cookie
         self._accounts = source
         self._sessions = (
             sessions if sessions is not None else AsyncLocalSessionVerifier(session_secret, source)
         )
-        self._tokens = tokens if tokens is not None else AsyncLocalTokenVerifier(source)
+        self._tokens = (
+            tokens if tokens is not None else AsyncLocalTokenVerifier(source, resource=resource)
+        )
 
     @property
     def accounts(self) -> AsyncSessionAccountSource:
@@ -183,6 +177,10 @@ class LocalSignIn:
     ``SameSite`` or domain is defaulted here. The composition root decides
     whether this deployment mounts the surface at all; the Web adapter supplies
     the Jinja source and the host base template it extends.
+
+    ``accounts`` is the resolver's status-aware source, so the surface refuses
+    a disabled account at the door with the same rule every later request
+    applies.
     """
 
     secret: str
@@ -229,10 +227,11 @@ class LocalSignIn:
             LocalLoginLocale,
             LocalLoginSurface,
             LocalPasswordCheck,
+            LocalProfileUsernameLookup,
         )
 
         return LocalLoginSurface(
-            usernames=LocalAccountLookup(),
+            usernames=LocalProfileUsernameLookup(),
             passwords=LocalPasswordCheck(),
             accounts=self.accounts,
             secret=self.secret,
