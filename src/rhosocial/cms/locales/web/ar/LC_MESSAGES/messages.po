@@ -2521,3 +2521,131 @@ msgstr "راجع هذا الاقتراح."
 #. English: Tool result
 msgid "web.assist.tool_result"
 msgstr "نتيجة الأداة"
+
+#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+msgid "web.permissions.access"
+msgstr "من يمكنه العرض: أي مستخدم مسجّل الدخول (لا يُعرّف هذا التطبيق أي صلاحية إدارية). للقراءة فقط، دون استعلام قاعدة بيانات أو عرض أسرار."
+
+#. English: Permissions
+msgid "web.permissions.title"
+msgstr "الأذونات"
+
+#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+msgid "web.permissions.lede"
+msgstr "ما يمكن أن يُطلب من هذا التطبيق: كل إذن يعرّفه، وما يسمح به، ومن يُفترض أن يحمله، ومستوى الخطر، وأين يُفرض. وتُنشر القائمة نفسها بصيغة قابلة للقراءة آليًا في بيان التطبيق."
+
+#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+msgid "web.permissions.purpose"
+msgstr "تحرير المستندات المبنية على الكتل ومراجعتها ونشرها، مع سجل إصدارات ونشر حسب الجمهور."
+
+#. English: This application
+msgid "web.permissions.application"
+msgstr "هذا التطبيق"
+
+#. English: Public base: %(base)s
+msgid "web.permissions.application_base"
+msgstr "العنوان العام: %(base)s"
+
+#. English: Declared permissions
+msgid "web.permissions.scopes"
+msgstr "الأذونات المعلنة"
+
+#. English: Permission
+msgid "web.permissions.table_scope"
+msgstr "الإذن"
+
+#. English: What it allows
+msgid "web.permissions.table_allows"
+msgstr "ما يسمح به"
+
+#. English: Suggested holder
+msgid "web.permissions.table_holder"
+msgstr "الحامل المقترح"
+
+#. English: Risk
+msgid "web.permissions.table_risk"
+msgstr "الخطر"
+
+#. English: Enforced on
+msgid "web.permissions.table_enforced"
+msgstr "يُفرض على"
+
+#. English: Anonymous
+msgid "web.permissions.holder.anonymous"
+msgstr "مجهول"
+
+#. English: User
+msgid "web.permissions.holder.user"
+msgstr "مستخدم"
+
+#. English: Operator
+msgid "web.permissions.holder.operator"
+msgstr "مشغّل"
+
+#. English: Agent
+msgid "web.permissions.holder.agent"
+msgstr "مساعد"
+
+#. English: Low
+msgid "web.permissions.risk.low"
+msgstr "منخفض"
+
+#. English: Medium
+msgid "web.permissions.risk.medium"
+msgstr "متوسط"
+
+#. English: High
+msgid "web.permissions.risk.high"
+msgstr "مرتفع"
+
+#. English: Related systems
+msgid "web.permissions.related"
+msgstr "الأنظمة المرتبطة"
+
+#. English: Identity issuer
+msgid "web.permissions.related_issuer"
+msgstr "مُصدر الهوية"
+
+#. English: Sign-in
+msgid "web.permissions.related_sign_in"
+msgstr "مدخل الدخول"
+
+#. English: No related system is configured for this deployment.
+msgid "web.permissions.related_none"
+msgstr "لا يوجد نظام مرتبط مهيّأ لهذا النشر."
+
+#. English: Other applications
+msgid "web.permissions.other_apps"
+msgstr "تطبيقات أخرى"
+
+#. English: This application does not enumerate the other applications in this deployment.
+msgid "web.permissions.other_apps_none"
+msgstr "لا يسرد هذا التطبيق التطبيقات الأخرى في هذا النشر."
+
+#. English: List the collection tree and read a collection with its members.
+msgid "web.permissions.allows.collections_read"
+msgstr "سرد شجرة المجموعات وقراءة مجموعة مع أعضائها."
+
+#. English: Create collections and change their members, ordering, roles and visibility.
+msgid "web.permissions.allows.collections_write"
+msgstr "إنشاء المجموعات وتغيير أعضائها وترتيبها وأدوارها وظهورها."
+
+#. English: Read documents, versions, differences, narration and search results.
+msgid "web.permissions.allows.documents_read"
+msgstr "قراءة المستندات والإصدارات والفروق والسرد ونتائج البحث."
+
+#. English: Create and edit documents, versions, tags and their visibility.
+msgid "web.permissions.allows.documents_write"
+msgstr "إنشاء المستندات والإصدارات والوسوم وتحريرها وتغيير ظهورها."
+
+#. English: Autosave a document's working copy without writing a version.
+msgid "web.permissions.allows.drafts_write"
+msgstr "الحفظ التلقائي لنسخة عمل المستند دون كتابة إصدار."
+
+#. English: Publish a version to an audience and channel, or retract it.
+msgid "web.permissions.allows.publications_write"
+msgstr "نشر إصدار لجمهور وقناة، أو سحبه."
+
+#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+msgid "web.permissions.allows.suggestions_write"
+msgstr "إنشاء اقتراحات التحرير وقبولها أو رفضها؛ والقبول يكتب إصدارًا جديدًا."

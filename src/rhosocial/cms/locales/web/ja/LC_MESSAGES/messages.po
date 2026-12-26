@@ -2497,3 +2497,131 @@ msgstr "この提案を確認してください。"
 #. English: Tool result
 msgid "web.assist.tool_result"
 msgstr "ツールの結果"
+
+#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+msgid "web.permissions.access"
+msgstr "閲覧できる人：ログイン済みのすべてのユーザー（管理者権限は定義されていません）。読み取り専用で、データベース検索や機密情報の表示は行いません。"
+
+#. English: Permissions
+msgid "web.permissions.title"
+msgstr "権限"
+
+#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+msgid "web.permissions.lede"
+msgstr "このアプリケーションに何を依頼できるか：定義する各権限、許可する操作、推奨される保有者、リスク、適用される場所。同じ一覧はアプリケーションのマニフェストに機械可読形式でも公開される。"
+
+#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+msgid "web.permissions.purpose"
+msgstr "ブロック単位の文書を編集・査読し、版の履歴と対象読者ごとの公開を行う。"
+
+#. English: This application
+msgid "web.permissions.application"
+msgstr "このアプリケーション"
+
+#. English: Public base: %(base)s
+msgid "web.permissions.application_base"
+msgstr "公開ベース: %(base)s"
+
+#. English: Declared permissions
+msgid "web.permissions.scopes"
+msgstr "宣言済みの権限"
+
+#. English: Permission
+msgid "web.permissions.table_scope"
+msgstr "権限"
+
+#. English: What it allows
+msgid "web.permissions.table_allows"
+msgstr "許可する操作"
+
+#. English: Suggested holder
+msgid "web.permissions.table_holder"
+msgstr "推奨される保有者"
+
+#. English: Risk
+msgid "web.permissions.table_risk"
+msgstr "リスク"
+
+#. English: Enforced on
+msgid "web.permissions.table_enforced"
+msgstr "適用先"
+
+#. English: Anonymous
+msgid "web.permissions.holder.anonymous"
+msgstr "匿名"
+
+#. English: User
+msgid "web.permissions.holder.user"
+msgstr "利用者"
+
+#. English: Operator
+msgid "web.permissions.holder.operator"
+msgstr "運用者"
+
+#. English: Agent
+msgid "web.permissions.holder.agent"
+msgstr "アシスタント"
+
+#. English: Low
+msgid "web.permissions.risk.low"
+msgstr "低"
+
+#. English: Medium
+msgid "web.permissions.risk.medium"
+msgstr "中"
+
+#. English: High
+msgid "web.permissions.risk.high"
+msgstr "高"
+
+#. English: Related systems
+msgid "web.permissions.related"
+msgstr "関連システム"
+
+#. English: Identity issuer
+msgid "web.permissions.related_issuer"
+msgstr "身元の発行者"
+
+#. English: Sign-in
+msgid "web.permissions.related_sign_in"
+msgstr "サインイン"
+
+#. English: No related system is configured for this deployment.
+msgid "web.permissions.related_none"
+msgstr "この配備には関連システムが設定されていない。"
+
+#. English: Other applications
+msgid "web.permissions.other_apps"
+msgstr "他のアプリケーション"
+
+#. English: This application does not enumerate the other applications in this deployment.
+msgid "web.permissions.other_apps_none"
+msgstr "このアプリケーションは、この配備にある他のアプリケーションを列挙しない。"
+
+#. English: List the collection tree and read a collection with its members.
+msgid "web.permissions.allows.collections_read"
+msgstr "コレクションの木を一覧し、コレクションとそのメンバーを読む。"
+
+#. English: Create collections and change their members, ordering, roles and visibility.
+msgid "web.permissions.allows.collections_write"
+msgstr "コレクションを作成し、そのメンバー、順序、役割、可視性を変更する。"
+
+#. English: Read documents, versions, differences, narration and search results.
+msgid "web.permissions.allows.documents_read"
+msgstr "文書、版、差分、朗読、検索結果を読む。"
+
+#. English: Create and edit documents, versions, tags and their visibility.
+msgid "web.permissions.allows.documents_write"
+msgstr "文書、版、タグとその可視性を作成・編集する。"
+
+#. English: Autosave a document's working copy without writing a version.
+msgid "web.permissions.allows.drafts_write"
+msgstr "版を書き込まずに文書の作業コピーを自動保存する。"
+
+#. English: Publish a version to an audience and channel, or retract it.
+msgid "web.permissions.allows.publications_write"
+msgstr "版を対象読者と経路に公開し、または取り下げる。"
+
+#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+msgid "web.permissions.allows.suggestions_write"
+msgstr "編集提案を作成し、承認または拒否する。承認すると新しい版が書き込まれる。"

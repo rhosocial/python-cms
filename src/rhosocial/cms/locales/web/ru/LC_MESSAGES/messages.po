@@ -2507,3 +2507,131 @@ msgstr "Проверьте это предложение."
 #. English: Tool result
 msgid "web.assist.tool_result"
 msgstr "Результат инструмента"
+
+#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+msgid "web.permissions.access"
+msgstr "Кто может просматривать: любой вошедший пользователь (область администратора не определена). Только чтение, без обращения к БД и без раскрытия секретов."
+
+#. English: Permissions
+msgid "web.permissions.title"
+msgstr "Разрешения"
+
+#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+msgid "web.permissions.lede"
+msgstr "Что этому приложению можно поручить: каждое объявленное разрешение, что оно позволяет, кому его стоит иметь, риск и где оно применяется. Тот же список публикуется машиночитаемо в манифесте приложения."
+
+#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+msgid "web.permissions.purpose"
+msgstr "Редактирование, рецензирование и публикация блочных документов с версионной историей и публикацией по аудиториям."
+
+#. English: This application
+msgid "web.permissions.application"
+msgstr "Это приложение"
+
+#. English: Public base: %(base)s
+msgid "web.permissions.application_base"
+msgstr "Публичный адрес: %(base)s"
+
+#. English: Declared permissions
+msgid "web.permissions.scopes"
+msgstr "Объявленные разрешения"
+
+#. English: Permission
+msgid "web.permissions.table_scope"
+msgstr "Разрешение"
+
+#. English: What it allows
+msgid "web.permissions.table_allows"
+msgstr "Что позволяет"
+
+#. English: Suggested holder
+msgid "web.permissions.table_holder"
+msgstr "Предполагаемый владелец"
+
+#. English: Risk
+msgid "web.permissions.table_risk"
+msgstr "Риск"
+
+#. English: Enforced on
+msgid "web.permissions.table_enforced"
+msgstr "Применяется к"
+
+#. English: Anonymous
+msgid "web.permissions.holder.anonymous"
+msgstr "Аноним"
+
+#. English: User
+msgid "web.permissions.holder.user"
+msgstr "Пользователь"
+
+#. English: Operator
+msgid "web.permissions.holder.operator"
+msgstr "Оператор"
+
+#. English: Agent
+msgid "web.permissions.holder.agent"
+msgstr "Помощник"
+
+#. English: Low
+msgid "web.permissions.risk.low"
+msgstr "Низкий"
+
+#. English: Medium
+msgid "web.permissions.risk.medium"
+msgstr "Средний"
+
+#. English: High
+msgid "web.permissions.risk.high"
+msgstr "Высокий"
+
+#. English: Related systems
+msgid "web.permissions.related"
+msgstr "Связанные системы"
+
+#. English: Identity issuer
+msgid "web.permissions.related_issuer"
+msgstr "Издатель идентичности"
+
+#. English: Sign-in
+msgid "web.permissions.related_sign_in"
+msgstr "Вход"
+
+#. English: No related system is configured for this deployment.
+msgid "web.permissions.related_none"
+msgstr "Для этого развёртывания связанные системы не настроены."
+
+#. English: Other applications
+msgid "web.permissions.other_apps"
+msgstr "Другие приложения"
+
+#. English: This application does not enumerate the other applications in this deployment.
+msgid "web.permissions.other_apps_none"
+msgstr "Это приложение не перечисляет другие приложения этого развёртывания."
+
+#. English: List the collection tree and read a collection with its members.
+msgid "web.permissions.allows.collections_read"
+msgstr "Просматривать дерево коллекций и читать коллекцию с её участниками."
+
+#. English: Create collections and change their members, ordering, roles and visibility.
+msgid "web.permissions.allows.collections_write"
+msgstr "Создавать коллекции и менять их участников, порядок, роли и видимость."
+
+#. English: Read documents, versions, differences, narration and search results.
+msgid "web.permissions.allows.documents_read"
+msgstr "Читать документы, версии, различия, озвучивание и результаты поиска."
+
+#. English: Create and edit documents, versions, tags and their visibility.
+msgid "web.permissions.allows.documents_write"
+msgstr "Создавать и редактировать документы, версии, метки и их видимость."
+
+#. English: Autosave a document's working copy without writing a version.
+msgid "web.permissions.allows.drafts_write"
+msgstr "Автоматически сохранять рабочую копию документа без записи новой версии."
+
+#. English: Publish a version to an audience and channel, or retract it.
+msgid "web.permissions.allows.publications_write"
+msgstr "Публиковать версию для аудитории и канала или снимать её."
+
+#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+msgid "web.permissions.allows.suggestions_write"
+msgstr "Создавать правки-предложения и принимать или отклонять их; принятие записывает новую версию."

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/permissions.html
+   The human-readable half of the permission declaration. Every row comes from
+   PermissionsCatalogue: the scope vocabulary the actions are mounted under, and
+   the authored sentence, holder and risk of each scope. Nothing here is a
+   second table, and nothing here can be edited from the page. #}
+{% block content %}
+<h1>{{ gettext("web.permissions.title") }}</h1>
+<p class="cms-meta">{{ gettext("web.permissions.lede") }}</p>
+<p class="cms-meta">{{ gettext("web.permissions.access") }}</p>
+
+<section class="cms-permission-application">
+  <h2>{{ gettext("web.permissions.application") }}</h2>
+  <p><strong>{{ application.id }}</strong> — {{ application.purpose }}</p>
+  <p class="cms-meta">{{ gettext("web.permissions.application_base") % {"base": application.base} }}</p>
+</section>
+
+<section class="cms-permission-scopes">
+  <h2>{{ gettext("web.permissions.scopes") }}</h2>
+  <table class="cms-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ gettext("web.permissions.table_scope") }}</th>
+        <th scope="col">{{ gettext("web.permissions.table_allows") }}</th>
+        <th scope="col">{{ gettext("web.permissions.table_holder") }}</th>
+        <th scope="col">{{ gettext("web.permissions.table_risk") }}</th>
+        <th scope="col">{{ gettext("web.permissions.table_enforced") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><code>{{ row.scope }}</code></td>
+        <td>{{ row.allows }}</td>
+        <td>{{ row.holder }}</td>
+        <td>{{ row.risk }}</td>
+        <td>
+          {% for target in row.enforced_on %}<code>{{ target }}</code>{% if not loop.last %}<br>{% endif %}{% endfor %}
+          {% if row.surfaces %}<span class="cms-meta">{{ row.surfaces | join(", ") }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="cms-permission-related">
+  <h2>{{ gettext("web.permissions.related") }}</h2>
+  {% if related %}
+  <ul>
+    {% for item in related %}
+    <li class="cms-meta">{{ item.label }}: <code>{{ item.value }}</code></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="cms-empty">{{ gettext("web.permissions.related_none") }}</p>
+  {% endif %}
+</section>
+
+<section class="cms-permission-other-apps">
+  <h2>{{ gettext("web.permissions.other_apps") }}</h2>
+  <p class="cms-empty">{{ gettext("web.permissions.other_apps_none") }}</p>
+</section>
+{% endblock %}
