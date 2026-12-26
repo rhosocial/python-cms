@@ -1225,18 +1225,21 @@
    form stays in flow because every rule is scoped to data-enhanced. */
 [data-enhanced="true"] .cms-block.is-editing > .cms-block-edit {
   position: absolute;
-  inset-block-start: 100%;
-  inset-inline: 0;
-  z-index: 4;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 20;
   display: grid;
   gap: var(--space-2);
+  /* The same float the webui gallery uses: a narrow card anchored under the
+     content, over the blocks that follow, so editing never reflows the page. */
+  inline-size: min(36rem, calc(100vw - 3rem));
   max-block-size: min(60vh, 32rem);
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--space-3);
   border: var(--border-width) solid color-mix(in srgb, var(--accent) 45%, var(--border));
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: var(--bg);
   box-shadow: var(--shadow-md);
 }
 
@@ -1250,14 +1253,14 @@
 
 [data-enhanced="true"] .cms-block-edit .cms-block-source {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
-  min-block-size: 4.5rem;
+  min-block-size: 7rem;
   max-block-size: 16rem;
-  padding: 0.5rem 0.65rem;
-  border: var(--border-width) solid var(--border);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--canvas);
+  background: var(--surface);
   color: var(--text);
   resize: vertical;
 }
@@ -1266,6 +1269,13 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: var(--accent);
+}
+
+/* The float's own close action sits at its end, as in the webui gallery; the
+   block's hover toolbar keeps the same command for people who prefer it there. */
+[data-enhanced="true"] .cms-block-edit .cms-block-edit__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Source blocks keep their toolbar-level controls; the settings panel is for

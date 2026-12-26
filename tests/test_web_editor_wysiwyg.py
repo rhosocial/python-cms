@@ -376,13 +376,25 @@ class TestFloatingEditor:
         rule = rule[: rule.index("}")]
 
         assert "position: absolute" in rule
-        assert "inset-block-start: 100%" in rule
-        assert "inset-inline: 0" in rule
-        assert "z-index: 4" in rule
+        assert "inset-block-start: calc(100% + 6px)" in rule
+        assert "inset-inline-start: 0" in rule
+        assert "z-index: 20" in rule
+        assert "inline-size: min(36rem" in rule
         assert "max-block-size" in rule
         assert "overflow: auto" in rule
         for physical in ("top:", "left:", "right:", "bottom:"):
             assert physical not in rule, physical
+
+    def test_closing_the_float_does_not_reopen_it_by_focusing(self) -> None:
+        """Done and Escape return focus to the view without triggering begin()."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert "focusView(row)" in script
+        assert "if (canvas.isFocusing(row)) return;" in script
+        # A raw view.focus() after finish would fire the focusin hook and reopen.
+        done = script[script.index('const done = event.target.closest("[data-block-done]")') :]
+        done = done[: done.index("});")]
+        assert "focusView(row)" in done
 
     def test_the_no_script_form_is_never_taken_out_of_flow(self) -> None:
         css = (SCRIPT.parent / "cms.css").read_text(encoding="utf-8")

@@ -412,7 +412,7 @@ class TestEditTypography:
 
         source = sheet.declarations('[data-enhanced="true"] .cms-block-edit .cms-block-source')
         assert source.get("font-family") == "var(--font-mono)", source
-        assert source.get("font-size") == "0.85rem", source
+        assert source.get("font-size") == "0.8125rem", source
         assert source.get("line-height") == "1.55", source
 
     async def test_the_settings_panel_lives_in_the_selected_edit_layer(
@@ -445,8 +445,8 @@ class TestEditTypography:
         # The layer floats over the following blocks instead of lengthening
         # the row, and its geometry is logical so Arabic mirrors it.
         assert editing.get("position") == "absolute", editing
-        assert editing.get("inset-block-start") == "100%", editing
-        assert editing.get("inset-inline") == "0", editing
+        assert editing.get("inset-block-start") == "calc(100% + 6px)", editing
+        assert editing.get("inset-inline-start") == "0", editing
 
         settings = sheet.declarations(".cms-block-settings")
         assert "background" not in settings, settings

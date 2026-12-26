@@ -276,7 +276,10 @@
             {{ hidden("block_text") }}
             {% endif %}
             {# The JS editor parses the source above into the AST stored here. #}
-            {{ hidden("block_content", row.content_json if row.edit_mode == 'inline' else "") }}
+            {{ hidden("block_content", row.content_json if row.edit_mode == "inline" else "") }}
+            <div class="cms-block-edit__actions">
+              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.done_editing") }}</button>
+            </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
         </li>
@@ -499,6 +502,9 @@
             {{ hidden("block_text") }}
             {% endif %}
             {{ hidden("block_content") }}
+            <div class="cms-block-edit__actions">
+              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.done_editing") }}</button>
+            </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
         </li>

@@ -480,6 +480,21 @@
 
     // A pointer outside the open row dismisses its floating panel. The layer is
     // not modal: it never traps focus, and the page stays usable.
+    // Closing the panel focuses the rendered block again. That focus fires the
+    // focusin hook that opens it, so the row is marked for exactly this call:
+    // otherwise "done" and Escape would reopen what they just closed.
+    focusView(row) {
+      const view = this.view(row);
+      if (!view) return;
+      this._focusing = row;
+      view.focus();
+      this._focusing = null;
+    }
+
+    isFocusing(row) {
+      return this._focusing === row;
+    }
+
     dismissOutside(target) {
       const row = this.editing;
       if (!row || row.contains(target)) return;
@@ -807,8 +822,7 @@
     const row = rowOf(done);
     if (!row) return;
     canvas.finish(row);
-    const view = canvas.view(row);
-    if (view) view.focus();
+    canvas.focusView(row);
     canvas.changed();
   });
 
@@ -816,6 +830,7 @@
     const row = rowOf(event.target);
     if (!row) return;
     if (event.target.matches("[data-block-view]") && row.dataset.editMode === "inline") {
+      if (canvas.isFocusing(row)) return;
       canvas.begin(row);
     }
   });
@@ -827,8 +842,7 @@
       event.preventDefault();
       const wasEditing = row.classList.contains("is-editing");
       canvas.finish(row);
-      const view = canvas.view(row);
-      if (view) view.focus();
+      canvas.focusView(row);
       if (wasEditing) canvas.changed();
       return;
     }
