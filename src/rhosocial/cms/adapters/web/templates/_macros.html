@@ -113,84 +113,113 @@
 <details class="cms-style-fields"{% if row and row.styled %} open{% endif %}>
   <summary>{{ gettext("web.blocks.style") }}</summary>
   <p class="cms-meta">{{ gettext("web.blocks.style_hint") }}</p>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_foreground") }}</span>
-    <select name="{{ prefix }}_style_foreground">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      {% for value, label in ink_roles.items() %}
-      <option value="{{ value }}"{% if fg == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_background") }}</span>
-    <select name="{{ prefix }}_style_background">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      {% for value, label in surface_roles.items() %}
-      <option value="{{ value }}"{% if bg == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_direction") }}</span>
-    <select name="{{ prefix }}_style_gradient_direction">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      <option value="to-end"{% if angle == 'to-end' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_end") }}</option>
-      <option value="to-start"{% if angle == 'to-start' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_start") }}</option>
-      <option value="to-bottom"{% if angle == 'to-bottom' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_bottom") }}</option>
-      <option value="to-top"{% if angle == 'to-top' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_top") }}</option>
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_start") }}</span>
-    <select name="{{ prefix }}_style_gradient_start">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      {% for value, label in stop_roles.items() %}
-      <option value="{{ value }}"{% if stop_a == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_gradient_end") }}</span>
-    <select name="{{ prefix }}_style_gradient_end">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      {% for value, label in stop_roles.items() %}
-      <option value="{{ value }}"{% if stop_b == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <p class="cms-meta">{{ gettext("web.blocks.style_gradient_hint") }}</p>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_border_color") }}</span>
-    <select name="{{ prefix }}_style_border_color">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      {% for value, label in border_roles.items() %}
-      <option value="{{ value }}"{% if border == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_border_weight") }}</span>
-    <select name="{{ prefix }}_style_border_weight">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      <option value="hairline"{% if weight == 'hairline' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_hairline") }}</option>
-      <option value="thick"{% if weight == 'thick' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_thick") }}</option>
-    </select>
-  </label>
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_radius") }}</span>
-    <select name="{{ prefix }}_style_radius">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      <option value="none"{% if radius == 'none' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_none") }}</option>
-      <option value="sm"{% if radius == 'sm' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_sm") }}</option>
-      <option value="md"{% if radius == 'md' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_md") }}</option>
-      <option value="pill"{% if radius == 'pill' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_pill") }}</option>
-    </select>
-  </label>
-  {% if row and row.type == 'divider' %}
-  {{ hidden(prefix ~ "_style_align") }}
-  {% else %}
-  <label class="cms-field"><span>{{ gettext("web.blocks.style_align") }}</span>
-    <select name="{{ prefix }}_style_align">
-      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-      <option value="start"{% if align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.style_align_start") }}</option>
-      <option value="center"{% if align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.style_align_center") }}</option>
-      <option value="end"{% if align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.style_align_end") }}</option>
-    </select>
-  </label>
-  {% endif %}
+  <div class="ribbon ribbon--inline" role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+    <div class="ribbon__group">
+      <div class="ribbon__items">
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_foreground") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_foreground">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            {% for value, label in ink_roles.items() %}
+            <option value="{{ value }}"{% if fg == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <span class="ribbon__label">{{ gettext("web.blocks.style_foreground") }}</span>
+    </div>
+
+    <span class="ribbon__sep" aria-hidden="true"></span>
+
+    <div class="ribbon__group">
+      <div class="ribbon__items">
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_background") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_background">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            {% for value, label in surface_roles.items() %}
+            <option value="{{ value }}"{% if bg == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {# The gradient is two stops plus a direction; say so once, quietly. #}
+        <p class="cms-meta">{{ gettext("web.blocks.style_gradient_hint") }}</p>
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_gradient_direction") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_gradient_direction">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            <option value="to-end"{% if angle == 'to-end' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_end") }}</option>
+            <option value="to-start"{% if angle == 'to-start' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_start") }}</option>
+            <option value="to-bottom"{% if angle == 'to-bottom' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_bottom") }}</option>
+            <option value="to-top"{% if angle == 'to-top' %} selected{% endif %}>{{ gettext("web.blocks.style_direction_to_top") }}</option>
+          </select>
+        </label>
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_gradient_start") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_gradient_start">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            {% for value, label in stop_roles.items() %}
+            <option value="{{ value }}"{% if stop_a == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_gradient_end") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_gradient_end">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            {% for value, label in stop_roles.items() %}
+            <option value="{{ value }}"{% if stop_b == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <span class="ribbon__label">{{ gettext("web.blocks.style_background") }}</span>
+    </div>
+
+    <span class="ribbon__sep" aria-hidden="true"></span>
+
+    <div class="ribbon__group">
+      <div class="ribbon__items">
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_border_color") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_border_color">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            {% for value, label in border_roles.items() %}
+            <option value="{{ value }}"{% if border == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_border_weight") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_border_weight">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            <option value="hairline"{% if weight == 'hairline' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_hairline") }}</option>
+            <option value="thick"{% if weight == 'thick' %} selected{% endif %}>{{ gettext("web.blocks.style_weight_thick") }}</option>
+          </select>
+        </label>
+        <label class="ribbon-control">
+          <span class="ribbon-control__name">{{ gettext("web.blocks.style_radius") }}</span>
+          <select class="ribbon-select" name="{{ prefix }}_style_radius">
+            <option value="">{{ gettext("web.blocks.style_default") }}</option>
+            <option value="none"{% if radius == 'none' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_none") }}</option>
+            <option value="sm"{% if radius == 'sm' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_sm") }}</option>
+            <option value="md"{% if radius == 'md' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_md") }}</option>
+            <option value="pill"{% if radius == 'pill' %} selected{% endif %}>{{ gettext("web.blocks.style_radius_pill") }}</option>
+          </select>
+        </label>
+      </div>
+      <span class="ribbon__label">{{ gettext("web.blocks.style_border_color") }}</span>
+    </div>
+
+    <span class="ribbon__sep" aria-hidden="true"></span>
+
+    <div class="ribbon__group">
+      <div class="ribbon__items">
+        {{ hidden(prefix ~ "_style_align", align) }}
+      </div>
+      <span class="ribbon__label">{{ gettext("web.blocks.style_align") }}</span>
+    </div>
+  </div>
 </details>
 {%- endmacro %}
 
@@ -234,38 +263,22 @@
     <input type="text" name="{{ prefix }}_lang" value="{{ row.lang }}" maxlength="64">
   </label>
 
+  {# The type ribbon owns the level; the form only carries the value. #}
   {% if row.type == 'heading' %}
-  <label class="cms-field"><span>{{ gettext("web.blocks.heading_level") }}</span>
-    <select name="{{ prefix }}_level">
-      {% for level in range(1, 7) %}
-      <option value="{{ level }}"{% if row.level == level %} selected{% endif %}>{{ level }}</option>
-      {% endfor %}
-    </select>
-  </label>
+  {{ hidden(prefix ~ "_level", row.level if row.level is not none else 1) }}
   {% else %}{{ hidden(prefix ~ "_level") }}{% endif %}
 
+  {# The type ribbon owns the language token; the form only carries it. #}
   {% if row.type == 'code' %}
-  <label class="cms-field"><span>{{ gettext("web.common.language") }}</span>
-    <input type="text" name="{{ prefix }}_language" value="{{ row.language }}" maxlength="64" placeholder="{{ gettext("web.blocks.code_language_placeholder") }}">
-  </label>
+  {{ hidden(prefix ~ "_language", row.language) }}
   {% else %}{{ hidden(prefix ~ "_language") }}{% endif %}
 
   {% if row.type == 'latex' %}
-  <label class="cms-field"><span>{{ gettext("web.blocks.formula_layout") }}</span>
-    <select name="{{ prefix }}_display">
-      <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
-      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("web.blocks.formula_display") }}</option>
-    </select>
-  </label>
+  {{ hidden(prefix ~ "_display", "1" if row.display else "") }}
   {% else %}{{ hidden(prefix ~ "_display") }}{% endif %}
 
   {% if row.type == 'list' %}
-  <label class="cms-field"><span>{{ gettext("web.blocks.list_style") }}</span>
-    <select name="{{ prefix }}_ordered">
-      <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
-      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("web.blocks.list_numbered") }}</option>
-    </select>
-  </label>
+  {{ hidden(prefix ~ "_ordered", "1" if row.ordered else "") }}
   <label class="cms-field"><span>{{ gettext("web.blocks.list_items") }}</span>
     <textarea name="{{ prefix }}_items" rows="3">{{ row.items_text }}</textarea>
   </label>

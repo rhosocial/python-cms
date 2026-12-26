@@ -1,23 +1,23 @@
 // src/rhosocial/cms/adapters/web/static/editor.js
-// Progressive enhancement only: every operation below also exists as an
-// ordinary form button, so the editor works without JavaScript.
+// Progressive enhancement only: every operation below also exists as a plain
+// form post, which is the no-JavaScript path.
 //
-// What this file adds:
-//   * the hybrid canvas: a block's rendered view is edited in place -- prose
-//     as contenteditable, source blocks through their textarea, complex
-//     blocks through their typed fields -- and the submitted fields are kept
-//     in sync with it (Escape or leaving the block ends editing);
-//   * a floating block toolbar and an inserter between blocks that opens the
-//     palette (a "/" in an empty prose block does the same);
-//   * a client-side undo/redo history of this editing session (in memory, not
-//     a version and never sent to the server);
-//   * drag-and-drop reordering of block rows (the no-JS fallback is the
-//     up / down buttons);
-//   * palette buttons that insert a block template at the chosen position;
-//   * debounced autosave of the working copy (never a version), with the
-//     returned draft revision kept in sync so the next autosave is accepted.
-//     A 409 shows a conflict notice and keeps the local edits: the page is
-//     never overwritten with the server's working copy.
+// The editing model is one sentence: the authored source is the block's truth
+// and the rendered view above it is a projection. Clicking a block opens a
+// panel anchored over the blocks below (the document never reflows) holding
+// the type ribbon, the style ribbon and the source field; every keystroke in
+// that field rewrites the inline AST and re-derives the projection, so the
+// view is the live preview.
+//
+// What the script owns:
+//   * the source -> AST codec (InlineMarkup), the one place a marker like
+//     `**bold**`, `$math$` or a link becomes a typed node;
+//   * the live projection (inline prose, LaTeX, code, basic markdown);
+//   * the type ribbon mirroring the block's own submitted fields, so the
+//     quick controls never invent a second write path;
+//   * undo/redo over the session, drag reordering, and the palette;
+//   * debounced autosave of the working copy (never a version), keeping the
+//     returned draft revision in sync so the next autosave is accepted.
 (() => {
   const form = document.querySelector("#cms-editor-form");
   if (!form) return;
@@ -146,79 +146,31 @@
     if (redoButton) redoButton.disabled = history.future.length === 0;
   };
 
-  // --- the inline AST <-> DOM round trip ------------------------------------
-  // An inline block is rendered by the server as ordinary semantic HTML:
-  // strong / em / code / a, and spans carrying the cms-* classes for the
-  // nodes that have no native tag (reference, math, footnote marker). Those
-  // tags and classes are the stable markers of the AST: serialising walks the
-  // edited DOM, rebuilds the known nodes from it, and for a node whose target
-  // the display lost (a resolved reference shows "Figure 3", not its name)
-  // reuses the original AST the view carries in data-inline-source.
+  // --- source markup <-> inline AST ----------------------------------------
+  // The authored source is the only truth of an inline block, exactly as in a
+  // plain text editor: it is what the panel shows and what the author types.
+  // The AST is derived from it (never the other way round), so a change cannot
+  // lose information the projection could not express.
   //
-  // Nothing is ever dropped: an element with a data-inline-node payload is
-  // preserved verbatim, an unknown wrapper keeps its children (the text
-  // survives), and a node that cannot be identified at all is only sent when
-  // the domain models accept it -- an unknown kind is a typed 422, never a
-  // silent loss.
-  const TRANSPARENT = new Set([
-    "P",
-    "H1",
-    "H2",
-    "H3",
-    "H4",
-    "H5",
-    "H6",
-    "BLOCKQUOTE",
-    "DIV",
-    "LI",
-    "UL",
-    "OL",
-    "SECTION",
-  ]);
+  // Vocabulary: **strong**, *emphasis*, `code`, [text](href), $math$, and a
+  // backslash escaping the next character so a literal marker survives.
+  class InlineMarkup {
+    static STRONG = "**";
+    static EMPHASIS = "*";
+    static CODE = "`";
+    static MATH = "$";
 
-  class InlineSerializer {
-    constructor(view, targets = {}) {
-      this.view = view;
-      this.targets = targets || {};
-      this.original = this.readOriginal();
-      this.queue = { reference: [], footnote_ref: [] };
-      this.collect(this.original);
+    static escape(text) {
+      return (text || "").replace(/[&<>"]/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+      })[c]);
     }
 
-    // The AST exactly as the server rendered it, for the nodes the DOM
-    // cannot carry (targets behind display numbers).
-    readOriginal() {
-      const raw = this.view.dataset.inlineSource;
-      if (!raw) return [];
-      try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (error) {
-        return [];
-      }
-    }
-
-    collect(nodes) {
-      nodes.forEach((node) => {
-        if (!node || typeof node !== "object") return;
-        if (Array.isArray(this.queue[node.kind])) this.queue[node.kind].push(node);
-        if (Array.isArray(node.children)) this.collect(node.children);
-      });
-    }
-
-    next(kind) {
-      const queue = this.queue[kind];
-      return queue && queue.length ? queue.shift() : null;
-    }
-
-    run() {
-      return this.merge(this.nodes(this.view));
-    }
-
-    // The readable projection of a serialised AST, mirroring the server's
-    // plain_text: display numbers never leak into it.
     static plain(nodes) {
-      return nodes.map((node) => InlineSerializer.plainNode(node)).join("");
+      return nodes.map((node) => InlineMarkup.plainNode(node)).join("");
     }
 
     static plainNode(node) {
@@ -233,115 +185,18 @@
         case "footnote_ref":
           return `[^${node.target}]`;
         default:
-          return Array.isArray(node.children)
-            ? InlineSerializer.plain(node.children)
-            : "";
+          return Array.isArray(node.children) ? InlineMarkup.plain(node.children) : "";
       }
     }
 
-    nodes(parent) {
-      const out = [];
-      parent.childNodes.forEach((child) => {
-        out.push(...this.node(child));
-      });
-      return this.merge(out);
+    static toAst(source) {
+      const text = source || "";
+      const nodes = InlineMarkup.parse(text, 0, null);
+      if (nodes.cursor !== text.length) return InlineMarkup.normalize(nodes.nodes);
+      return InlineMarkup.normalize(nodes.nodes);
     }
 
-    node(dom) {
-      if (dom.nodeType === Node.TEXT_NODE) {
-        const text = this.text(dom.data);
-        return text ? [{ kind: "text", text }] : [];
-      }
-      if (dom.nodeType !== Node.ELEMENT_NODE) return [];
-      const tag = dom.tagName;
-      if (tag === "BR") return [{ kind: "text", text: "\n" }];
-      if (this.displayOnly(dom)) return [];
-      if (TRANSPARENT.has(tag)) return this.nodes(dom);
-      if (tag === "STRONG" || tag === "B") return this.wrap("strong", dom);
-      if (tag === "EM" || tag === "I") return this.wrap("emphasis", dom);
-      if (tag === "CODE") return [{ kind: "code", text: this.text(dom.textContent || "") }];
-      if (dom.classList.contains("cms-math")) {
-        return [
-          {
-            kind: "math",
-            // The projection renders MathML inside the wrapper, so its text is
-            // glyphs, not the formula; the authored source rides in data-latex.
-            source: dom.dataset.latex ?? this.text(dom.textContent || ""),
-            display: dom.classList.contains("cms-math-display"),
-          },
-        ];
-      }
-      if (dom.classList.contains("cms-reference")) return this.reference(dom);
-      if (dom.classList.contains("cms-footnote-ref")) return this.footnote(dom);
-      if (tag === "A") return this.link(dom);
-      if (dom.dataset.inlineNode) return this.preserved(dom);
-      // An unknown element is unwrapped, never dropped: its text remains.
-      return this.nodes(dom);
-    }
-
-    wrap(kind, dom) {
-      const children = this.nodes(dom);
-      return children.length ? [{ kind, children }] : [];
-    }
-
-    link(dom) {
-      const href = dom.getAttribute("href") || "";
-      const children = this.nodes(dom);
-      if (!href) return children;
-      if (!children.length) children.push({ kind: "text", text: href });
-      return [{ kind: "link", href, children }];
-    }
-
-    reference(dom) {
-      const text = (dom.textContent || "").trim();
-      const named = text.startsWith("@") ? text.slice(1).trim() : "";
-      const target = named || this.anchorTarget(dom) || this.originalTarget("reference");
-      if (!target) return this.nodes(dom);
-      return [{ kind: "reference", target }];
-    }
-
-    footnote(dom) {
-      const text = (dom.textContent || "").trim();
-      const shown = text.match(/^\[\^(.+?)\]$/);
-      const named = shown && !/^\d+$/.test(shown[1]) ? shown[1].trim() : "";
-      const target = this.anchorTarget(dom) || named || this.originalTarget("footnote_ref");
-      if (!target) return this.nodes(dom);
-      return [{ kind: "footnote_ref", target }];
-    }
-
-    // A resolved reference links to its target block's anchor; the server
-    // also hands out the target each anchor stands for.
-    anchorTarget(dom) {
-      const href = dom.getAttribute("href") || "";
-      return href.startsWith("#block-") ? this.targets[href.slice(7)] || "" : "";
-    }
-
-    originalTarget(kind) {
-      const node = this.next(kind);
-      return node && typeof node.target === "string" ? node.target : "";
-    }
-
-    preserved(dom) {
-      try {
-        const parsed = JSON.parse(dom.dataset.inlineNode);
-        return parsed && typeof parsed === "object" ? [parsed] : this.nodes(dom);
-      } catch (error) {
-        return this.nodes(dom);
-      }
-    }
-
-    // Display-only fragments of the server view are not content.
-    displayOnly(dom) {
-      if (dom.classList.contains("cms-section-number")) return true;
-      return dom.tagName === "FOOTER" && dom.closest("blockquote") !== null;
-    }
-
-    text(value) {
-      return (value || "").replace(/\u00a0/g, " ").replace(/\ufeff/g, "");
-    }
-
-    // Adjacent text runs are one node, exactly like the stored AST.
-    merge(nodes) {
+    static normalize(nodes) {
       const out = [];
       nodes.forEach((node) => {
         if (node.kind === "text") {
@@ -352,9 +207,125 @@
             return;
           }
         }
+        if (Array.isArray(node.children)) {
+          node = { ...node, children: InlineMarkup.normalize(node.children) };
+          if (!node.children.length) return;
+        }
         out.push(node);
       });
       return out;
+    }
+
+    static parse(text, index, closing) {
+      const nodes = [];
+      let buffer = "";
+      while (index < text.length) {
+        if (closing && text.startsWith(closing, index)) {
+          if (buffer) nodes.push({ kind: "text", text: buffer });
+          return { nodes, cursor: index + closing.length };
+        }
+        const character = text[index];
+        if (character === "\\" && index + 1 < text.length) {
+          buffer += text[index + 1];
+          index += 2;
+          continue;
+        }
+        if (character === InlineMarkup.MATH) {
+          const closeAt = text.indexOf(InlineMarkup.MATH, index + 1);
+          if (closeAt > index) {
+            if (buffer) nodes.push({ kind: "text", text: buffer });
+            buffer = "";
+            nodes.push({ kind: "math", source: text.slice(index + 1, closeAt), display: false });
+            index = closeAt + 1;
+            continue;
+          }
+        }
+        if (character === InlineMarkup.CODE) {
+          const closeAt = text.indexOf(InlineMarkup.CODE, index + 1);
+          if (closeAt > index) {
+            if (buffer) nodes.push({ kind: "text", text: buffer });
+            buffer = "";
+            nodes.push({ kind: "code", text: text.slice(index + 1, closeAt) });
+            index = closeAt + 1;
+            continue;
+          }
+        }
+        if (character === "[" ) {
+          const labelEnd = text.indexOf("]", index + 1);
+          if (labelEnd > index && text[labelEnd + 1] === "(") {
+            const hrefEnd = text.indexOf(")", labelEnd + 2);
+            if (hrefEnd > labelEnd) {
+              if (buffer) nodes.push({ kind: "text", text: buffer });
+              buffer = "";
+              const label = text.slice(index + 1, labelEnd);
+              const inner = InlineMarkup.parse(label, 0, null).nodes;
+              nodes.push({
+                kind: "link",
+                href: text.slice(labelEnd + 2, hrefEnd),
+                children: InlineMarkup.normalize(inner),
+              });
+              index = hrefEnd + 1;
+              continue;
+            }
+          }
+        }
+        let opened = false;
+        for (const marker of [InlineMarkup.STRONG, InlineMarkup.EMPHASIS]) {
+          if (text.startsWith(marker, index)) {
+            if (buffer) nodes.push({ kind: "text", text: buffer });
+            buffer = "";
+            const inner = InlineMarkup.parse(text, index + marker.length, marker);
+            nodes.push({
+              kind: marker === InlineMarkup.STRONG ? "strong" : "emphasis",
+              children: InlineMarkup.normalize(inner.nodes),
+            });
+            index = inner.cursor;
+            opened = true;
+            break;
+          }
+        }
+        if (opened) continue;
+        buffer += character;
+        index += 1;
+      }
+      if (closing) return { nodes, cursor: text.length + 1 };
+      if (buffer) nodes.push({ kind: "text", text: buffer });
+      return { nodes, cursor: index };
+    }
+
+    static htmlNode(node) {
+      switch (node.kind) {
+        case "text":
+          return InlineMarkup.escape(node.text).replace(/\n/g, "<br>");
+        case "code":
+          return `<code>${InlineMarkup.escape(node.text)}</code>`;
+        case "strong":
+          return `<strong>${node.children.map(InlineMarkup.htmlNode).join("")}</strong>`;
+        case "emphasis":
+          return `<em>${node.children.map(InlineMarkup.htmlNode).join("")}</em>`;
+        case "link":
+          return `<a href="${InlineMarkup.escape(node.href)}" rel="noopener noreferrer">${node.children
+            .map(InlineMarkup.htmlNode)
+            .join("")}</a>`;
+        case "math":
+          return `<span class="cms-math" data-latex="${InlineMarkup.escape(node.source)}"></span>`;
+        default:
+          return "";
+      }
+    }
+
+    static toHtml(source) {
+      return InlineMarkup.toAst(source).map(InlineMarkup.htmlNode).join("");
+    }
+
+    // Blank lines separate paragraphs in a prose block; everything else is one
+    // run, so a single newline never invents a paragraph the source lacks.
+    static paragraphs(source) {
+      return (source || "")
+        .split(/\n{2,}/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => InlineMarkup.toHtml(part));
     }
   }
 
@@ -389,11 +360,17 @@
     prepare(row) {
       const view = this.view(row);
       if (!view) return;
+      // The rendered projection is read-only; clicking it opens the panel.
       view.setAttribute("tabindex", "0");
-      if (row.dataset.editMode === "inline") {
-        view.setAttribute("role", "textbox");
-        view.setAttribute("aria-multiline", "true");
-      }
+    }
+
+    sourceField(row) {
+      return row.querySelector("[data-block-source]");
+    }
+
+    level(row) {
+      const field = row.querySelector('[name="block_level"]');
+      return field && field.value ? Math.min(6, Math.max(1, Number(field.value))) : 2;
     }
 
     position(row) {
@@ -480,41 +457,29 @@
       row.classList.add("is-editing");
       row.draggable = false;
       this.announce(row);
-      if (row.dataset.editMode === "inline") {
-        const view = this.view(row);
-        if (!view) return;
-        view.setAttribute("contenteditable", "true");
-        view.focus();
-        const range = document.createRange();
-        range.selectNodeContents(view);
-        range.collapse(false);
-        const selection = window.getSelection();
-        if (selection) {
-          selection.removeAllRanges();
-          selection.addRange(range);
-        }
-      } else {
-        const field = this.firstField(row);
-        if (field) field.focus();
+      // The panel carries every control; opening it never moves the document,
+      // because it is anchored over the blocks below (see cms.css).
+      this.renderPreview(row);
+      const source = this.sourceField(row);
+      if (source) {
+        source.focus();
+        source.setSelectionRange(source.value.length, source.value.length);
+        return;
       }
+      const field = this.firstField(row);
+      if (field) field.focus();
     }
 
     finish(row, options = {}) {
       if (!row || !row.classList.contains("is-editing")) return;
-      const view = this.view(row);
-      const editable = Boolean(view && view.getAttribute("contenteditable") === "true");
-      // Sync while the row still counts as editing, then leave edit state.
-      if (editable && options.sync !== false) this.sync(row);
-      if (editable) {
-        view.removeAttribute("contenteditable");
-      }
+      if (options.sync !== false) this.sync(row);
       row.classList.remove("is-editing");
       row.draggable = true;
       if (this.editing === row) this.editing = null;
     }
 
-    // A pointer outside the open row dismisses its floating editor. The
-    // layer is not modal: it never traps focus, and the page stays usable.
+    // A pointer outside the open row dismisses its floating panel. The layer is
+    // not modal: it never traps focus, and the page stays usable.
     dismissOutside(target) {
       const row = this.editing;
       if (!row || row.contains(target)) return;
@@ -539,28 +504,207 @@
       }
     }
 
-    serialize(row) {
-      const view = this.view(row);
-      const field = this.contentField(row);
-      if (!view || !field || row.dataset.editMode !== "inline") return null;
-      const nodes = new InlineSerializer(view, this.targets()).run();
-      field.value = nodes.length ? JSON.stringify(nodes) : "";
-      return nodes;
+    async katex() {
+      if (this._katex) return this._katex;
+      if (!this._katexPromise) {
+        this._katexPromise = import("/web-assets/vendor/katex/katex.js")
+          .then((mod) => (this._katex = mod.default || mod))
+          .catch(() => null);
+      }
+      return this._katexPromise;
     }
 
-    sync(row) {
+    // Every projection is derived from the source, so previewing an edit is
+    // just re-deriving it. Inline prose, LaTeX and code can be rebuilt here;
+    // markdown, Mermaid and chemistry keep their server projection until the
+    // next autosave, which is the same rendering path a reader gets.
+    renderPreview(row) {
+      if (!row) return;
       const view = this.view(row);
-      if (!view || !row.classList.contains("is-editing")) return;
-      const field = this.textField(row);
-      if (!field) return;
-      const nodes = this.serialize(row);
-      // The textarea stays the no-JS fallback: for an inline block it is the
-      // plain projection of the serialised AST, without display numbers.
-      field.value = nodes ? InlineSerializer.plain(nodes) : view.textContent || "";
+      const source = this.sourceField(row);
+      if (!view || !source) return;
+      const kind = row.dataset.blockType || "";
+      if (row.dataset.editMode === "inline") {
+        this.renderInline(row, view, source.value);
+        return;
+      }
+      if (kind === "latex") {
+        this.renderLatex(row, view, source.value);
+        return;
+      }
+      if (kind === "code") {
+        this.renderCode(view, source.value);
+        return;
+      }
+      if (kind === "markdown") {
+        this.renderMarkdown(row, view, source.value);
+      }
+    }
+
+    renderInline(row, view, source) {
+      const kind = row.dataset.blockType || "";
+      const paragraphs = InlineMarkup.paragraphs(source);
+      const body = (part) => `<p>${part}</p>`;
+      if (kind === "heading") {
+        view.innerHTML = `<h${this.level(row)}>${paragraphs.join(" ")}</h${this.level(row)}>`;
+      } else if (kind === "quote") {
+        // Keep the attribution footer the server rendered; only the prose is
+        // replaced, in source order.
+        const quote = view.querySelector("blockquote") || view;
+        const footer = quote.querySelector("footer");
+        quote.querySelectorAll("p").forEach((node) => node.remove());
+        paragraphs.forEach((part) => {
+          const paragraph = document.createElement("p");
+          paragraph.innerHTML = part;
+          quote.insertBefore(paragraph, footer || null);
+        });
+      } else {
+        view.innerHTML = paragraphs.map(body).join("") || "<p><br></p>";
+      }
+      this.typeset(view);
+    }
+
+    renderCode(view, source) {
+      const code = view.querySelector("pre code") || view.querySelector("code");
+      if (code) code.textContent = source;
+    }
+
+    renderLatex(row, view, source) {
+      const span = view.querySelector(".cms-math");
+      if (!span) return;
+      const display = Boolean(row.querySelector('[name="block_display"]')?.value);
+      span.dataset.latex = source.trim();
+      span.classList.toggle("cms-math-display", display);
+      span.textContent = "";
+      this.typeset(view);
+    }
+
+    renderMarkdown(row, view, source) {
+      const blocks = (source || "").split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+      const html = blocks.map((part) => {
+        const heading = part.match(/^(#{1,6})\s+(.*)$/);
+        if (heading) {
+          const level = Math.min(6, heading[1].length + 1);
+          return `<h${level}>${InlineMarkup.toHtml(heading[2])}</h${level}>`;
+        }
+        if (part.split("\n").every((line) => /^[-*+]\s/.test(line.trim()))) {
+          const items = part
+            .split("\n")
+            .map((line) => line.replace(/^[-*+]\s+/, ""))
+            .map((line) => `<li>${InlineMarkup.toHtml(line)}</li>`)
+            .join("");
+          return `<ul>${items}</ul>`;
+        }
+        return `<p>${InlineMarkup.toHtml(part.replace(/\n/g, " "))}</p>`;
+      });
+      view.innerHTML = html.join("");
+      this.typeset(view);
+    }
+
+    // KaTeX replaces the server's MathML fallback; an unsupported formula keeps
+    // its source instead of disappearing.
+    typeset(container) {
+      container.querySelectorAll(".cms-math").forEach((span) => {
+        const latex = span.dataset.latex;
+        if (latex === undefined) return;
+        const display = span.classList.contains("cms-math-display");
+        void this.katex().then((katex) => {
+          if (!katex) {
+            span.textContent = `$${latex}$`;
+            return;
+          }
+          try {
+            katex.render(latex, span, {
+              displayMode: display,
+              throwOnError: false,
+              trust: false,
+              strict: false,
+              output: "htmlAndMathml",
+            });
+            span.classList.add("cms-math--typeset");
+          } catch (error) {
+            span.textContent = `$${latex}$`;
+          }
+        });
+      });
+    }
+
+    // A rendered formula is edited as `$...$` in the source; clicking it puts
+    // the caret on that exact span, so the panel and the view stay in step.
+    focusMath(row, span) {
+      const source = this.sourceField(row);
+      if (!source) return;
+      if (!row.classList.contains("is-editing")) this.begin(row);
+      const latex = span.dataset.latex || "";
+      const needle = `$${latex}$`;
+      const at = source.value.indexOf(needle);
+      source.focus();
+      if (at >= 0) source.setSelectionRange(at, at + needle.length);
+    }
+
+    // Insertions are text edits at the caret: the source is what the author
+    // writes, and the projection follows. A selection becomes the formula body.
+    insertMath(row) {
+      this.insertAround(row, "$", "$", "x");
+    }
+
+    wrapSelection(row, kind) {
+      const markers = { bold: "**", italic: "*", code: "`" };
+      const marker = markers[kind];
+      if (!marker) return;
+      this.insertAround(row, marker, marker, kind === "code" ? "code" : "text");
+    }
+
+    insertAround(row, opening, closing, placeholder) {
+      if (!row || row.dataset.editMode !== "inline") return;
+      const source = this.sourceField(row);
+      if (!source) return;
+      if (!row.classList.contains("is-editing")) this.begin(row);
+      const start = source.selectionStart ?? source.value.length;
+      const end = source.selectionEnd ?? start;
+      let body = source.value.slice(start, end);
+      // Re-applying the same marker over its own body removes it, so the same
+      // button formats and clears, exactly like a word processor.
+      const before = source.value.slice(Math.max(0, start - opening.length), start);
+      const after = source.value.slice(end, end + closing.length);
+      if (before === opening && after === closing) {
+        source.value =
+          source.value.slice(0, start - opening.length) +
+          body +
+          source.value.slice(end + closing.length);
+        source.focus();
+        source.setSelectionRange(start - opening.length, start - opening.length + body.length);
+      } else {
+        if (!body) body = placeholder;
+        source.value =
+          source.value.slice(0, start) + opening + body + closing + source.value.slice(end);
+        source.focus();
+        source.setSelectionRange(start + opening.length, start + opening.length + body.length);
+      }
+      source.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    // The AST is derived from the source, never read back from the DOM.
+    sync(row) {
+      if (!row || row.dataset.editMode !== "inline") return;
+      if (row.dataset.sourceDirty !== "true") return;
+      const source = this.sourceField(row);
+      if (!source) return;
+      const nodes = InlineMarkup.toAst(source.value);
+      const content = this.contentField(row);
+      const text = this.textField(row);
+      if (content) content.value = nodes.length ? JSON.stringify(nodes) : "";
+      if (text) text.value = InlineMarkup.plain(nodes);
     }
 
     syncAll() {
-      if (this.editing) this.sync(this.editing);
+      this.rows().forEach((row) => {
+        if (row.dataset.editMode === "inline") this.sync(row);
+      });
+    }
+
+    markDirty(row) {
+      if (row) row.dataset.sourceDirty = "true";
     }
 
     forget() {
@@ -568,8 +712,6 @@
       this.rows().forEach((row) => {
         row.classList.remove("is-editing");
         row.draggable = true;
-        const view = this.view(row);
-        if (view) view.removeAttribute("contenteditable");
       });
     }
 
@@ -626,6 +768,40 @@
   });
 
   list.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-block-insert-math]");
+    if (!button) return;
+    event.preventDefault();
+    const row = rowOf(button);
+    if (!row) return;
+    canvas.insertMath(row);
+  });
+
+  list.addEventListener("click", (event) => {
+    const math = event.target.closest(".cms-math");
+    if (!math) return;
+    const row = rowOf(math);
+    if (!row || row.dataset.editMode !== "inline") return;
+    event.preventDefault();
+    event.stopPropagation();
+    canvas.focusMath(row, math);
+  });
+
+  // Typing in the source panel is the one content edit: it rewrites the AST
+  // and re-derives the projection, so the view above follows every keystroke.
+  list.addEventListener("input", (event) => {
+    const source = event.target.closest("[data-block-source]");
+    if (!source) return;
+    const row = rowOf(source);
+    if (!row) return;
+    // Only a touched row is rewritten: the stored AST of a block the author
+    // never opened must survive an autosave byte for byte.
+    row.dataset.sourceDirty = "true";
+    canvas.sync(row);
+    canvas.renderPreview(row);
+    canvas.changed();
+  });
+
+  list.addEventListener("click", (event) => {
     const done = event.target.closest("[data-block-done]");
     if (!done) return;
     const row = rowOf(done);
@@ -656,17 +832,20 @@
       if (wasEditing) canvas.changed();
       return;
     }
-    if (event.key === "Enter" && !event.target.isContentEditable) {
-      if (event.target !== canvas.view(row)) return;
+    if (event.key === "Enter" && event.target === canvas.view(row)) {
       event.preventDefault();
       canvas.begin(row);
       return;
     }
-    if (event.key === "/" && event.target.isContentEditable) {
-      const view = canvas.view(row);
-      if (!view || view.textContent.trim()) return;
-      event.preventDefault();
-      canvas.openPalette(canvas.position(row) + 1);
+    // Ctrl/Cmd+B, I and U act on the source selection, so formatting is
+    // reachable without leaving the keyboard.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const kind = { b: "bold", i: "italic", u: "code" }[event.key.toLowerCase()];
+      const source = event.target.closest("[data-block-source]");
+      if (kind && source) {
+        event.preventDefault();
+        canvas.wrapSelection(row, kind);
+      }
     }
   });
 
@@ -785,6 +964,154 @@
   document.querySelectorAll(".editor-topbar__form").forEach((topbarForm) => {
     topbarForm.addEventListener("submit", () => busy.announce(messages.busySaving));
   });
+
+  // --- quick toolbar: a per-type strip bound to the row's own fields ------
+  // The strip never introduces new form names: it mirrors the value the block
+  // already submits, so the write path stays exactly as it was. Delegation
+  // keeps it working after undo/redo rewrites the list and for inserted rows.
+  const mirrorField = (row, name, value) => {
+    const field = row.querySelector(`[name="${name}"]`);
+    if (!field) return;
+    // Alignment lives in the projection, so it can be shown immediately; the
+    // rest of the projection is re-derived on the next autosave.
+    if (name === "block_style_align") {
+      const view = row.querySelector("[data-block-view]");
+      if (view) view.style.textAlign = value || "";
+    }
+    if (field.value !== value) {
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    // The projection reads the field, so it is rebuilt only after the value
+    // it reads has been written.
+    if (name === "block_level" || name === "block_display") canvas.renderPreview(row);
+    canvas.changed();
+  };
+
+  list.addEventListener("change", (event) => {
+    const control = event.target.closest("[data-cms-quick]");
+    if (!control) return;
+    const row = rowOf(control);
+    if (!row) return;
+    mirrorField(row, control.dataset.cmsQuick, control.value);
+  });
+
+  list.addEventListener("input", (event) => {
+    const control = event.target.closest("[data-cms-quick]");
+    if (!control || control.tagName !== "INPUT") return;
+    const row = rowOf(control);
+    if (!row) return;
+    mirrorField(row, control.dataset.cmsQuick, control.value);
+  });
+
+  const quickActions = {
+    "inline-math": (row) => canvas.insertMath(row),
+    "inline-bold": (row) => canvas.wrapSelection(row, "bold"),
+    "inline-italic": (row) => canvas.wrapSelection(row, "italic"),
+    "inline-code": (row) => canvas.wrapSelection(row, "code"),
+  };
+
+  list.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-cms-quick-action]");
+    if (!button) return;
+    const row = rowOf(button);
+    const run = quickActions[button.dataset.cmsQuickAction];
+    if (!row || !run) return;
+    event.preventDefault();
+    if (!row.classList.contains("is-editing")) canvas.begin(row);
+    run(row);
+  });
+
+  // --- read aloud ----------------------------------------------------------
+  // The server hands out the deterministic plan (one segment per block, with
+  // the article's display numbers); the browser speaks it with its own engine
+  // and highlights the block being read, so every rendition follows the same
+  // segmentation a future server-side voice would use.
+  class Narration {
+    constructor(button) {
+      this.button = button;
+      this.speaking = false;
+    }
+
+    rows() {
+      return [...list.querySelectorAll("[data-block-row]")];
+    }
+
+    highlight(id) {
+      this.rows().forEach((row) => row.classList.remove("is-narrating"));
+      const row = list.querySelector(`[data-block-row][data-block-id="${id}"]`);
+      if (!row) return;
+      row.classList.add("is-narrating");
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+
+    clear() {
+      this.rows().forEach((row) => row.classList.remove("is-narrating"));
+    }
+
+    stop() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      this.speaking = false;
+      this.button.setAttribute("aria-pressed", "false");
+      this.clear();
+    }
+
+    unsupported() {
+      this.button.disabled = true;
+      this.button.setAttribute("aria-pressed", "false");
+      this.button.textContent = this.button.dataset.msgNarrationUnsupported || "?";
+    }
+
+    async start() {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        this.unsupported();
+        return;
+      }
+      const response = await fetch(this.button.dataset.narrationStart, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) return;
+      const view = await response.json();
+      const segments = (view && view.plan && view.plan.segments) || [];
+      if (!segments.length) return;
+      this.speaking = true;
+      this.button.setAttribute("aria-pressed", "true");
+      const language = view.language || document.documentElement.lang || "en";
+      const queue = [...segments];
+      const next = () => {
+        const segment = queue.shift();
+        if (!segment) {
+          this.stop();
+          return;
+        }
+        this.highlight(segment.block_id);
+        const utterance = new SpeechSynthesisUtterance(segment.text);
+        utterance.lang = language;
+        utterance.onend = next;
+        utterance.onerror = next;
+        window.speechSynthesis.speak(utterance);
+      };
+      next();
+    }
+
+    toggle() {
+      if (this.speaking) this.stop();
+      else void this.start();
+    }
+  }
+
+  const narrationButton = document.querySelector("[data-narration-start]");
+  if (narrationButton) {
+    const narration = new Narration(narrationButton);
+    narrationButton.addEventListener("click", () => narration.toggle());
+    // A pointer on any other block stops the reading: the author is working on
+    // something else, and a voice over it would only fight the edit.
+    list.addEventListener("pointerdown", () => {
+      if (narration.speaking) narration.stop();
+    });
+  }
 
   // --- autosave (working copy only, debounced) -----------------------------
   let timer = null;
@@ -1128,14 +1455,12 @@
     if (!(event.ctrlKey || event.metaKey)) return;
     if (!form.contains(document.activeElement)) return;
     const active = document.activeElement;
-    // Inside a text control (including contenteditable) the browser's own
-    // undo is finer grained.
+    // Inside a text control the browser's own undo is finer grained.
     if (
       active &&
       (active.tagName === "TEXTAREA" ||
         active.tagName === "INPUT" ||
-        active.tagName === "SELECT" ||
-        active.isContentEditable)
+        active.tagName === "SELECT")
     ) {
       return;
     }

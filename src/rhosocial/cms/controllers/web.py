@@ -98,10 +98,12 @@ from ..domain import (
     Locale,
     MarkdownBlock,
     MermaidBlock,
+    NarrationPlan,
     ParagraphBlock,
     Publication,
     QuoteBlock,
     ReplaceBlocks,
+    RevisionConflictError,
     SearchCursor,
     SearchFilters,
     SearchMode,
@@ -131,8 +133,10 @@ from ..domain.copilot_events import (
 )
 from ..domain.copilot_references import ReferenceResolution
 from ..domain.inline import TextNode
+from ..domain.numbering import NumberingPlan, NumberLabels
 from ..domain.rendering import NumberingScope
 from ..errors import (
+    AutosaveConflictError,
     CollectionNotFoundError,
     DocumentNotFoundError,
     TurnNotFoundError,
@@ -169,6 +173,7 @@ from ..views import (
     DocumentTagsView,
     DocumentView,
     DraftView,
+    NarrationView,
     PublicationView,
     SearchResultListView,
     SuggestionDecisionView,
@@ -1329,10 +1334,49 @@ class WebPagesController:
                 ReplaceBlocks(blocks=BlockEditor.apply(form.editor)),
             ),
         )
-        outcome = await self._services.drafts.apply_commands(
-            document_id, batch, actor=principal.subject
-        )
+        try:
+            outcome = await self._services.drafts.apply_commands(
+                document_id, batch, actor=principal.subject
+            )
+        except RevisionConflictError as exc:
+            # The form path has always reported a stale autosave revision as
+            # this domain error; keep that contract while the write itself
+            # goes through the command bus.
+            raise AutosaveConflictError(document_id, exc.base_revision, exc.revision) from exc
         return DraftView.from_draft(outcome.draft)
+
+    async def narration(self, document_id: UUID, principal: Principal) -> NarrationView:
+        """The spoken plan of the working copy, block by block.
+
+        Two reads are enough -- the document and its draft (or head) -- so the
+        plan does not pay for the editor page's tag, publication and finding
+        queries. An invisible document is already answered as absent by
+        ``DocumentService.get``. The segmentation is the domain's own, so an
+        editor rendition and a published one say the same thing.
+        """
+        viewer = self.viewer(principal)
+        detail = await self._services.documents.get(
+            DocumentGetInput(document_id=document_id), viewer=viewer
+        )
+        draft = await self._services.drafts.current(document_id)
+        if draft is not None:
+            blocks = draft.blocks
+        elif detail.head is not None:
+            blocks = detail.head.blocks
+        else:
+            blocks = BlockList.empty()
+        plan = NarrationPlan.build(
+            blocks,
+            NumberingPlan.build(blocks),
+            NumberLabels(detail.document.language),
+            language=detail.document.locale,
+        )
+        version_id = (
+            detail.head.id
+            if detail.head is not None
+            else (detail.document.head_version_id or document_id)
+        )
+        return NarrationView.from_plan(version_id, plan)
 
     async def apply_commands(
         self,

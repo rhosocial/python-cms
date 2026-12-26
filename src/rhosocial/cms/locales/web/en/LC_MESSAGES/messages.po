@@ -2626,3 +2626,30 @@ msgstr "Publish a version to an audience and channel, or retract it."
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "Create editing suggestions and accept or reject them; accepting writes a new version."
+
+msgid "web.editor.block_action_insert_math"
+msgstr "Insert inline math (%(type)s %(number)s)"
+
+msgid "web.editor.insert_inline_math"
+msgstr "Insert inline math"
+
+msgid "web.editor.source_text"
+msgstr "Source text"
+
+msgid "web.editor.read_aloud"
+msgstr "Read aloud"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "Speech is unavailable in this browser"
+
+msgid "web.editor.export_pdf"
+msgstr "Export PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "Bold"
+
+msgid "web.blocks.inline_italic"
+msgstr "Italic"
+
+msgid "web.blocks.inline_code"
+msgstr "Code"

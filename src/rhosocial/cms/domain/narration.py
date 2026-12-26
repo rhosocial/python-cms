@@ -202,6 +202,17 @@ class SpeechText:
         return result
 
     @classmethod
+    def clean(cls, text: str) -> str:
+        """Collapse whitespace runs: a stored newline is layout, not a pause.
+
+        The stored plain text of a block keeps the author's line breaks and
+        indentation; a voice reads them as stutters, so the spoken projection
+        normalises them to single spaces while keeping the words and
+        punctuation intact.
+        """
+        return " ".join(text.split())
+
+    @classmethod
     def clip(cls, text: str, limit: int) -> str:
         """Shorten ``text`` to ``limit`` characters at a word boundary.
 
@@ -278,7 +289,7 @@ class SpeechPart(BaseModel):
         source: SegmentSource = SegmentSource.GENERATED,
     ) -> SpeechPart | None:
         """One bounded part, or ``None`` when there is nothing to speak."""
-        cleaned = text.strip()
+        cleaned = SpeechText.clean(text)
         if not cleaned:
             return None
         return cls(

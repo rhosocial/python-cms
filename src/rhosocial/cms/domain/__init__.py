@@ -157,6 +157,11 @@ from .inline_diff import (
     InlineDiffKind,
     InlineSegment,
 )
+from .inline_markup import (
+    InlineMarkupCodec,
+    InlineMarkupError,
+    InlineMarkupSyntaxError,
+)
 from .naming import Name, NameRules
 from .narration import (
     NarrationPlan,
@@ -438,4 +443,7 @@ __all__ = [
     "UnknownBlockError",
     "UnsupportedCommandError",
     "SetDocumentMeta",
+    "InlineMarkupCodec",
+    "InlineMarkupError",
+    "InlineMarkupSyntaxError",
 ]

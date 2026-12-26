@@ -4,6 +4,7 @@
 {% from "ui_parts.html" import ui_part %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
 {% block head %}<script src="{{ assets.editor }}" defer></script>
+<link rel="stylesheet" href="{{ links.url('/web-assets/vendor/katex/katex.min.css') }}">
 <link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
 <script src="{{ links.url('/web-assets/tags.js') }}" defer data-tags-autocomplete="{{ links.url('/tags/autocomplete') }}"></script>
 <script type="module" src="{{ links.url('/web-assets/smiles-init.js') }}"></script>{% endblock %}
@@ -168,6 +169,14 @@
         <button class="icon-button" type="button" data-editor-redo disabled title="{{ gettext("web.common.redo") }}" aria-label="{{ gettext("web.common.redo") }}">↷</button>
         <span class="cms-meta" data-editor-history-status>{{ gettext("web.editor.history_hint") }}</span>
         <span class="cms-meta editor-toolbar__hint">{{ gettext("web.editor.canvas_hint") }}</span>
+        <span class="editor-toolbar__actions">
+          <button class="button button--ghost button--sm" type="button"
+                  data-narration-start="{{ links.url('/api/documents/' ~ page.document.id ~ '/narration') }}"
+                  data-msg-narration-unsupported="{{ gettext("web.editor.read_aloud_unsupported") }}"
+                  aria-pressed="false">{{ gettext("web.editor.read_aloud") }}</button>
+          <a class="button button--ghost button--sm" target="_blank" rel="noopener"
+             href="{{ links.url('/documents/' ~ page.document.id ~ '/print') }}">{{ gettext("web.editor.export_pdf") }}</a>
+        </span>
       </div>
 
       <ol class="cms-block-list doc-blocks" data-block-list data-inline-targets='{{ reference_targets | tojson }}' aria-label="{{ gettext("web.editor.canvas_label") }}">
@@ -186,7 +195,8 @@
               <button class="icon-button" type="submit" name="operation" value="move-down:{{ row.id }}" title="{{ gettext("web.editor.block_action_move_down") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_move_down") % {"type": block_label(row.type), "number": row.index + 1} }}"{% if loop.last %} disabled{% endif %}>↓</button>
               <button class="icon-button" type="submit" name="operation" value="duplicate:{{ row.id }}" title="{{ gettext("web.editor.block_action_duplicate") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_duplicate") % {"type": block_label(row.type), "number": row.index + 1} }}">⧉</button>
               <button class="icon-button" type="submit" name="operation" value="remove:{{ row.id }}" title="{{ gettext("web.editor.block_action_remove") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_remove") % {"type": block_label(row.type), "number": row.index + 1} }}">✕</button>
-              <button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}">✓</button>
+              {% if row.edit_mode == 'inline' %}<button class="icon-button cms-js-only" type="button" data-block-insert-math title="{{ gettext("web.editor.block_action_insert_math") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_insert_math") % {"type": block_label(row.type), "number": row.index + 1} }}">?</button>
+              {% endif %}<button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}" aria-label="{{ gettext("web.editor.block_action_done") % {"type": block_label(row.type), "number": row.index + 1} }}">✓</button>
             </span>
           </div>
           {{ hidden("block_id", row.id) }}
@@ -195,19 +205,78 @@
           <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
 
           <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" id="block-edit-{{ row.id }}" data-block-edit>
-            {% if row.editable or row.type == 'card' %}
-            <label class="field cms-block-source-label"><span>{{ gettext("web.common.content") }}</span>
-              <textarea class="textarea cms-block-source" name="block_text" rows="3">{{ row.text }}</textarea>
+            {# One surface per block: the type ribbon, the style ribbon, and the
+               authored source. The rendered view above is the live preview. #}
+            <div class="ribbon ribbon--inline cms-quick" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+              <div class="ribbon__group">
+                <div class="ribbon__items">
+                  {% if row.type == 'heading' %}
+                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.heading_level") }}</span>
+                    <select class="ribbon-select" data-cms-quick="block_level" aria-label="{{ gettext("web.blocks.heading_level") }}">
+                      {% for level in range(1, 7) %}
+                      <option value="{{ level }}"{% if row.level == level %} selected{% endif %}>{{ level }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                  {% endif %}
+                  {% if row.type not in ('divider', 'group') %}
+                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.style_align") }}</span>
+                    <select class="ribbon-select" data-cms-quick="block_style_align" aria-label="{{ gettext("web.blocks.style_align") }}">
+                      <option value="">{{ gettext("web.blocks.style_default") }}</option>
+                      <option value="start"{% if row.style_align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.style_align_start") }}</option>
+                      <option value="center"{% if row.style_align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.style_align_center") }}</option>
+                      <option value="end"{% if row.style_align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.style_align_end") }}</option>
+                    </select>
+                  </label>
+                  {% endif %}
+                  {% if row.type == 'code' %}
+                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.common.language") }}</span>
+                    <input class="ribbon-select" type="text" data-cms-quick="block_language" value="{{ row.language or '' }}" maxlength="64" aria-label="{{ gettext("web.common.language") }}">
+                  </label>
+                  {% endif %}
+                  {% if row.type == 'latex' %}
+                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.formula_layout") }}</span>
+                    <select class="ribbon-select" data-cms-quick="block_display" aria-label="{{ gettext("web.blocks.formula_layout") }}">
+                      <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
+                      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("web.blocks.formula_display") }}</option>
+                    </select>
+                  </label>
+                  {% endif %}
+                  {% if row.type == 'list' %}
+                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.list_style") }}</span>
+                    <select class="ribbon-select" data-cms-quick="block_ordered" aria-label="{{ gettext("web.blocks.list_style") }}">
+                      <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
+                      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("web.blocks.list_numbered") }}</option>
+                    </select>
+                  </label>
+                  {% endif %}
+                  {% if row.edit_mode == 'inline' %}
+                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-math" title="{{ gettext("web.editor.insert_inline_math") }}" aria-label="{{ gettext("web.editor.insert_inline_math") }}">&#8721;</button>
+                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-bold" title="{{ gettext("web.blocks.inline_bold") }}" aria-label="{{ gettext("web.blocks.inline_bold") }}"><b>B</b></button>
+                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-italic" title="{{ gettext("web.blocks.inline_italic") }}" aria-label="{{ gettext("web.blocks.inline_italic") }}"><i>I</i></button>
+                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-code" title="{{ gettext("web.blocks.inline_code") }}" aria-label="{{ gettext("web.blocks.inline_code") }}"><code>&lt;/&gt;</code></button>
+                  {% endif %}
+                </div>
+                <span class="ribbon__label">{{ block_label(row.type) }}</span>
+              </div>
+            </div>
+            <div class="cms-block-settings" data-block-settings>
+              {{ typed_fields(row, "block") }}
+            </div>
+            {% if row.edit_mode == 'inline' %}
+            {{ hidden("block_text", row.text) }}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" data-block-source="{{ row.type }}" rows="4" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}">{{ row.markup.strip() }}</textarea>
+            </label>
+            {% elif row.editable or row.type == 'card' %}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" name="block_text" data-block-source="{{ row.type }}" rows="4" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}">{{ row.text }}</textarea>
             </label>
             {% else %}
             {{ hidden("block_text") }}
             {% endif %}
-            {# The JS editor serialises the inline AST here; empty means "use block_text". #}
+            {# The JS editor parses the source above into the AST stored here. #}
             {{ hidden("block_content", row.content_json if row.edit_mode == 'inline' else "") }}
-            <div class="cms-block-settings" data-block-settings>
-              <span class="cms-meta">{{ gettext("web.editor.block_settings") }}</span>
-              {{ typed_fields(row, "block") }}
-            </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
         </li>
@@ -405,7 +474,8 @@
               <button class="icon-button" type="submit" name="operation" value="move-down:" title="{{ gettext("web.common.move_down") }}" aria-label="{{ gettext("web.common.move_down") }}">↓</button>
               <button class="icon-button" type="submit" name="operation" value="duplicate:" title="{{ gettext("web.common.duplicate") }}" aria-label="{{ gettext("web.common.duplicate") }}">⧉</button>
               <button class="icon-button" type="submit" name="operation" value="remove:" title="{{ gettext("web.common.remove") }}" aria-label="{{ gettext("web.common.remove") }}">✕</button>
-              <button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.done_editing") }}" aria-label="{{ gettext("web.editor.done_editing") }}">✓</button>
+              {% if entry.row.edit_mode == 'inline' %}<button class="icon-button cms-js-only" type="button" data-block-insert-math title="{{ gettext("web.editor.insert_inline_math") }}" aria-label="{{ gettext("web.editor.insert_inline_math") }}">?</button>
+              {% endif %}<button class="icon-button cms-js-only" type="button" data-block-done title="{{ gettext("web.editor.done_editing") }}" aria-label="{{ gettext("web.editor.done_editing") }}">✓</button>
             </span>
           </div>
           {{ hidden("block_id") }}
@@ -413,18 +483,22 @@
           {{ hidden("block_parent") }}
           <input type="hidden" name="block_extra" value="{}">
           <div class="cms-block-edit cms-block-edit--{{ entry.row.edit_mode }}" data-block-edit>
-            {% if entry.row.editable or entry.kind == 'card' %}
-            <label class="field cms-block-source-label"><span>{{ gettext("web.common.content") }}</span>
-              <textarea class="textarea cms-block-source" name="block_text" rows="3"></textarea>
+            <div class="cms-block-settings" data-block-settings>
+              {{ typed_fields(entry.row, "block") }}
+            </div>
+            {% if entry.row.edit_mode == 'inline' %}
+            {{ hidden("block_text") }}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" data-block-source="{{ entry.kind }}" rows="4" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}"></textarea>
+            </label>
+            {% elif entry.row.editable or entry.kind == 'card' %}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" name="block_text" data-block-source="{{ entry.kind }}" rows="4" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}"></textarea>
             </label>
             {% else %}
             {{ hidden("block_text") }}
             {% endif %}
             {{ hidden("block_content") }}
-            <div class="cms-block-settings" data-block-settings>
-              <span class="cms-meta">{{ gettext("web.editor.block_settings") }}</span>
-              {{ typed_fields(entry.row, "block") }}
-            </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
         </li>

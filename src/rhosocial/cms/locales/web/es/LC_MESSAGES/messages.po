@@ -2634,3 +2634,30 @@ msgstr "Publicar una versión para una audiencia y un canal, o retirarla."
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "Crear sugerencias de edición y aceptarlas o rechazarlas; aceptar escribe una versión nueva."
+
+msgid "web.editor.source_text"
+msgstr "Texto original"
+
+msgid "web.editor.read_aloud"
+msgstr "Leer en voz alta"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "La síntesis de voz no está disponible en este navegador"
+
+msgid "web.editor.export_pdf"
+msgstr "Exportar PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "Negrita"
+
+msgid "web.blocks.inline_italic"
+msgstr "Cursiva"
+
+msgid "web.blocks.inline_code"
+msgstr "Código"
+
+msgid "web.editor.insert_inline_math"
+msgstr "Insertar fórmula en línea"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "Insertar fórmula en línea (%(type)s %(number)s)"

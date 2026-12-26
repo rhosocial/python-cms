@@ -77,6 +77,8 @@ from ...domain import (
     EmbedBlock,
     FileBlock,
     ImageBlock,
+    InlineMarkupCodec,
+    InlineMarkupError,
     InlineNode,
     ListBlock,
     PolicyDeniedError,
@@ -571,6 +573,7 @@ class EditorRow:
     content: tuple[InlineNode, ...] = ()
     content_json: str = ""
     inline_types: tuple[str, ...] = ()
+    markup: str = ""
 
     #: Text blocks whose rendered prose is edited in place on the canvas.
     INLINE_TYPES: ClassVar[tuple[str, ...]] = ("paragraph", "heading", "quote")
@@ -671,15 +674,16 @@ class EditorRow:
         style = payload.get("style") or {}
         gradient = style.get("gradient") or {}
         captions = payload.get("captions") or {}
+        text = (
+            block.plain_text
+            if isinstance(block, TextBlock)
+            else (body.body_text if body is not None else "")
+        )
         return cls(
             index=index,
             id=block.id,
             type=block.type,
-            text=(
-                block.plain_text
-                if isinstance(block, TextBlock)
-                else (body.body_text if body is not None else "")
-            ),
+            text=text,
             extra=extra,
             meta=meta if isinstance(meta, dict) else {},
             editable=block.type in BlockEditorForm.TEXT_TYPES,
@@ -785,7 +789,24 @@ class EditorRow:
                 else ""
             ),
             inline_types=cls.inline_types_of(content),
+            markup=cls.markup_of(content, text),
         )
+
+    @classmethod
+    def markup_of(cls, nodes: Sequence[InlineNode], fallback: str) -> str:
+        """The authored source markup of one AST, the value the panel edits.
+
+        Nodes outside the markup vocabulary (a reference, a footnote marker)
+        have no textual form; the plain projection is then the honest value,
+        so the panel shows something instead of raising on a document this
+        editor did not author.
+        """
+        if not nodes:
+            return ""
+        try:
+            return InlineMarkupCodec.encode(tuple(nodes))
+        except InlineMarkupError:
+            return fallback
 
 
 @dataclass(frozen=True)
@@ -1424,6 +1445,18 @@ class CmsWebSurface:
             self._turn_cancel,
             methods=["POST"],
             name="cms_web_turn_cancel",
+        )
+        add(
+            "/api/documents/{document_id}/narration",
+            self._narration,
+            methods=["GET"],
+            name="cms_web_narration",
+        )
+        add(
+            "/documents/{document_id}/print",
+            self._print,
+            methods=["GET"],
+            name="cms_web_print",
         )
         add(
             "/api/documents/{document_id}/commands",
@@ -2191,6 +2224,61 @@ class CmsWebSurface:
         except CmsError as exc:
             return JSONResponse({"error": "refused", "detail": str(exc)}, status_code=422)
         return JSONResponse(result.as_dict())
+
+    async def _narration(self, request: Request, document_id: UUID) -> Response:
+        """The spoken plan of the working copy, as typed JSON."""
+        identity = await self.identity(request)
+        if identity is None:
+            return JSONResponse({"error": "unauthenticated"}, status_code=401)
+        try:
+            view = await self._pages.narration(document_id, identity.principal)
+        except CmsError as exc:
+            return JSONResponse({"error": "refused", "detail": str(exc)}, status_code=404)
+        return JSONResponse(view.model_dump(mode="json"))
+
+    async def _print(self, request: Request, document_id: UUID) -> Response:
+        """A standalone, print-styled projection of the working copy.
+
+        The page is what a browser prints to PDF: it carries the article's own
+        rendering and a page stylesheet, never the editor's chrome, so the
+        export cannot drift from what a reader sees.
+        """
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.editor(document_id, identity.principal)
+        except CmsError as exc:
+            return self.render(
+                "error.html",
+                request,
+                title=language.gettext("web.errors.refused"),
+                language=language,
+                identity=identity,
+                status=404,
+                code="refused",
+                message=language.gettext("web.errors.refused"),
+                detail=str(exc),
+            )
+        plan, references = self.numbering(page.blocks)
+        renderer = BlockRenderer(
+            page.media_urls,
+            numbering=plan,
+            references=references,
+            article_language=page.document.language,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        )
+        return self.render(
+            "print.html",
+            request,
+            title=page.document.title,
+            language=language,
+            identity=identity,
+            document=page.document,
+            blocks=renderer.render_blocks(page.blocks),
+            print_label=language.gettext("web.editor.export_pdf"),
+        )
 
     async def _autosave(self, request: Request, document_id: UUID) -> Response:
         language = self.language(request)

@@ -2635,3 +2635,30 @@ msgstr "Публиковать версию для аудитории и кан�
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "Создавать правки-предложения и принимать или отклонять их; принятие записывает новую версию."
+
+msgid "web.editor.source_text"
+msgstr "Исходный текст"
+
+msgid "web.editor.read_aloud"
+msgstr "Читать вслух"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "Синтез речи недоступен в этом браузере"
+
+msgid "web.editor.export_pdf"
+msgstr "Экспорт в PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "Полужирный"
+
+msgid "web.blocks.inline_italic"
+msgstr "Курсив"
+
+msgid "web.blocks.inline_code"
+msgstr "Код"
+
+msgid "web.editor.insert_inline_math"
+msgstr "Вставить формулу в строку"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "Вставить формулу в строку (%(type)s %(number)s)"

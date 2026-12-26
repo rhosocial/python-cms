@@ -449,21 +449,23 @@ class TestConflictScript:
         ):
             assert hook in script, hook
 
-    def test_the_serializer_maps_every_rendered_marker(self) -> None:
+    def test_the_serializer_parses_the_source_into_the_ast(self) -> None:
+        """The source is authoritative: the AST is derived, never read back."""
         script = self.script()
 
         for marker in (
-            '"STRONG"',
-            '"EM"',
-            '"CODE"',
-            '"A"',
-            "cms-math",
-            "cms-reference",
-            "cms-footnote-ref",
-            "dataset.inlineNode",
-            "dataset.inlineSource",
-            "dataset.inlineTargets",
+            'static STRONG = "**"',
+            'static EMPHASIS = "*"',
+            'static CODE = "`"',
+            'static MATH = "$"',
+            '"strong"',
+            '"emphasis"',
+            'kind: "code"',
+            'kind: "link"',
+            'kind: "math"',
             '[name="block_content"]',
+            "[data-block-source]",
+            "InlineMarkup.toAst",
         ):
             assert marker in script, marker
-        assert "this.serialize(row)" in script
+        assert "contenteditable" not in script

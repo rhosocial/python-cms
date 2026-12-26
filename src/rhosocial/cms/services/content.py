@@ -538,7 +538,10 @@ class DraftService:
                 title=title,
                 summary=summary,
                 blocks=blocks,
-                revision=result.revision,
+                # The draft revision counts autosaves and starts at zero, so it
+                # stays the token the editor already holds; the session's own
+                # revision is one higher and never leaks into the row.
+                revision=0,
                 updated_by=actor,
                 updated_at=now,
             )

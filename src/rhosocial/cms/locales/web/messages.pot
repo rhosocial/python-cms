@@ -2642,3 +2642,30 @@ msgstr ""
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr ""
+
+msgid "web.editor.block_action_insert_math"
+msgstr ""
+
+msgid "web.editor.insert_inline_math"
+msgstr ""
+
+msgid "web.editor.source_text"
+msgstr ""
+
+msgid "web.editor.read_aloud"
+msgstr ""
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr ""
+
+msgid "web.editor.export_pdf"
+msgstr ""
+
+msgid "web.blocks.inline_bold"
+msgstr ""
+
+msgid "web.blocks.inline_italic"
+msgstr ""
+
+msgid "web.blocks.inline_code"
+msgstr ""

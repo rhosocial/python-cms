@@ -1,0 +1,63 @@
+<!doctype html>
+{# src/rhosocial/cms/adapters/web/templates/print.html
+   The print projection: the article's own rendering, no editor chrome. A
+   browser prints this page to PDF, so an export cannot drift from what a
+   reader sees. The toolbar is for the screen and disappears on paper. #}
+<html lang="{{ language.tag }}" dir="{{ language.direction }}" data-theme="default" data-scheme="light" data-font="serif">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{{ assets.webui }}/webui.css">
+  <link rel="stylesheet" href="{{ assets.cms }}">
+  <style>
+    /* Page furniture: what the sheet gets that the screen does not. */
+    @page { size: A4; margin: 18mm 16mm 20mm; }
+    body { margin: 0; padding: 0; background: canvas; }
+    .print-toolbar {
+      display: flex; justify-content: flex-end; gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      border-block-end: var(--border-width) solid var(--border);
+    }
+    .print-article {
+      max-inline-size: 42rem;
+      margin-inline: auto;
+      padding: var(--space-6) var(--space-4) var(--space-7);
+    }
+    .print-article > h1 { margin-block-start: 0; }
+    .print-foot {
+      margin-block-start: var(--space-6);
+      padding-block-start: var(--space-2);
+      border-block-start: var(--border-width) solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    @media print {
+      .print-toolbar { display: none; }
+      .print-article { max-inline-size: none; padding: 0; }
+      .print-foot { display: none; }
+      a { color: inherit; text-decoration: none; }
+      .cms-block, .cms-group-item { break-inside: avoid; }
+      h1, h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body class="cms-body cms-print">
+  <div class="print-toolbar">
+    <button class="button" type="button" data-print-run>{{ print_label }}</button>
+  </div>
+  <article class="article-shell print-article">
+    <h1 dir="auto">{{ title }}</h1>
+    {{ blocks }}
+    <p class="print-foot">{{ site.title }}</p>
+  </article>
+  <script>
+    // The toolbar button asks the browser for the print sheet; the page itself
+    // holds no other behaviour, so it works the same with scripts off (the
+    // reader can still use the browser's own Print command).
+    document.querySelector("[data-print-run]")?.addEventListener("click", function () {
+      window.print();
+    });
+  </script>
+</body>
+</html>

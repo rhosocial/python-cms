@@ -2618,3 +2618,30 @@ msgstr "将某个版本发布到受众与渠道，或将其下线。"
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "创建编辑建议并接受或拒绝；接受会写入新版本。"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "在第%(number)s个%(type)s块中插入行内公式"
+
+msgid "web.editor.insert_inline_math"
+msgstr "插入行内公式"
+
+msgid "web.editor.source_text"
+msgstr "原文"
+
+msgid "web.editor.read_aloud"
+msgstr "朗读"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "此浏览器不支持语音朗读"
+
+msgid "web.editor.export_pdf"
+msgstr "导出 PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "加粗"
+
+msgid "web.blocks.inline_italic"
+msgstr "斜体"
+
+msgid "web.blocks.inline_code"
+msgstr "代码"

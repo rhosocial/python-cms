@@ -2649,3 +2649,30 @@ msgstr "نشر إصدار لجمهور وقناة، أو سحبه."
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "إنشاء اقتراحات التحرير وقبولها أو رفضها؛ والقبول يكتب إصدارًا جديدًا."
+
+msgid "web.editor.source_text"
+msgstr "النص الأصلي"
+
+msgid "web.editor.read_aloud"
+msgstr "القراءة بصوت عالٍ"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "النطق غير متاح في هذا المتصفح"
+
+msgid "web.editor.export_pdf"
+msgstr "تصدير PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "غامق"
+
+msgid "web.blocks.inline_italic"
+msgstr "مائل"
+
+msgid "web.blocks.inline_code"
+msgstr "شيفرة"
+
+msgid "web.editor.insert_inline_math"
+msgstr "إدراج رياضيات داخلية"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "إدراج رياضيات داخلية (%(type)s %(number)s)"

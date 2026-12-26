@@ -2645,3 +2645,30 @@ msgstr "Eine Version für ein Publikum und einen Kanal veröffentlichen oder zur
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "Bearbeitungsvorschläge anlegen und annehmen oder ablehnen; Annehmen schreibt eine neue Version."
+
+msgid "web.editor.source_text"
+msgstr "Quelltext"
+
+msgid "web.editor.read_aloud"
+msgstr "Read aloud"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "Speech is unavailable in this browser"
+
+msgid "web.editor.export_pdf"
+msgstr "Export PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "Bold"
+
+msgid "web.blocks.inline_italic"
+msgstr "Italic"
+
+msgid "web.blocks.inline_code"
+msgstr "Code"
+
+msgid "web.editor.insert_inline_math"
+msgstr "Insert inline math"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "Insert inline math (%(type)s %(number)s)"

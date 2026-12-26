@@ -2625,3 +2625,30 @@ msgstr "版を対象読者と経路に公開し、または取り下げる。"
 #. English: Create editing suggestions and accept or reject them; accepting writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "編集提案を作成し、承認または拒否する。承認すると新しい版が書き込まれる。"
+
+msgid "web.editor.source_text"
+msgstr "原文"
+
+msgid "web.editor.read_aloud"
+msgstr "Read aloud"
+
+msgid "web.editor.read_aloud_unsupported"
+msgstr "Speech is unavailable in this browser"
+
+msgid "web.editor.export_pdf"
+msgstr "Export PDF"
+
+msgid "web.blocks.inline_bold"
+msgstr "Bold"
+
+msgid "web.blocks.inline_italic"
+msgstr "Italic"
+
+msgid "web.blocks.inline_code"
+msgstr "Code"
+
+msgid "web.editor.insert_inline_math"
+msgstr "Insert inline math"
+
+msgid "web.editor.block_action_insert_math"
+msgstr "Insert inline math (%(type)s %(number)s)"

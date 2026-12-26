@@ -301,18 +301,22 @@ class TestRestingBlocks:
             assert "background" not in declarations, selector
             assert "box-shadow" not in declarations, selector
 
-    def test_the_block_rhythm_is_one_gap_with_a_tight_heading(self) -> None:
+    def test_every_block_shares_one_rhythm_and_headings_open_a_section(self) -> None:
         sheet = Stylesheet(CSS.read_text(encoding="utf-8"))
 
         rhythm = sheet.declarations(".doc-blocks")
         assert rhythm.get("--cms-block-gap"), rhythm
-        assert rhythm.get("--cms-block-gap-tight"), rhythm
+        assert rhythm.get("--cms-block-gap-section"), rhythm
+        # No negative margin may hide in the rhythm: a collapsed negative margin
+        # is exactly what makes one side of a heading look tighter than the other.
+        assert "--cms-block-gap-tight" not in CSS.read_text(encoding="utf-8")
 
         rows = sheet.declarations(".doc-blocks > [data-block-row]")
         assert rows.get("margin-block", "").startswith("var(--cms-block-gap)"), rows
 
         heading = sheet.declarations('.doc-blocks > [data-block-row][data-block-type="heading"]')
-        assert "var(--cms-block-gap-tight)" in heading.get("margin-block-end", ""), heading
+        assert "var(--cms-block-gap-section)" in heading.get("margin-block-start", ""), heading
+        assert not heading.get("margin-block-end"), heading
 
     async def test_a_heading_row_is_recognized_in_the_canvas(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -395,24 +399,21 @@ class TestFloatingChrome:
 class TestEditTypography:
     """The edit layer keeps the article's own type."""
 
-    def test_prose_edit_matches_the_article_size_and_leading(self) -> None:
+    def test_the_projection_is_never_a_text_input(self) -> None:
+        """The view renders; the panel edits. There is no contenteditable path."""
         sheet = Stylesheet(CSS.read_text(encoding="utf-8"))
 
-        prose = sheet.declarations('.cms-block-view[contenteditable="true"]')
-        assert prose.get("font-size") == "1em", prose
-        assert prose.get("line-height") == "1.5", prose
-        assert "background" not in prose, prose
-        assert prose.get("outline", "").startswith("var(--border-width) solid"), prose
+        prose = sheet.declarations(".cms-block-view")
+        assert "contenteditable" not in CSS.read_text(encoding="utf-8"), prose
+        assert prose.get("cursor") == "text", prose
 
-    def test_the_source_textarea_matches_the_rendered_projection(self) -> None:
+    def test_every_block_edits_one_monospace_source_field(self) -> None:
         sheet = Stylesheet(CSS.read_text(encoding="utf-8"))
 
-        source = sheet.declarations(
-            '[data-enhanced="true"] .cms-block-edit--source .cms-block-source'
-        )
+        source = sheet.declarations('[data-enhanced="true"] .cms-block-edit .cms-block-source')
         assert source.get("font-family") == "var(--font-mono)", source
-        assert source.get("font-size") == "0.9rem", source
-        assert source.get("line-height") == "1.5", source
+        assert source.get("font-size") == "0.85rem", source
+        assert source.get("line-height") == "1.55", source
 
     async def test_the_settings_panel_lives_in_the_selected_edit_layer(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

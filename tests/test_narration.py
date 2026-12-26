@@ -614,3 +614,9 @@ class TestSpeechText:
         assert SpeechText.join(("Diagram", "A flow", None, "  ")) == "Diagram. A flow"
         assert SpeechText.join(("Already.", "next")) == "Already. next"
         assert SpeechText.join(()) == ""
+
+
+def test_stored_layout_whitespace_is_not_spoken() -> None:
+    """A block's line breaks are layout; the voice reads one clean sentence."""
+    assert SpeechText.clean("?1?: \n              ????") == "?1?: ????"
+    assert SpeechText.clean("a\t b\r\n\nc") == "a b c"
