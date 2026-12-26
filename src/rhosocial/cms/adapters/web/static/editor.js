@@ -527,8 +527,9 @@
       row.draggable = false;
       this.announce(row);
       // The panel carries every control; opening it never moves the document,
-      // because it is anchored over the blocks below (see cms.css).
-      this.renderPreview(row);
+      // because it is anchored over the blocks below (see cms.css). The view
+      // keeps the server's rendering while untouched -- only typing in the
+      // source re-derives it, so the section number and anchors stay put.
       const source = this.sourceField(row);
       if (source) {
         source.focus();
@@ -539,12 +540,20 @@
       if (field) field.focus();
     }
 
+    // Closing a block reports whether its source had been touched at all: an
+    // opened-then-closed block must never look like an edit, or every click
+    // would autosave.
     finish(row, options = {}) {
-      if (!row || !row.classList.contains("is-editing")) return;
-      if (options.sync !== false) this.sync(row);
+      if (!row || !row.classList.contains("is-editing")) return false;
+      const dirty = row.dataset.sourceDirty === "true";
+      if (options.sync !== false && dirty) {
+        this.sync(row);
+        delete row.dataset.sourceDirty;
+      }
       row.classList.remove("is-editing");
       row.draggable = true;
       if (this.editing === row) this.editing = null;
+      return dirty;
     }
 
     // A pointer outside the open row dismisses its floating panel. The layer is
@@ -567,9 +576,7 @@
     dismissOutside(target) {
       const row = this.editing;
       if (!row || row.contains(target)) return;
-      const wasEditing = row.classList.contains("is-editing");
-      this.finish(row);
-      if (wasEditing) this.changed();
+      if (this.finish(row)) this.changed();
     }
 
     contentField(row) {
@@ -630,7 +637,17 @@
       const paragraphs = InlineMarkup.paragraphs(source);
       const body = (part) => `<p>${part}</p>`;
       if (kind === "heading") {
-        view.innerHTML = `<h${this.level(row)}>${paragraphs.join(" ")}</h${this.level(row)}>`;
+        const level = this.level(row);
+        const number = view.querySelector(".cms-section-number");
+        const existing = view.querySelector("h1, h2, h3, h4, h5, h6");
+        const heading = document.createElement(`h${Math.min(6, Math.max(1, level))}`);
+        if (existing && existing.id) heading.id = existing.id;
+        if (number) {
+          heading.append(number.cloneNode(true));
+          heading.append(document.createTextNode(" "));
+        }
+        heading.insertAdjacentHTML("beforeend", paragraphs.join(" "));
+        view.replaceChildren(heading);
       } else if (kind === "quote") {
         // Keep the attribution footer the server rendered; only the prose is
         // replaced, in source order.
@@ -890,9 +907,8 @@
     if (!done) return;
     const row = rowOf(done);
     if (!row) return;
-    canvas.finish(row);
+    if (canvas.finish(row)) canvas.changed();
     canvas.focusView(row);
-    canvas.changed();
   });
 
   list.addEventListener("focusin", (event) => {
@@ -909,10 +925,8 @@
     if (!row) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      const wasEditing = row.classList.contains("is-editing");
-      canvas.finish(row);
+      if (canvas.finish(row)) canvas.changed();
       canvas.focusView(row);
-      if (wasEditing) canvas.changed();
       return;
     }
     if (event.key === "Enter" && event.target === canvas.view(row)) {
@@ -939,9 +953,7 @@
     if (next && row.contains(next)) return;
     window.setTimeout(() => {
       if (row.contains(document.activeElement)) return;
-      const wasEditing = row.classList.contains("is-editing");
-      canvas.finish(row);
-      if (wasEditing) canvas.changed();
+      if (canvas.finish(row)) canvas.changed();
     }, 0);
   });
 
@@ -1061,11 +1073,10 @@
       const view = row.querySelector("[data-block-view]");
       if (view) view.style.textAlign = value || "";
     }
-    if (field.value !== value) {
-      field.value = value;
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.dispatchEvent(new Event("change", { bubbles: true }));
-    }
+    if (field.value === value) return;
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
     // The projection reads the field, so it is rebuilt only after the value
     // it reads has been written.
     if (name === "block_level" || name === "block_display") canvas.renderPreview(row);
@@ -1241,10 +1252,32 @@
   // only produce more 409s, and absorbing the server's revision would silently
   // overwrite the working copy the local edits were made against.
   let conflicted = false;
+  let saving = false;
+  let pendingSave = false;
   const scheduleAutosave = () => {
     if (conflicted) return;
     clearTimeout(timer);
-    timer = setTimeout(autosave, 1500);
+    timer = setTimeout(requestAutosave, 1500);
+  };
+
+  // Two saves must never overlap: the second would carry the revision the
+  // first is about to replace, so the server would refuse it with a 409 and the
+  // editor would stop saving over a conflict it caused itself.
+  const requestAutosave = async () => {
+    if (saving) {
+      pendingSave = true;
+      return;
+    }
+    saving = true;
+    try {
+      await autosave();
+    } finally {
+      saving = false;
+      if (pendingSave && !conflicted) {
+        pendingSave = false;
+        scheduleAutosave();
+      }
+    }
   };
 
   const absorbRevision = (text) => {

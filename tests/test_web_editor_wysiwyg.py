@@ -417,3 +417,36 @@ class TestFloatingEditor:
         assert 'event.key === "Escape"' in script
         assert "view.focus()" in script
         assert 'setAttribute("inert"' not in dismissal
+
+    def test_an_opened_block_is_not_an_edit(self) -> None:
+        """Opening and closing a block never autosaves an unchanged document."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        finish = script[script.index("finish(row, options = {}) {") :]
+        finish = finish[: finish.index("\n    }")]
+        assert 'row.dataset.sourceDirty === "true"' in finish
+        assert "return dirty" in finish
+        done = script[script.index('const done = event.target.closest("[data-block-done]")') :]
+        done = done[: done.index("});")]
+        assert "if (canvas.finish(row)) canvas.changed();" in done
+        focusout = script[script.index('list.addEventListener("focusout"') :]
+        focusout = focusout[: focusout.index("}, 0);")]
+        assert "if (canvas.finish(row)) canvas.changed();" in focusout
+
+    def test_a_heading_preview_keeps_its_section_number(self) -> None:
+        """The live preview must not drop the number the server assigned."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        inline = script[script.index("renderInline(row, view, source) {") :]
+        inline = inline[: inline.index("\n    }")]
+        assert 'view.querySelector(".cms-section-number")' in inline
+        assert "number.cloneNode(true)" in inline
+        assert "heading.id = existing.id" in inline
+
+    def test_only_one_autosave_request_is_in_flight(self) -> None:
+        """A second save waits for the first, so it carries the new revision."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert "pendingSave" in script
+        assert "if (saving) {" in script
+        assert "await autosave();" in script
