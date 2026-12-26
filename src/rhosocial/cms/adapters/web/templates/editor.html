@@ -207,8 +207,8 @@
           <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" id="block-edit-{{ row.id }}" data-block-edit>
             {# One surface per block, as in the webui float: one ribbon (the type
                controls and the block settings), the authored source, a close action. #}
-            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick data-block-settings role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
-              {{ block_ribbon(row, typed_fields(row, "block")) }}
+            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+              {{ block_ribbon(row) }}
             </div>
             {% if row.edit_mode == 'inline' %}
             {{ hidden("block_text", row.text) }}
@@ -224,7 +224,14 @@
             {% endif %}
             {# The JS editor parses the source above into the AST stored here. #}
             {{ hidden("block_content", row.content_json if row.edit_mode == "inline" else "") }}
+            {# A block whose payload is fields rather than prose (a table, a
+               list, media) opens its fields by default; a prose or source
+               block keeps them behind the command. #}
             <div class="cms-block-edit__actions">
+              <details class="cms-float__more" data-block-settings{% if not row.editable %} open{% endif %}>
+                <summary>{{ gettext("web.editor.more_settings") }}</summary>
+                {{ typed_fields(row, "block") }}
+              </details>
               <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
             </div>
           </div>
@@ -433,8 +440,8 @@
           {{ hidden("block_parent") }}
           <input type="hidden" name="block_extra" value="{}">
           <div class="cms-block-edit cms-block-edit--{{ entry.row.edit_mode }}" data-block-edit>
-            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick data-block-settings role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
-              {{ block_ribbon(entry.row, typed_fields(entry.row, "block")) }}
+            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+              {{ block_ribbon(entry.row) }}
             </div>
             {% if entry.row.edit_mode == 'inline' %}
             {{ hidden("block_text") }}
@@ -450,6 +457,10 @@
             {% endif %}
             {{ hidden("block_content") }}
             <div class="cms-block-edit__actions">
+              <details class="cms-float__more" data-block-settings{% if not entry.row.editable %} open{% endif %}>
+                <summary>{{ gettext("web.editor.more_settings") }}</summary>
+                {{ typed_fields(entry.row, "block") }}
+              </details>
               <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
             </div>
           </div>

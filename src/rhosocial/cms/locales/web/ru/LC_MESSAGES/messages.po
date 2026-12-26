@@ -2668,3 +2668,6 @@ msgstr "Закрыть"
 
 msgid "web.editor.inline_group"
 msgstr "В строке"
+
+msgid "web.editor.more_settings"
+msgstr "Дополнительные настройки"

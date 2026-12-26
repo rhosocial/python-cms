@@ -2678,3 +2678,6 @@ msgstr "Close"
 
 msgid "web.editor.inline_group"
 msgstr "Inline"
+
+msgid "web.editor.more_settings"
+msgstr "More settings"

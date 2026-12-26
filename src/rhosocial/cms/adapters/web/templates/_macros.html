@@ -78,7 +78,7 @@
 {# The per-type ribbon of the block panel. One definition for existing rows and
   for the palette's insert templates, so a new block gets the same controls a
   saved one has. #}
-{% macro block_ribbon(row, fields="") -%}
+{% macro block_ribbon(row) -%}
 {# One group per kind of control, as in the webui ribbon: the block's own
    controls (the authored fields follow them), then the inline tools. #}
               <div class="ribbon__group">
@@ -124,7 +124,6 @@
                     </select>
                   </label>
                   {% endif %}
-                  {{ fields }}
                 </div>
                 <span class="ribbon__label">{{ block_label(row.type) }}</span>
               </div>

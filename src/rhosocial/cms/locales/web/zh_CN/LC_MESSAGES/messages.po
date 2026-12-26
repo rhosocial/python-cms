@@ -2651,3 +2651,6 @@ msgstr "关闭"
 
 msgid "web.editor.inline_group"
 msgstr "行内"
+
+msgid "web.editor.more_settings"
+msgstr "更多设置"

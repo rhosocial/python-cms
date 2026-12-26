@@ -2675,3 +2675,6 @@ msgstr ""
 
 msgid "web.editor.inline_group"
 msgstr ""
+
+msgid "web.editor.more_settings"
+msgstr ""

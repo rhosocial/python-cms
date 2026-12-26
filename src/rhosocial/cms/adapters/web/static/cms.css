@@ -1274,59 +1274,20 @@
 /* The float's own close action sits at its end, as in the webui gallery; the
    block's hover toolbar keeps the same command for people who prefer it there. */
 [data-enhanced="true"] .cms-block-edit .cms-block-edit__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-/* Block settings inside the float's ribbon: the same small caption over a
-   compact control the type controls use, so one bar holds everything. */
-[data-enhanced="true"] .cms-float__toolbar .cms-block-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 2px var(--space-2);
-}
-
-[data-enhanced="true"] .cms-float__toolbar .cms-field {
   display: grid;
-  gap: 1px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+/* Advanced fields (the ones that do not fit a ribbon: rows, media, speech)
+   live behind one command at the end of the panel, laid out as a compact grid
+   when opened. Nothing tall ever sits in the ribbon row. */
+[data-enhanced="true"] .cms-float__more {
   min-inline-size: 0;
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-field > span {
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-[data-enhanced="true"] .cms-float__toolbar .cms-field > select,
-[data-enhanced="true"] .cms-float__toolbar .cms-field > input:not([type="hidden"]),
-[data-enhanced="true"] .cms-float__toolbar .cms-field > textarea {
-  min-inline-size: 4.4rem;
-  max-inline-size: 12rem;
-  padding: 0.15rem 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8125rem;
-  line-height: 1.3;
-}
-
-[data-enhanced="true"] .cms-float__toolbar .cms-field > textarea {
-  min-block-size: 2.4rem;
-  resize: vertical;
-}
-
-/* The style details collapses to a small ribbon command rather than a form
-   section; opened, its controls flow as more ribbon items. */
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields {
-  flex-basis: 100%;
-}
-
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields > summary {
+[data-enhanced="true"] .cms-float__more > summary {
   display: inline-block;
   padding: 0.15rem 0.4rem;
   border: 1px solid transparent;
@@ -1336,35 +1297,56 @@
   cursor: pointer;
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields > summary:hover {
+[data-enhanced="true"] .cms-float__more > summary:hover {
   border-color: var(--border);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px var(--space-2);
-  border: 0;
-  background: none;
-  overflow: visible;
+[data-enhanced="true"] .cms-float__more[open] {
+  display: grid;
+  gap: var(--space-2);
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__group {
-  flex-direction: row;
-  flex-basis: auto;
-  padding: 0;
-  border: 0;
+[data-enhanced="true"] .cms-float__more .cms-block-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2) var(--space-3);
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__items {
-  flex-wrap: wrap;
-  gap: 2px var(--space-2);
+[data-enhanced="true"] .cms-float__more .cms-field {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
 }
 
-[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__label {
-  display: none;
+[data-enhanced="true"] .cms-float__more .cms-field > span {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+[data-enhanced="true"] .cms-float__more .cms-field > select,
+[data-enhanced="true"] .cms-float__more .cms-field > input:not([type="hidden"]),
+[data-enhanced="true"] .cms-float__more .cms-field > textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+[data-enhanced="true"] .cms-float__more .cms-field > textarea {
+  min-block-size: 3rem;
+  resize: vertical;
+}
+
+[data-enhanced="true"] .cms-float__more .cms-style-fields {
+  grid-column: 1 / -1;
 }
 
 /* Source blocks keep their toolbar-level controls; the settings panel is for

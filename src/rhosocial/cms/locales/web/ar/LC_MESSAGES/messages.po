@@ -2682,3 +2682,6 @@ msgstr "إغلاق"
 
 msgid "web.editor.inline_group"
 msgstr "داخلي"
+
+msgid "web.editor.more_settings"
+msgstr "المزيد من الإعدادات"
