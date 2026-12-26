@@ -2,7 +2,8 @@
 """DDL of ``cms.drafts``: the mutable working copy of one editing session.
 
 ``document_id`` stays the primary key (one working copy per document);
-``session_id`` is unique and identifies the session that owns it.
+``session_id`` is unique and identifies the session that owns it;
+``version_id`` is the working copy's normalized block-mapping namespace.
 ``base_version_id`` is ``ON DELETE SET NULL``: versions are never deleted, but
 a draft must not keep a version alive if one ever is.
 """
@@ -62,6 +63,7 @@ class DraftsTable(TableDdl):
                     references=(EDITING_SESSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
+                cls.column(dialect, "version_id", UUIDType(dialect)),
                 cls.column(
                     dialect,
                     "base_version_id",
