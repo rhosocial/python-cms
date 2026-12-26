@@ -22,6 +22,7 @@ from .domain import (
     BlockDiff,
     BlockList,
     Collection,
+    CommandResult,
     Document,
     DocumentVersion,
     Draft,
@@ -223,6 +224,36 @@ class DocumentListView(BaseModel):
 
     items: tuple[DocumentView, ...]
     truncated: bool
+
+
+class CommandOutcome(BaseModel):
+    """The applied batch plus the working copy it produced."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    result: CommandResult
+    draft: Draft
+
+
+class CommandResultView(BaseModel):
+    """Projection of one applied command batch: the new revision, nothing else."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    revision: int
+    applied: tuple[str, ...]
+    deduplicated: bool = False
+
+    @classmethod
+    def from_result(cls, result: CommandResult) -> CommandResultView:
+        return cls(
+            revision=result.revision,
+            applied=result.applied,
+            deduplicated=result.deduplicated,
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return self.model_dump(mode="json")
 
 
 class DraftView(BaseModel):

@@ -79,10 +79,13 @@ from ...domain import (
     ImageBlock,
     InlineNode,
     ListBlock,
+    PolicyDeniedError,
     SearchMode,
     SearchSort,
     TableBlock,
     TextBlock,
+    UnknownBlockError,
+    UnsupportedCommandError,
     VideoBlock,
 )
 from ...domain.blocks import GroupBlock
@@ -125,6 +128,7 @@ from ...errors import (
     UnpinnedCollectionMemberError,
     VersionNotFoundError,
 )
+from ...inputs import CommandBatchInput
 from ...media import (
     MediaError,
     MediaNotFoundError,
@@ -1422,6 +1426,12 @@ class CmsWebSurface:
             name="cms_web_turn_cancel",
         )
         add(
+            "/api/documents/{document_id}/commands",
+            self._commands,
+            methods=["POST"],
+            name="cms_web_commands",
+        )
+        add(
             "/edit/{document_id}/autosave",
             self._autosave,
             methods=["POST"],
@@ -2156,6 +2166,31 @@ class CmsWebSurface:
         if request.query_params.get("visibility_changed"):
             return language.gettext("web.notices.collection_visibility_changed")
         return None
+
+    async def _commands(self, request: Request, document_id: UUID) -> Response:
+        identity = await self.identity(request)
+        if identity is None:
+            return JSONResponse({"error": "unauthenticated"}, status_code=401)
+        try:
+            payload = CommandBatchInput.model_validate(
+                {**(await request.json()), "document_id": document_id}
+            )
+        except (ValueError, ValidationError):
+            return JSONResponse({"error": "invalid_batch"}, status_code=422)
+        try:
+            result = await self._pages.apply_commands(document_id, identity.principal, payload)
+        except RevisionConflictError as exc:
+            return JSONResponse(
+                {"error": "stale_revision", "base": exc.base_revision, "revision": exc.revision},
+                status_code=409,
+            )
+        except PolicyDeniedError as exc:
+            return JSONResponse({"error": "policy_denied", "detail": str(exc)}, status_code=403)
+        except (UnknownBlockError, UnsupportedCommandError) as exc:
+            return JSONResponse({"error": "invalid_command", "detail": str(exc)}, status_code=422)
+        except CmsError as exc:
+            return JSONResponse({"error": "refused", "detail": str(exc)}, status_code=422)
+        return JSONResponse(result.as_dict())
 
     async def _autosave(self, request: Request, document_id: UUID) -> Response:
         language = self.language(request)

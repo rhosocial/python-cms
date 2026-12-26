@@ -18,10 +18,13 @@ from ..domain import (
     AccessibilityGate,
     AccessibilityReport,
     BlockDiff,
+    CollaborationPolicy,
     Collection,
     CollectionSchema,
+    CommandBatch,
     Document,
     DocumentEditor,
+    DocumentSession,
     DocumentVersion,
     Draft,
     NarrationPlan,
@@ -37,6 +40,7 @@ from ..domain.numbering import NumberingPlan, NumberLabels
 from ..errors import (
     AccessibilityAcknowledgementError,
     AccessibilityGateError,
+    AutosaveConflictError,
     CollectionNotFoundError,
     DocumentNotFoundError,
     DraftNotFoundError,
@@ -81,6 +85,7 @@ from ..views import (
     AccessibilityView,
     CollectionListView,
     CollectionView,
+    CommandOutcome,
     DocumentDetailView,
     DocumentListView,
     DocumentView,
@@ -452,6 +457,7 @@ class DraftService:
         self._documents = documents
         self._drafts = drafts
         self._clock = clock
+        self._policy = CollaborationPolicy()
 
     async def autosave(self, request: DraftAutosaveInput, *, actor: str) -> DraftView:
         """Store the working copy, enforcing the autosave revision."""
@@ -482,6 +488,71 @@ class DraftService:
             )
         stored = await self._drafts.upsert(draft)
         return DraftView.from_draft(stored)
+
+    async def apply_commands(
+        self,
+        document_id: UUID,
+        batch: CommandBatch,
+        *,
+        actor: str,
+    ) -> CommandOutcome:
+        """Apply one command batch to the working copy.
+
+        This is the single write path: the form fallback sends one
+        ``ReplaceBlocks`` command, the JSON editor and the copilot send
+        granular ones. The session enforces the base revision and idempotency;
+        the draft row is then upserted with the new revision so the optimistic
+        lock stays the same token the editor already uses.
+        """
+        detail = await self._documents.get(document_id)
+        if detail is None:
+            raise DocumentNotFoundError(document_id)
+        now = self._clock.now()
+        existing = await self._drafts.get(document_id)
+        if existing is None:
+            if detail.head is None:
+                raise AutosaveConflictError(document_id, 0, 0)
+            draft = Draft.from_version(detail.head, actor=actor, at=now)
+            session = DocumentSession(
+                draft.blocks, revision=0, title=draft.title, summary=draft.summary
+            )
+            title = draft.title
+            summary = draft.summary
+        else:
+            session = DocumentSession(
+                existing.blocks,
+                revision=existing.revision,
+                title=existing.title,
+                summary=existing.summary,
+            )
+            title = existing.title
+            summary = existing.summary
+        result = session.apply(batch, self._policy)
+        blocks = session.snapshot
+        title = session.title or title
+        summary = session.summary
+        if existing is None:
+            successor = Draft(
+                document_id=document_id,
+                base_version_id=detail.head.id if detail.head is not None else None,
+                title=title,
+                summary=summary,
+                blocks=blocks,
+                revision=result.revision,
+                updated_by=actor,
+                updated_at=now,
+            )
+        else:
+            successor = existing.next_save(
+                blocks=blocks,
+                title=title,
+                summary=summary,
+                actor=actor,
+                at=now,
+                expected_revision=existing.revision,
+            )
+        stored = await self._drafts.upsert(successor)
+        return CommandOutcome(result=result, draft=stored)
 
     async def current(self, document_id: UUID) -> Draft | None:
         """The stored working copy of a document, without changing it."""

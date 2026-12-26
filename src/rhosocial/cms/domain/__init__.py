@@ -15,6 +15,7 @@ from .accessibility import (
     FindingCode,
     FindingSeverity,
 )
+from .block_rows import BlockEncoding, BlockSlot, BlockTreeCodec, PositionedBlock
 from .block_style import (
     BlockStyle,
     BorderWeight,
@@ -26,7 +27,6 @@ from .block_style import (
     StyleInk,
     StyleSurface,
 )
-from .block_rows import BlockEncoding, BlockSlot, BlockTreeCodec, PositionedBlock
 from .blocks import (
     AudioBlock,
     BaseBlock,
@@ -85,6 +85,27 @@ from .collections import (
     CompilationManifest,
     MetadataRule,
     MetadataType,
+)
+from .commands import (
+    Actor,
+    BlockTree,
+    CollaborationPolicy,
+    CommandBatch,
+    CommandError,
+    CommandResult,
+    DocumentSession,
+    EditorCommand,
+    InsertBlock,
+    MoveBlock,
+    PolicyDeniedError,
+    RemoveBlock,
+    ReplaceBlocks,
+    RevisionConflictError,
+    SetBlockContent,
+    SetBlockSettings,
+    SetDocumentMeta,
+    UnknownBlockError,
+    UnsupportedCommandError,
 )
 from .copilot import (
     ContextBudget,
@@ -398,4 +419,23 @@ __all__ = [
     "VideoBlock",
     "Viewer",
     "Visibility",
+    "Actor",
+    "BlockTree",
+    "CollaborationPolicy",
+    "CommandBatch",
+    "CommandError",
+    "CommandResult",
+    "DocumentSession",
+    "EditorCommand",
+    "InsertBlock",
+    "MoveBlock",
+    "PolicyDeniedError",
+    "RemoveBlock",
+    "ReplaceBlocks",
+    "RevisionConflictError",
+    "SetBlockContent",
+    "SetBlockSettings",
+    "UnknownBlockError",
+    "UnsupportedCommandError",
+    "SetDocumentMeta",
 ]

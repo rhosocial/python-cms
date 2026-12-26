@@ -65,6 +65,7 @@ from ..copilot import (
 )
 from ..domain import (
     AccessibilityGate,
+    Actor,
     Audience,
     AudioBlock,
     Block,
@@ -77,6 +78,7 @@ from ..domain import (
     Collection,
     CollectionMember,
     CollectionRole,
+    CommandBatch,
     CompilationManifest,
     CopilotReference,
     CopilotSession,
@@ -99,11 +101,13 @@ from ..domain import (
     ParagraphBlock,
     Publication,
     QuoteBlock,
+    ReplaceBlocks,
     SearchCursor,
     SearchFilters,
     SearchMode,
     SearchPlanner,
     SearchSort,
+    SetDocumentMeta,
     TableBlock,
     Tag,
     TagRules,
@@ -137,6 +141,7 @@ from ..errors import (
 from ..inputs import (
     AcknowledgementInput,
     CollectionListInput,
+    CommandBatchInput,
     DocumentDiffInput,
     DocumentGetInput,
     DocumentListInput,
@@ -158,6 +163,7 @@ from ..media import BlockMedia, MediaRegistry, MediaUnavailableError
 from ..services import MemberAddition
 from ..site import SiteConfig
 from ..views import (
+    CommandResultView,
     DocumentDetailView,
     DocumentListView,
     DocumentTagsView,
@@ -1310,14 +1316,38 @@ class WebPagesController:
     ) -> DraftView:
         """Store the edited working copy; this never creates a version."""
         await self._services.documents.editor(document_id, viewer=self.viewer(principal))
-        request = DraftAutosaveInput(
-            document_id=document_id,
-            base_version_id=form.base_version_id,
-            title=form.title,
-            blocks=BlockEditor.apply(form.editor),
-            expected_revision=form.draft_revision,
+        current = await self._services.drafts.current(document_id)
+        base_revision = form.draft_revision
+        if base_revision is None:
+            base_revision = current.revision if current is not None else 0
+        batch = CommandBatch(
+            base_revision=base_revision,
+            idempotency_key=f"form:{uuid4()}",
+            actor=Actor(kind="human", principal=principal.subject),
+            commands=(
+                SetDocumentMeta(title=form.title),
+                ReplaceBlocks(blocks=BlockEditor.apply(form.editor)),
+            ),
         )
-        return await self._services.drafts.autosave(request, actor=principal.subject)
+        outcome = await self._services.drafts.apply_commands(
+            document_id, batch, actor=principal.subject
+        )
+        return DraftView.from_draft(outcome.draft)
+
+    async def apply_commands(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        payload: CommandBatchInput,
+    ) -> CommandResultView:
+        """Apply the editor's command batch; this never creates a version."""
+        await self._services.documents.editor(document_id, viewer=self.viewer(principal))
+        outcome = await self._services.drafts.apply_commands(
+            document_id,
+            payload.to_batch(principal.subject),
+            actor=principal.subject,
+        )
+        return CommandResultView.from_result(outcome.result)
 
     async def attach_media(
         self,

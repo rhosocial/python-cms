@@ -9,17 +9,20 @@ credential and reaches an action through ``ActionContext`` (project rule 1).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Any, ClassVar, Self, TypeVar, cast
+from typing import Annotated, Any, ClassVar, Literal, Self, TypeVar, cast
 from uuid import UUID
 
 from pydantic import AfterValidator, Field, field_validator, model_validator
 from rhosocial.agentplane.extras.pydantic import PydanticInput
 
 from .domain import (
+    Actor,
     BlockList,
     Collection,
+    CommandBatch,
     Document,
     DocumentVersion,
+    EditorCommand,
     FindingCode,
     Locale,
     SearchCursor,
@@ -266,6 +269,30 @@ class DocumentMetadataInput(CmsInput):
     collection_id: UUID | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     expected_revision: int | None = Field(default=None, ge=0)
+
+
+class CommandBatchInput(CmsInput):
+    """Input of ``document.commands``: one atomic change set.
+
+    The batch names the revision it was computed against and an idempotency
+    key: a retried autosave is a no-op instead of a second edit, and a stale
+    batch is refused instead of being merged behind the author's back.
+    """
+
+    document_id: UUID
+    base_revision: int = Field(ge=0)
+    idempotency_key: str = Field(min_length=1, max_length=64)
+    actor_kind: Literal["human", "agent", "system"] = "human"
+    commands: tuple[EditorCommand, ...] = Field(min_length=1)
+
+    def to_batch(self, principal: str) -> CommandBatch:
+        """Bind the batch to the authenticated principal."""
+        return CommandBatch(
+            base_revision=self.base_revision,
+            idempotency_key=self.idempotency_key,
+            actor=Actor(kind=self.actor_kind, principal=principal),
+            commands=self.commands,
+        )
 
 
 class DraftAutosaveInput(CmsInput):
