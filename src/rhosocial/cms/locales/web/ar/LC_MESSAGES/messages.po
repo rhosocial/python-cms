@@ -2676,3 +2676,9 @@ msgstr "إدراج رياضيات داخلية"
 
 msgid "web.editor.block_action_insert_math"
 msgstr "إدراج رياضيات داخلية (%(type)s %(number)s)"
+
+msgid "web.editor.close"
+msgstr "إغلاق"
+
+msgid "web.editor.inline_group"
+msgstr "داخلي"

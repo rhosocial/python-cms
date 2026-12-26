@@ -2663,3 +2663,9 @@ msgstr "Insérer une formule en ligne"
 
 msgid "web.editor.block_action_insert_math"
 msgstr "Insérer une formule en ligne (%(type)s %(number)s)"
+
+msgid "web.editor.close"
+msgstr "Fermer"
+
+msgid "web.editor.inline_group"
+msgstr "En ligne"

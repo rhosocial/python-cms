@@ -1278,6 +1278,95 @@
   justify-content: flex-end;
 }
 
+/* Block settings inside the float's ribbon: the same small caption over a
+   compact control the type controls use, so one bar holds everything. */
+[data-enhanced="true"] .cms-float__toolbar .cms-block-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px var(--space-2);
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-field {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-field > span {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-field > select,
+[data-enhanced="true"] .cms-float__toolbar .cms-field > input:not([type="hidden"]),
+[data-enhanced="true"] .cms-float__toolbar .cms-field > textarea {
+  min-inline-size: 4.4rem;
+  max-inline-size: 12rem;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-field > textarea {
+  min-block-size: 2.4rem;
+  resize: vertical;
+}
+
+/* The style details collapses to a small ribbon command rather than a form
+   section; opened, its controls flow as more ribbon items. */
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields {
+  flex-basis: 100%;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields > summary {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields > summary:hover {
+  border-color: var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__group {
+  flex-direction: row;
+  flex-basis: auto;
+  padding: 0;
+  border: 0;
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__items {
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+}
+
+[data-enhanced="true"] .cms-float__toolbar .cms-style-fields .ribbon__label {
+  display: none;
+}
+
 /* Source blocks keep their toolbar-level controls; the settings panel is for
    structured kinds. */
 [data-enhanced="true"] .cms-block-edit--source .cms-block-settings {

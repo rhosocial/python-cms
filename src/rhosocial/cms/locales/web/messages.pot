@@ -2669,3 +2669,9 @@ msgstr ""
 
 msgid "web.blocks.inline_code"
 msgstr ""
+
+msgid "web.editor.close"
+msgstr ""
+
+msgid "web.editor.inline_group"
+msgstr ""

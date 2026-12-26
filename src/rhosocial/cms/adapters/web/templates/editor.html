@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import block_label, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
+{% from "_macros.html" import block_label, block_ribbon, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
 {% from "_collection_macros.html" import role_label with context %}
 {% from "ui_parts.html" import ui_part %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
@@ -205,63 +205,10 @@
           <input type="hidden" name="block_extra" value='{{ row.extra | tojson }}'>
 
           <div class="cms-block-edit cms-block-edit--{{ row.edit_mode }}" id="block-edit-{{ row.id }}" data-block-edit>
-            {# One surface per block: the type ribbon, the style ribbon, and the
-               authored source. The rendered view above is the live preview. #}
-            <div class="ribbon ribbon--inline cms-quick" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
-              <div class="ribbon__group">
-                <div class="ribbon__items">
-                  {% if row.type == 'heading' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.heading_level") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_level" aria-label="{{ gettext("web.blocks.heading_level") }}">
-                      {% for level in range(1, 7) %}
-                      <option value="{{ level }}"{% if row.level == level %} selected{% endif %}>{{ level }}</option>
-                      {% endfor %}
-                    </select>
-                  </label>
-                  {% endif %}
-                  {% if row.type not in ('divider', 'group') %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.style_align") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_style_align" aria-label="{{ gettext("web.blocks.style_align") }}">
-                      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-                      <option value="start"{% if row.style_align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.style_align_start") }}</option>
-                      <option value="center"{% if row.style_align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.style_align_center") }}</option>
-                      <option value="end"{% if row.style_align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.style_align_end") }}</option>
-                    </select>
-                  </label>
-                  {% endif %}
-                  {% if row.type == 'code' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.common.language") }}</span>
-                    <input class="ribbon-select" type="text" data-cms-quick="block_language" value="{{ row.language or '' }}" maxlength="64" aria-label="{{ gettext("web.common.language") }}">
-                  </label>
-                  {% endif %}
-                  {% if row.type == 'latex' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.formula_layout") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_display" aria-label="{{ gettext("web.blocks.formula_layout") }}">
-                      <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
-                      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("web.blocks.formula_display") }}</option>
-                    </select>
-                  </label>
-                  {% endif %}
-                  {% if row.type == 'list' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.list_style") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_ordered" aria-label="{{ gettext("web.blocks.list_style") }}">
-                      <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
-                      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("web.blocks.list_numbered") }}</option>
-                    </select>
-                  </label>
-                  {% endif %}
-                  {% if row.edit_mode == 'inline' %}
-                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-math" title="{{ gettext("web.editor.insert_inline_math") }}" aria-label="{{ gettext("web.editor.insert_inline_math") }}">&#8721;</button>
-                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-bold" title="{{ gettext("web.blocks.inline_bold") }}" aria-label="{{ gettext("web.blocks.inline_bold") }}"><b>B</b></button>
-                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-italic" title="{{ gettext("web.blocks.inline_italic") }}" aria-label="{{ gettext("web.blocks.inline_italic") }}"><i>I</i></button>
-                  <button type="button" class="ribbon-btn cms-js-only" data-cms-quick-action="inline-code" title="{{ gettext("web.blocks.inline_code") }}" aria-label="{{ gettext("web.blocks.inline_code") }}"><code>&lt;/&gt;</code></button>
-                  {% endif %}
-                </div>
-                <span class="ribbon__label">{{ block_label(row.type) }}</span>
-              </div>
-            </div>
-            <div class="cms-block-settings" data-block-settings>
-              {{ typed_fields(row, "block") }}
+            {# One surface per block, as in the webui float: one ribbon (the type
+               controls and the block settings), the authored source, a close action. #}
+            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick data-block-settings role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+              {{ block_ribbon(row, typed_fields(row, "block")) }}
             </div>
             {% if row.edit_mode == 'inline' %}
             {{ hidden("block_text", row.text) }}
@@ -278,7 +225,7 @@
             {# The JS editor parses the source above into the AST stored here. #}
             {{ hidden("block_content", row.content_json if row.edit_mode == "inline" else "") }}
             <div class="cms-block-edit__actions">
-              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.done_editing") }}</button>
+              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
             </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
@@ -486,8 +433,8 @@
           {{ hidden("block_parent") }}
           <input type="hidden" name="block_extra" value="{}">
           <div class="cms-block-edit cms-block-edit--{{ entry.row.edit_mode }}" data-block-edit>
-            <div class="cms-block-settings" data-block-settings>
-              {{ typed_fields(entry.row, "block") }}
+            <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick data-block-settings role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
+              {{ block_ribbon(entry.row, typed_fields(entry.row, "block")) }}
             </div>
             {% if entry.row.edit_mode == 'inline' %}
             {{ hidden("block_text") }}
@@ -503,7 +450,7 @@
             {% endif %}
             {{ hidden("block_content") }}
             <div class="cms-block-edit__actions">
-              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.done_editing") }}</button>
+              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
             </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>

@@ -2662,3 +2662,9 @@ msgstr "Вставить формулу в строку"
 
 msgid "web.editor.block_action_insert_math"
 msgstr "Вставить формулу в строку (%(type)s %(number)s)"
+
+msgid "web.editor.close"
+msgstr "Закрыть"
+
+msgid "web.editor.inline_group"
+msgstr "В строке"

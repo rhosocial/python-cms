@@ -2645,3 +2645,9 @@ msgstr "斜体"
 
 msgid "web.blocks.inline_code"
 msgstr "代码"
+
+msgid "web.editor.close"
+msgstr "关闭"
+
+msgid "web.editor.inline_group"
+msgstr "行内"

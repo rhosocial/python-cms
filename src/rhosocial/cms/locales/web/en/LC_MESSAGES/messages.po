@@ -2653,3 +2653,9 @@ msgstr "Italic"
 
 msgid "web.blocks.inline_code"
 msgstr "Code"
+
+msgid "web.editor.close"
+msgstr "Close"
+
+msgid "web.editor.inline_group"
+msgstr "Inline"
