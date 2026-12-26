@@ -260,6 +260,12 @@
   text-align: start;
 }
 
+/* One alignment per column, carried as class tokens by the renderer. Logical
+   values, so a right-to-left article mirrors without overrides. */
+.cms-table .cms-align--start { text-align: start; }
+.cms-table .cms-align--center { text-align: center; }
+.cms-table .cms-align--end { text-align: end; }
+
 .cms-heading-1 { font-size: 1.6rem; }
 .cms-heading-2 { font-size: 1.35rem; }
 .cms-heading-3 { font-size: 1.15rem; }
@@ -1347,6 +1353,11 @@
 
 [data-enhanced="true"] .cms-float__more .cms-block-fields {
   display: grid;
+  /* The compact strip bottom-aligns controls; the floating settings panel is
+     a grid of fields, so every field starts on the same line -- a tall
+     textarea must not push its neighbours' labels down. */
+  align-items: start;
+  align-content: start;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: var(--space-2) var(--space-3);
 }

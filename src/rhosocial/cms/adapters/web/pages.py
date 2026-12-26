@@ -143,6 +143,7 @@ from ...services import CollectionChanges, CollectionMembership
 from ...settings import ArticleMetaField
 from ...views import SearchAnswerView, SearchHitView, SuggestionReviewView
 from ..feed import FeedChannel, FeedRenderer
+from ..identity.base import Principal
 from .base import BrowserIdentity, CsrfGuard, LoginRedirect, WebLinks
 from .filters import HeadlineMarkup, InlineDiffFilter
 from .forms import (
@@ -304,6 +305,30 @@ class OutlineEntry:
             for row in rows
             if row.type == "heading" and row.text.strip()
         )
+
+
+class OutlineView(BaseModel):
+    """One outline entry as the live refresh hands it to the browser."""
+
+    id: str
+    level: int
+    text: str
+
+
+class BlockViewsReply(BaseModel):
+    """The rendered projection after one working-copy save.
+
+    The browser edits fields; this reply carries the same rendering and
+    numbering the reading surface produces, so a control's effect is visible
+    without reloading the page. A heading change renumbers, so the outline
+    travels with it.
+    """
+
+    draft_revision: int | None
+    base_version_id: str
+    views: dict[str, str]
+    reference_targets: dict[str, str]
+    outline: tuple[OutlineView, ...]
 
 
 @dataclass(frozen=True)
@@ -2328,7 +2353,49 @@ class CmsWebSurface:
                 error=self.error_message(language, WebErrorStatus.code(exc)),
                 status=WebErrorStatus.of(exc),
             )
+        if request.headers.get("x-cms-views") == "1":
+            return await self._autosave_views(document_id, identity.principal, language)
         return self.redirect(f"/edit/{document_id}", autosaved="1")
+
+    async def _autosave_views(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        language: i18n.WebLanguage,
+    ) -> JSONResponse:
+        """The projection of the working copy, rendered as a reader sees it.
+
+        Every control writes a plain field; instead of teaching the browser to
+        imitate each renderer, one save re-renders every block with the same
+        renderer, numbering and references the article uses. The outline comes
+        with it because a heading's level renumbers the sections.
+        """
+        page = await self._pages.editor(document_id, principal)
+        rows = EditorRow.rows(page.blocks, page.media_urls)
+        plan, references = self.numbering(page.blocks)
+        renderer = BlockRenderer(
+            page.media_urls,
+            numbering=plan,
+            references=references,
+            article_language=page.document.language,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        )
+        reply = BlockViewsReply(
+            draft_revision=page.draft.revision if page.draft else None,
+            base_version_id=str(page.head.id) if page.head else "",
+            views={
+                block.id: renderer.render_blocks(BlockList(root=(self.canvas_block(block),)))
+                for block in page.blocks.walk()
+            },
+            reference_targets={
+                entry.block_id: target for target, entry in references.resolved.items()
+            },
+            outline=tuple(
+                OutlineView(id=entry.id, level=entry.level, text=entry.text)
+                for entry in OutlineEntry.entries(rows)
+            ),
+        )
+        return JSONResponse(reply.model_dump(mode="json"))
 
     async def _edit_tags(self, request: Request, document_id: UUID) -> Response:
         """Replace the editor's tag set; a classification, not a new version."""

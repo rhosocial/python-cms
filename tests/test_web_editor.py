@@ -203,6 +203,7 @@ class Editor:
         revision: int | None = None,
         base_version_id: str | None = None,
         operation: str = "",
+        headers: dict[str, str] | None = None,
         **extra: str,
     ) -> httpx.Response:
         data: dict[str, Any] = {
@@ -219,6 +220,7 @@ class Editor:
             f"{shell.base}/edit/{document_id}/autosave",
             data=data,
             cookies=shell.cookies(),
+            headers=headers,
         )
 
 
@@ -405,6 +407,84 @@ class TestBlockOperations:
         ]
         ids = blocks.ids()
         assert len(ids) == len(set(ids))
+
+
+class TestTableRibbonIcon:
+    """The table's own choices are ribbon commands, not a second form."""
+
+    async def test_the_header_row_is_a_ribbon_toggle(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = BlockList(root=(TableBlock(id="t1", header=("A", "B"), rows=(("1", "2"),)),))
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, blocks)
+                page = await client.get(
+                    f"{shell.base}/edit/{created['document']['id']}",
+                    cookies=shell.cookies(),
+                )
+
+        assert 'data-cms-quick-value="block_table_has_header"' in page.text
+        assert 'data-cms-toggle="1"' in page.text
+        # The settings band no longer repeats the choice as a select.
+        assert 'data-cms-quick="block_table_has_header"' not in page.text
+        # The delimiter stays a dropdown: CSV, TSV and semicolon are values,
+        # not commands with an obvious icon.
+        assert 'data-cms-quick="block_table_format"' in page.text
+
+
+class TestProjectionEnhancers:
+    """The editor imports KaTeX (with mhchem), Mermaid and SmilesDrawer on demand."""
+
+    async def test_the_editor_names_the_enhancer_modules(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = Samples.texts("A")
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, blocks)
+                page = await client.get(
+                    f"{shell.base}/edit/{created['document']['id']}",
+                    cookies=shell.cookies(),
+                )
+
+        assert 'data-math-module="' in page.text
+        assert 'data-mermaid-module="' in page.text
+        assert 'data-smiles-module="' in page.text
+        # Loading is on demand: no eager module script for the drawing bundles.
+        assert '<script type="module" src="/web-assets/smiles-init.js"' not in page.text
+
+
+class TestProjectionReply:
+    """A save can answer with the projection the article itself renders."""
+
+    async def test_a_save_returns_every_rendered_view(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = BlockList(root=Samples.every_type())
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, blocks)
+                document_id = created["document"]["id"]
+                reply = await Editor.submit(
+                    shell,
+                    client,
+                    document_id,
+                    blocks,
+                    headers={"X-CMS-Views": "1"},
+                )
+                assert reply.status_code == 200
+                assert reply.headers["content-type"].startswith("application/json")
+                payload = reply.json()
+
+        ids = {block.id for block in blocks.walk()}
+        assert ids <= set(payload["views"])
+        assert payload["draft_revision"] == 0
+        assert payload["base_version_id"]
+        # The reader's projection carries the numbering the editor must show.
+        assert "cms-section-number" in payload["views"]["h1"]
+        assert payload["outline"][0]["id"] == "h1"
+        assert payload["outline"][0]["level"] == 3
 
 
 class TestAutosaveVersusVersion:

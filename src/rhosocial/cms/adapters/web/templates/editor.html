@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ links.url('/web-assets/vendor/katex/katex.min.css') }}">
 <link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
 <script src="{{ links.url('/web-assets/tags.js') }}" defer data-tags-autocomplete="{{ links.url('/tags/autocomplete') }}"></script>
-<script type="module" src="{{ links.url('/web-assets/smiles-init.js') }}"></script>{% endblock %}
+{% endblock %}
 {% block body_class %}{{ ' cms-editor-page' }}{% endblock %}
 {% block main_class %}{{ ' cms-main--editor' }}{% endblock %}
 {% block topbar %}
@@ -179,7 +179,7 @@
         </span>
       </div>
 
-      <ol class="cms-block-list doc-blocks" data-block-list data-inline-targets='{{ reference_targets | tojson }}' aria-label="{{ gettext("web.editor.canvas_label") }}">
+      <ol class="cms-block-list doc-blocks" data-block-list data-inline-targets='{{ reference_targets | tojson }}' data-math-module="{{ links.url('/web-assets/math-init.js') }}" data-mermaid-module="{{ links.url('/web-assets/mermaid-init.js') }}" data-smiles-module="{{ links.url('/web-assets/smiles-init.js') }}" aria-label="{{ gettext("web.editor.canvas_label") }}">
         {% for row in rows %}
         <li class="cms-block{% if selected and row.id == selected.id %} is-selected{% endif %}" id="block-{{ row.id }}" draggable="true" data-block-id="{{ row.id }}" data-block-type="{{ row.type }}" data-block-parent="{{ row.parent }}" data-block-depth="{{ row.depth }}" data-block-row data-edit-mode="{{ row.edit_mode }}">
           <div class="cms-block-view" data-block-view tabindex="0" role="group" aria-label="{{ gettext("web.editor.block_view_name") % {"type": block_label(row.type), "number": row.index + 1, "total": rows | length} }}"{% if row.edit_mode == 'inline' %} data-inline-source="{{ row.content_json }}" data-inline-types="{{ row.inline_types | join(' ') }}"{% endif %}>

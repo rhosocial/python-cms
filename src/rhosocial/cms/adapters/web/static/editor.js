@@ -399,6 +399,57 @@
     }
   }
 
+  // The three projection enhancers (KaTeX with mhchem, Mermaid, SmilesDrawer)
+  // are ES modules. The editor imports each one on demand and runs its exported
+  // pass again after a view refresh, so a saved control is drawn -- not left as
+  // the server's MathML/source fallback.
+  const moduleCache = new Map();
+  const importModule = (url) => {
+    if (!url) return Promise.resolve(null);
+    if (!moduleCache.has(url)) {
+      moduleCache.set(
+        url,
+        import(url).catch(() => null)
+      );
+    }
+    return moduleCache.get(url);
+  };
+  const projectionUrls = () => {
+    const list = document.querySelector("[data-block-list]");
+    return {
+      math: list ? list.dataset.mathModule : "",
+      mermaid: list ? list.dataset.mermaidModule : "",
+      smiles: list ? list.dataset.smilesModule : "",
+    };
+  };
+  const typesetMath = (container) => {
+    const urls = projectionUrls();
+    if (!container || !urls.math) return;
+    void importModule(urls.math).then((module) => {
+      if (module && module.typeset) module.typeset(container);
+    });
+  };
+  const enhanceProjections = () => {
+    const list = document.querySelector("[data-block-list]");
+    if (!list) return;
+    const urls = projectionUrls();
+    if (urls.math) {
+      void importModule(urls.math).then((module) => {
+        if (module && module.typeset) module.typeset(list);
+      });
+    }
+    if (urls.mermaid && list.querySelector("[data-mermaid-source]")) {
+      void importModule(urls.mermaid).then((module) => {
+        if (module && module.renderDiagrams) module.renderDiagrams(list);
+      });
+    }
+    if (urls.smiles && list.querySelector("[data-smiles-source]")) {
+      void importModule(urls.smiles).then((module) => {
+        if (module && module.renderStructures) module.renderStructures(list);
+      });
+    }
+  };
+
   class CanvasEditor {
     constructor(list) {
       this.list = list;
@@ -595,15 +646,6 @@
       }
     }
 
-    async katex() {
-      if (this._katex) return this._katex;
-      if (!this._katexPromise) {
-        this._katexPromise = import("/web-assets/vendor/katex/katex.js")
-          .then((mod) => (this._katex = mod.default || mod))
-          .catch(() => null);
-      }
-      return this._katexPromise;
-    }
 
     // Every projection is derived from the source, so previewing an edit is
     // just re-deriving it. Inline prose, LaTeX and code can be rebuilt here;
@@ -702,32 +744,10 @@
       this.typeset(view);
     }
 
-    // KaTeX replaces the server's MathML fallback; an unsupported formula keeps
-    // its source instead of disappearing.
+    // KaTeX (with mhchem for \ce) replaces the server's fallback; an unsupported
+    // formula keeps its MathML or escaped source instead of disappearing.
     typeset(container) {
-      container.querySelectorAll(".cms-math").forEach((span) => {
-        const latex = span.dataset.latex;
-        if (latex === undefined) return;
-        const display = span.classList.contains("cms-math-display");
-        void this.katex().then((katex) => {
-          if (!katex) {
-            span.textContent = `$${latex}$`;
-            return;
-          }
-          try {
-            katex.render(latex, span, {
-              displayMode: display,
-              throwOnError: false,
-              trust: false,
-              strict: false,
-              output: "htmlAndMathml",
-            });
-            span.classList.add("cms-math--typeset");
-          } catch (error) {
-            span.textContent = `$${latex}$`;
-          }
-        });
-      });
+      typesetMath(container);
     }
 
     // A rendered formula is edited as `$...$` in the source; clicking it puts
@@ -838,6 +858,7 @@
   }
 
   const canvas = new CanvasEditor(list);
+  enhanceProjections();
   syncCanvas = () => canvas.syncAll();
   forgetCanvas = () => canvas.forget();
 
@@ -876,6 +897,16 @@
     if (!row) return;
     canvas.insertMath(row);
   });
+
+  // Any control inside a block's panel writes a document field; the payload is
+  // saved (and its projection refreshed) even for controls without a handler
+  // of their own -- a style role, a caption, a media id.
+  const panelEdited = (event) => {
+    if (!event.target.closest("[data-block-edit]")) return;
+    scheduleAutosave();
+  };
+  list.addEventListener("input", panelEdited);
+  list.addEventListener("change", panelEdited);
 
   list.addEventListener("click", (event) => {
     const math = event.target.closest(".cms-math");
@@ -1067,11 +1098,18 @@
   const mirrorField = (row, name, value) => {
     const field = row.querySelector(`[name="${name}"]`);
     if (!field) return;
-    // Alignment lives in the projection, so it can be shown immediately; the
-    // rest of the projection is re-derived on the next autosave.
+    // Alignment lives on the block's styled wrapper (the element the stylesheet
+    // reads), not on the outer canvas view: writing the view's own text-align
+    // is invisible while the wrapper still carries its attribute.
     if (name === "block_style_align") {
       const view = row.querySelector("[data-block-view]");
-      if (view) view.style.textAlign = value || "";
+      const styled = view ? view.querySelector(".cms-block--styled") : null;
+      if (styled) {
+        if (value) styled.setAttribute("data-style-align", value);
+        else styled.removeAttribute("data-style-align");
+      } else if (view) {
+        view.style.textAlign = value || "";
+      }
     }
     if (field.value === value) return;
     field.value = value;
@@ -1118,10 +1156,15 @@
     if (!row) return;
     event.preventDefault();
     const name = segment.dataset.cmsQuickValue;
+    // A one-button group (the table's header row) toggles: pressing it again
+    // clears the value, the same field the form already submits.
+    const toggle = segment.dataset.cmsToggle === "1";
+    const value = toggle && segment.getAttribute("aria-pressed") === "true" ? "" : segment.dataset.value;
     row.querySelectorAll(`[data-cms-quick-value="${name}"]`).forEach((button) => {
-      button.setAttribute("aria-pressed", String(button === segment));
+      const pressed = toggle ? value !== "" : button === segment;
+      button.setAttribute("aria-pressed", String(pressed));
     });
-    mirrorField(row, name, segment.dataset.value);
+    mirrorField(row, name, value);
   });
 
   // The ribbon's dialog launcher opens the advanced fields as a sibling band
@@ -1280,6 +1323,57 @@
     }
   };
 
+  // The projection the server rendered after the save: swap each view whose
+  // HTML changed, rebuild the outline (a heading's level renumbers it) and
+  // store the new revision. This is why every control is WYSIWYG: the browser
+  // never imitates a renderer, it shows the one the article itself uses.
+  const renderOutline = (entries) => {
+    if (!entries) return;
+    const listNode = document.querySelector(".outline-list");
+    if (!listNode) return;
+    const current = listNode.querySelector('[aria-current="true"]');
+    const currentId = current ? current.dataset.outlineTarget : "";
+    listNode.replaceChildren(
+      ...entries.map((entry) => {
+        const level = Math.min(6, Math.max(1, Number(entry.level) || 2));
+        const item = document.createElement("li");
+        item.className = "outline-list__item outline-list__item--" + level;
+        const link = document.createElement("a");
+        link.className = "outline-link";
+        link.href = "#block-" + entry.id;
+        link.dataset.outlineTarget = entry.id;
+        link.textContent = entry.text;
+        if (entry.id === currentId) link.setAttribute("aria-current", "true");
+        item.append(link);
+        return item;
+      })
+    );
+  };
+
+  const applyViews = (reply) => {
+    if (!reply) return;
+    const views = reply.views || {};
+    Object.keys(views).forEach((id) => {
+      const row = document.querySelector('[data-block-row][data-block-id="' + CSS.escape(id) + '"]');
+      const view = row ? row.querySelector("[data-block-view]") : null;
+      if (view && view.innerHTML !== views[id]) view.innerHTML = views[id];
+    });
+    if (reply.reference_targets) {
+      const targets = document.querySelector("[data-block-list]");
+      if (targets) targets.dataset.inlineTargets = JSON.stringify(reply.reference_targets);
+    }
+    renderOutline(reply.outline);
+    enhanceProjections();
+    const revision = form.querySelector("[data-draft-revision]");
+    const base = form.querySelector("[data-base-version]");
+    if (revision && reply.draft_revision !== null && reply.draft_revision !== undefined) {
+      revision.value = String(reply.draft_revision);
+    }
+    if (base && reply.base_version_id !== null && reply.base_version_id !== undefined) {
+      base.value = reply.base_version_id;
+    }
+  };
+
   const absorbRevision = (text) => {
     const parsed = new DOMParser().parseFromString(text, "text/html");
     const revision = parsed.querySelector("[data-draft-revision]");
@@ -1393,13 +1487,19 @@
         body: new FormData(form),
         credentials: "same-origin",
         redirect: "follow",
+        headers: { "X-CMS-Views": "1" },
       });
       const text = await response.text();
       if (response.ok) {
         status.textContent = messages.saved;
         if (conflict) conflict.hidden = true;
         if (conflictActions) conflictActions.hidden = true;
-        absorbRevision(text);
+        const type = response.headers.get("content-type") || "";
+        if (type.includes("application/json")) {
+          applyViews(JSON.parse(text));
+        } else {
+          absorbRevision(text);
+        }
       } else if (response.status === 409) {
         // Keep the local edits: the server's working copy is never pasted
         // over the canvas, and the stale revision is not absorbed.

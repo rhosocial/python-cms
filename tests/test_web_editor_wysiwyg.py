@@ -450,3 +450,45 @@ class TestFloatingEditor:
         assert "pendingSave" in script
         assert "if (saving) {" in script
         assert "await autosave();" in script
+
+    def test_a_control_change_refreshes_the_projection(self) -> None:
+        """Every panel control shows its effect: one save returns the views."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert 'headers: { "X-CMS-Views": "1" }' in script
+        assert "applyViews(JSON.parse(text))" in script
+        assert "renderOutline(reply.outline)" in script
+        assert "const panelEdited" in script
+        # Alignment targets the styled wrapper, the element the CSS reads.
+        mirror = script[script.index("const mirrorField") :]
+        mirror = mirror[: mirror.index("\n  };")]
+        assert 'view.querySelector(".cms-block--styled")' in mirror
+        assert 'setAttribute("data-style-align", value)' in mirror
+
+    def test_a_one_button_group_toggles_itself_off(self) -> None:
+        """The table's header command is a toggle, not a pressed radio."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert 'segment.dataset.cmsToggle === "1"' in script
+        assert (
+            'const value = toggle && segment.getAttribute("aria-pressed") === "true" ? ""' in script
+        )
+
+    def test_a_refreshed_view_is_drawn_not_left_as_a_fallback(self) -> None:
+        """A swapped-in projection re-runs the math, diagram and structure passes."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert "const enhanceProjections" in script
+        assert "module.renderDiagrams" in script
+        assert "module.renderStructures" in script
+        assert "module.typeset" in script
+        swap = script[script.index("const applyViews") :]
+        swap = swap[: swap.index("\n  };")]
+        assert "enhanceProjections();" in swap
+        # The enhancers are drawn once on load as well.
+        assert "const canvas = new CanvasEditor(list);\n  enhanceProjections();" in script
+
+    def test_each_enhancer_exports_its_pass(self) -> None:
+        for name in ("math-init.js", "mermaid-init.js", "smiles-init.js"):
+            text = (SCRIPT.parent / name).read_text(encoding="utf-8")
+            assert "export function" in text or "export async function" in text, name

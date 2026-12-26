@@ -5,13 +5,15 @@
 // source fallback underneath; this module replaces the fallback with the SVG
 // in place, and leaves it untouched when rendering fails or scripts are off.
 //
-// Only pages whose block view contains a diagram load this file; the script
-// tag is emitted by the reading/preview templates when they find
-// `data-mermaid-source`.
+// The pass is exported because the editor replaces a block's view with the
+// projection the server just rendered and calls it again over that subtree;
+// containers already drawn are skipped, so re-running never doubles a diagram.
 
 import mermaid from "./vendor/mermaid/mermaid.esm.min.js";
 
 const SOURCE_ATTRIBUTE = "data-mermaid-source";
+const RENDERED_CLASS = "cms-mermaid--rendered";
+const FAILED_CLASS = "cms-mermaid--failed";
 
 function preferredTheme() {
   const scheme = document.documentElement.dataset.scheme || "auto";
@@ -35,21 +37,32 @@ mermaid.initialize({
 
 let counter = 0;
 
-for (const container of document.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)) {
-  const source = container.getAttribute(SOURCE_ATTRIBUTE) || "";
-  if (!source.trim()) {
-    continue;
-  }
-  counter += 1;
-  const id = `cms-mermaid-${counter}`;
-  try {
-    const rendered = await mermaid.render(id, source);
-    // The SVG is inserted after the sanitised source, by our own module: the
-    // server allowlist never admits SVG, so this is the only path an SVG can
-    // take into the page.
-    container.innerHTML = rendered.svg;
-    container.classList.add("cms-mermaid--rendered");
-  } catch (error) {
-    container.classList.add("cms-mermaid--failed");
+export async function renderDiagrams(root = document) {
+  for (const container of root.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)) {
+    if (container.classList.contains(RENDERED_CLASS) || container.dataset.mermaidPending === "1") {
+      continue;
+    }
+    const source = container.getAttribute(SOURCE_ATTRIBUTE) || "";
+    if (!source.trim()) {
+      continue;
+    }
+    container.dataset.mermaidPending = "1";
+    counter += 1;
+    const id = `cms-mermaid-${counter}`;
+    try {
+      const rendered = await mermaid.render(id, source);
+      // The SVG is inserted after the sanitised source, by our own module: the
+      // server allowlist never admits SVG, so this is the only path an SVG can
+      // take into the page.
+      container.innerHTML = rendered.svg;
+      container.classList.add(RENDERED_CLASS);
+      container.classList.remove(FAILED_CLASS);
+    } catch (error) {
+      container.classList.add(FAILED_CLASS);
+    } finally {
+      delete container.dataset.mermaidPending;
+    }
   }
 }
+
+void renderDiagrams();

@@ -67,26 +67,45 @@ const draw = (target, tree) => {
   if (fallback) fallback.remove();
 };
 
-for (const target of document.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)) {
-  const source = (target.getAttribute(SOURCE_ATTRIBUTE) || "").trim();
-  const notation = (target.getAttribute(NOTATION_ATTRIBUTE) || "").toLowerCase();
-  if (notation !== "smiles" || !source) {
-    markFailed(target);
-    continue;
-  }
-  try {
-    SmilesDrawer.parse(
-      source,
-      (tree) => {
-        try {
-          draw(target, tree);
-        } catch (error) {
+//: Draw every structure in one subtree. The editor replaces a block's view
+//: with the projection the server just rendered and calls this again over it;
+//: an already drawn structure is skipped, so a refresh never doubles a SVG.
+export function renderStructures(root = document) {
+  for (const target of root.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)) {
+    if (target.classList.contains("cms-chem--drawn") || target.dataset.chemPending === "1") {
+      continue;
+    }
+    const source = (target.getAttribute(SOURCE_ATTRIBUTE) || "").trim();
+    const notation = (target.getAttribute(NOTATION_ATTRIBUTE) || "").toLowerCase();
+    if (notation !== "smiles" || !source) {
+      markFailed(target);
+      continue;
+    }
+    target.dataset.chemPending = "1";
+    const settle = () => {
+      delete target.dataset.chemPending;
+    };
+    try {
+      SmilesDrawer.parse(
+        source,
+        (tree) => {
+          try {
+            draw(target, tree);
+          } catch (error) {
+            markFailed(target);
+          }
+          settle();
+        },
+        () => {
           markFailed(target);
+          settle();
         }
-      },
-      () => markFailed(target)
-    );
-  } catch (error) {
-    markFailed(target);
+      );
+    } catch (error) {
+      markFailed(target);
+      settle();
+    }
   }
 }
+
+renderStructures();

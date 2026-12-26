@@ -96,6 +96,7 @@
                     <option value="tsv"{% if row.table_format == 'tsv' %} selected{% endif %}>{{ gettext("web.blocks.table_format_tsv") }}</option>
                     <option value="semicolon"{% if row.table_format == 'semicolon' %} selected{% endif %}>{{ gettext("web.blocks.table_format_semicolon") }}</option>
                   </select>
+                  <button type="button" class="ribbon-btn ribbon-btn--icon" data-cms-quick-value="block_table_has_header" data-cms-toggle="1" data-value="1" aria-pressed="{{ 'true' if row.table_has_header else 'false' }}" title="{{ gettext("web.blocks.table_first_row_header") }}" aria-label="{{ gettext("web.blocks.table_first_row_header") }}"><svg class="ribbon-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2.3" y="3.3" width="11.4" height="9.4" rx="1.2"/><path d="M2.3 6.4h11.4M2.3 9.4h11.4" stroke-width="1"/><path d="M4.3 4.9h7.4" stroke-width="1.8"/></svg></button>
                   {% endif %}
                   {% if row.type not in ('divider', 'group') %}
                   <span class="cms-ribbon-pair" role="group" aria-label="{{ gettext("web.blocks.style_align") }}">
@@ -358,12 +359,6 @@
   {% endif %}
 
   {% if row.type == 'table' %}
-  <label class="cms-field"><span>{{ gettext("web.blocks.table_first_row_header") }}</span>
-    <select data-cms-quick="block_table_has_header" aria-label="{{ gettext("web.blocks.table_first_row_header") }}">
-      <option value="">{{ gettext("web.blocks.table_no_header") }}</option>
-      <option value="1"{% if row.table_has_header %} selected{% endif %}>{{ gettext("web.blocks.table_with_header") }}</option>
-    </select>
-  </label>
   <label class="cms-field"><span>{{ gettext("web.blocks.table_caption") }}</span>
     <input type="text" name="{{ prefix }}_table_caption" value="{{ row.table_caption }}">
   </label>
