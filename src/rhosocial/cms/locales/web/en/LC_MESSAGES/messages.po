@@ -2698,3 +2698,78 @@ msgstr "Header"
 
 msgid "web.blocks.table_no_header"
 msgstr "No header"
+
+msgid "web.editor.session_title"
+msgstr "Editing session · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "A document is edited in a session. Only the browser that holds it can write; another browser can take it over."
+
+msgid "web.editor.session_hint"
+msgstr "Taking over stops the other device from writing. Discarding drops the working copy; the session stays as history."
+
+msgid "web.editor.session_status_open"
+msgstr "Being edited"
+
+msgid "web.editor.session_status_stale"
+msgstr "Outdated"
+
+msgid "web.editor.session_status_committed"
+msgstr "Saved"
+
+msgid "web.editor.session_status_discarded"
+msgstr "Discarded"
+
+msgid "web.editor.session_current"
+msgstr "This browser"
+
+msgid "web.editor.session_creator"
+msgstr "Started by"
+
+msgid "web.editor.session_last_active"
+msgstr "Last active"
+
+msgid "web.editor.session_continue"
+msgstr "Continue"
+
+msgid "web.editor.session_takeover"
+msgstr "Take over"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "I understand the other device will stop writing."
+
+msgid "web.editor.session_discard"
+msgstr "Discard"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "I understand the working copy will be dropped."
+
+msgid "web.editor.session_stale_hint"
+msgstr "The document has a newer version; this copy is read-only."
+
+msgid "web.editor.session_empty"
+msgstr "No editing sessions yet."
+
+msgid "web.editor.session_begin"
+msgstr "Start editing"
+
+msgid "web.editor.session_state"
+msgstr "Editing · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "Taken over by %(client)s at %(when)s. This copy can no longer be saved."
+
+msgid "web.editor.session_flush_failed"
+msgstr "The current copy could not be saved; no version was created."
+
+msgid "web.editor.session_reload"
+msgstr "Open the current session"
+
+msgid "web.editor.session_gone"
+msgstr "That editing session no longer exists."
+
+msgid "web.editor.session_held"
+msgstr "Another device holds this session. Take it over to continue here."
+
+msgid "web.editor.session_conflict"
+msgstr "This document already has an open editing session. Take it over or discard it."

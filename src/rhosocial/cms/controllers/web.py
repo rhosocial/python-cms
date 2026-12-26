@@ -88,11 +88,13 @@ from ..domain import (
     DocumentStatus,
     DocumentVersion,
     Draft,
+    EditingSession,
     EmbedBlock,
     FileBlock,
     Finding,
     HeadingBlock,
     ImageBlock,
+    IssuedSession,
     LatexBlock,
     ListBlock,
     Locale,
@@ -109,6 +111,7 @@ from ..domain import (
     SearchMode,
     SearchPlanner,
     SearchSort,
+    SessionClient,
     SetDocumentMeta,
     TableBlock,
     Tag,
@@ -140,6 +143,8 @@ from ..errors import (
     AutosaveConflictError,
     CollectionNotFoundError,
     DocumentNotFoundError,
+    EditingSessionNotFoundError,
+    EditingSessionSupersededError,
     TurnNotFoundError,
     VersionNotFoundError,
 )
@@ -174,6 +179,7 @@ from ..views import (
     DocumentTagsView,
     DocumentView,
     DraftView,
+    EditingSessionStateView,
     NarrationView,
     PublicationView,
     SearchResultListView,
@@ -247,6 +253,8 @@ class WebEditorPage(BaseModel):
     tag_suggestions: tuple[TagView, ...] = ()
     findings: tuple[Finding, ...] = ()
     a11y_gate: AccessibilityGate = AccessibilityGate.WARN
+    session: EditingSession | None = None
+    sessions: tuple[EditingSession, ...] = ()
 
 
 class WebTagSummary(BaseModel):
@@ -1226,13 +1234,39 @@ class WebPagesController:
             ),
         )
 
-    async def editor(self, document_id: UUID, principal: Principal) -> WebEditorPage:
-        """The editor's working state: draft if any, else the head."""
+    async def editor(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        *,
+        session_id: UUID | None = None,
+    ) -> WebEditorPage:
+        """The editor's working state: this session's draft if any, else the head.
+
+        Without a session id the page is the picker: the document's sessions are
+        listed and no draft is exposed. With one, the draft is exposed only when
+        that session is open and owns it; a stale or foreign session is a
+        read-only view of its metadata, never a writable form.
+        """
         editor = await self._services.documents.editor(document_id, viewer=self.viewer(principal))
-        draft = await self._services.drafts.current(document_id)
+        sessions = await self._services.editing_sessions.for_document(document_id)
+        session = next((item for item in sessions if item.id == session_id), None)
+        stored = await self._services.drafts.current(document_id)
+        draft = (
+            stored
+            if session is not None
+            and session.is_open
+            and stored is not None
+            and stored.session_id == session.id
+            else None
+        )
         publication = await self._services.publications.active(document_id, self.CHANNEL)
         head = editor.history.latest()
-        blocks = draft.blocks if draft is not None else (head.blocks if head else BlockList.empty())
+        blocks = (
+            draft.blocks
+            if draft is not None
+            else (head.blocks if head is not None else BlockList.empty())
+        )
         viewer = self.viewer(principal)
         suggestions = await self._services.tags.list(
             TagListInput(limit=20, include_empty=True),
@@ -1253,6 +1287,92 @@ class WebPagesController:
                 head.blocks if head is not None else blocks
             ).findings,
             a11y_gate=self._services.publications.gate,
+            session=session,
+            sessions=sessions,
+        )
+
+    async def begin_editing(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        *,
+        base_version_id: UUID | None,
+        client: SessionClient,
+    ) -> IssuedSession:
+        """Open the document's editing session for this browser."""
+        await self._services.documents.editor(document_id, viewer=self.viewer(principal))
+        return await self._services.editing_sessions.begin(
+            document_id,
+            principal.subject,
+            base_version_id=base_version_id,
+            client=client,
+        )
+
+    async def take_over_editing(
+        self,
+        session_id: UUID,
+        principal: Principal,
+        *,
+        client: SessionClient,
+    ) -> IssuedSession:
+        """Take an open session over; the previous holder loses the write right."""
+        session = await self._services.editing_sessions.get(session_id)
+        if session is None:
+            raise EditingSessionNotFoundError(session_id)
+        await self._services.documents.editor(session.document_id, viewer=self.viewer(principal))
+        return await self._services.editing_sessions.resume(
+            session_id, principal.subject, client=client
+        )
+
+    async def discard_editing(
+        self,
+        session_id: UUID,
+        principal: Principal,
+        *,
+        client: SessionClient,
+    ) -> EditingSession:
+        """Abandon the working copy of an open session."""
+        session = await self._services.editing_sessions.get(session_id)
+        if session is None:
+            raise EditingSessionNotFoundError(session_id)
+        await self._services.documents.editor(session.document_id, viewer=self.viewer(principal))
+        return await self._services.editing_sessions.discard(
+            session_id, principal.subject, client=client
+        )
+
+    async def verify_editing(self, session_id: UUID, secret: str) -> EditingSession:
+        """The open session this browser's holder secret still controls."""
+        return await self._services.editing_sessions.verify(session_id, secret)
+
+    async def editing_state(self, session_id: UUID, secret: str | None) -> EditingSessionStateView:
+        """Whether this browser still holds the session, for the focus check."""
+        session = await self._services.editing_sessions.get(session_id)
+        if session is None:
+            return EditingSessionStateView(
+                session_id=session_id,
+                status="missing",
+                is_holder=False,
+                holder_label=None,
+                client_description=None,
+                masked_ip=None,
+                last_seen_at=self._services.editing_sessions.clock_now(),
+            )
+        is_holder = False
+        if secret and session.is_open:
+            try:
+                await self._services.editing_sessions.verify(session_id, secret)
+                is_holder = True
+            except EditingSessionSupersededError:
+                is_holder = False
+        client = session.holder.client
+        return EditingSessionStateView(
+            session_id=session.id,
+            status=session.status.value,
+            is_holder=is_holder,
+            holder_label=client.label,
+            client_description=client.short_name(client.user_agent),
+            masked_ip=client.masked_ip,
+            last_seen_at=session.holder.seen_at,
         )
 
     async def assign_tags(
@@ -1334,6 +1454,9 @@ class WebPagesController:
         document_id: UUID,
         principal: Principal,
         form: AutosaveForm,
+        *,
+        session_id: UUID | None = None,
+        holder_secret: str | None = None,
     ) -> DraftView:
         """Store the edited working copy; this never creates a version."""
         await self._services.documents.editor(document_id, viewer=self.viewer(principal))
@@ -1352,7 +1475,11 @@ class WebPagesController:
         )
         try:
             outcome = await self._services.drafts.apply_commands(
-                document_id, batch, actor=principal.subject
+                document_id,
+                batch,
+                actor=principal.subject,
+                session_id=session_id,
+                holder=holder_secret,
             )
         except RevisionConflictError as exc:
             # The form path has always reported a stale autosave revision as
@@ -1399,6 +1526,9 @@ class WebPagesController:
         document_id: UUID,
         principal: Principal,
         payload: CommandBatchInput,
+        *,
+        session_id: UUID | None = None,
+        holder_secret: str | None = None,
     ) -> CommandResultView:
         """Apply the editor's command batch; this never creates a version."""
         await self._services.documents.editor(document_id, viewer=self.viewer(principal))
@@ -1406,6 +1536,8 @@ class WebPagesController:
             document_id,
             payload.to_batch(principal.subject),
             actor=principal.subject,
+            session_id=session_id,
+            holder=holder_secret,
         )
         return CommandResultView.from_result(outcome.result)
 
@@ -1484,6 +1616,9 @@ class WebPagesController:
         *,
         expected_revision: int | None,
         note: str | None,
+        session_id: UUID | None = None,
+        holder_secret: str | None = None,
+        expected_draft_revision: int | None = None,
     ) -> DocumentDetailView:
         """Promote the working copy into one immutable version."""
         await self._services.documents.editor(document_id, viewer=self.viewer(principal))
@@ -1492,6 +1627,9 @@ class WebPagesController:
                 document_id=document_id,
                 expected_revision=expected_revision,
                 note=note,
+                session_id=session_id,
+                holder=holder_secret,
+                expected_draft_revision=expected_draft_revision,
             ),
             actor=principal.subject,
         )

@@ -2721,3 +2721,78 @@ msgstr "مع عنوان"
 
 msgid "web.blocks.table_no_header"
 msgstr "بلا عنوان"
+
+msgid "web.editor.session_title"
+msgstr "جلسة تحرير · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "يُحرَّر المستند في جلسة تحرير. المتصفح الذي يحمل الجلسة فقط يمكنه الكتابة؛ ويمكن لمتصفح آخر أن يتولّاها."
+
+msgid "web.editor.session_hint"
+msgstr "التولّي يوقف الكتابة على الجهاز الآخر؛ والتخلي يسقط النسخة العاملة وتبقى الجلسة سجلًّا."
+
+msgid "web.editor.session_status_open"
+msgstr "قيد التحرير"
+
+msgid "web.editor.session_status_stale"
+msgstr "قديمة"
+
+msgid "web.editor.session_status_committed"
+msgstr "محفوظة"
+
+msgid "web.editor.session_status_discarded"
+msgstr "متخلى عنها"
+
+msgid "web.editor.session_current"
+msgstr "هذا المتصفح"
+
+msgid "web.editor.session_creator"
+msgstr "بدأها"
+
+msgid "web.editor.session_last_active"
+msgstr "آخر نشاط"
+
+msgid "web.editor.session_continue"
+msgstr "متابعة"
+
+msgid "web.editor.session_takeover"
+msgstr "تولّي"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "أفهم أن الجهاز الآخر سيتوقف عن الكتابة."
+
+msgid "web.editor.session_discard"
+msgstr "تخلي"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "أفهم أن النسخة العاملة ستُسقط."
+
+msgid "web.editor.session_stale_hint"
+msgstr "للمستند نسخة أحدث؛ هذه النسخة للقراءة فقط."
+
+msgid "web.editor.session_empty"
+msgstr "لا توجد جلسات تحرير بعد."
+
+msgid "web.editor.session_begin"
+msgstr "ابدأ التحرير"
+
+msgid "web.editor.session_state"
+msgstr "تحرير · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "تولّاها %(client)s في %(when)s. لم تعد هذه النسخة قابلة للحفظ."
+
+msgid "web.editor.session_flush_failed"
+msgstr "تعذّر حفظ النسخة الحالية؛ لم تُنشأ نسخة."
+
+msgid "web.editor.session_reload"
+msgstr "افتح الجلسة الحالية"
+
+msgid "web.editor.session_gone"
+msgstr "جلسة التحرير هذه لم تعد موجودة."
+
+msgid "web.editor.session_held"
+msgstr "جهاز آخر يحمل هذه الجلسة. تولَّها للمتابعة هنا."
+
+msgid "web.editor.session_conflict"
+msgstr "لهذا المستند جلسة تحرير مفتوحة؛ تولَّها أو تخلى عنها."

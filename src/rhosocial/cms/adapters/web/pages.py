@@ -84,6 +84,7 @@ from ...domain import (
     PolicyDeniedError,
     SearchMode,
     SearchSort,
+    SessionClient,
     TableBlock,
     TextBlock,
     UnknownBlockError,
@@ -117,6 +118,10 @@ from ...errors import (
     DocumentNotFoundError,
     DraftNotFoundError,
     DuplicateCollectionMemberError,
+    EditingSessionClosedError,
+    EditingSessionConflictError,
+    EditingSessionNotFoundError,
+    EditingSessionSupersededError,
     MetadataError,
     NestedCollectionError,
     PublicationConflictError,
@@ -163,6 +168,7 @@ from .forms import (
 )
 from .permissions import PermissionsCatalogue
 from .render import BlockRenderer
+from .session import EditorSessionsCookie
 
 __all__ = ["CmsWebSurface"]
 
@@ -470,11 +476,15 @@ class WebErrorStatus:
         CollectionNotFoundError,
         CollectionMemberNotFoundError,
         TurnNotFoundError,
+        EditingSessionNotFoundError,
     )
     CONFLICT: tuple[type[Exception], ...] = (
         StaleVersionError,
         RevisionConflictError,
         AutosaveConflictError,
+        EditingSessionClosedError,
+        EditingSessionSupersededError,
+        EditingSessionConflictError,
         PublicationStateError,
         PublicationConflictError,
         StaleSuggestionError,
@@ -1376,6 +1386,14 @@ class CmsWebSurface:
             return domain.gettext("domain.accessibility.gate")
         if code == "accessibility_acknowledgement":
             return domain.gettext("domain.accessibility.acknowledgement")
+        if code == "editing_session_not_found":
+            return language.gettext("web.editor.session_gone")
+        if code == "editing_session_closed":
+            return language.gettext("web.editor.session_held")
+        if code == "editing_session_superseded":
+            return language.gettext("web.editor.session_held")
+        if code == "editing_session_conflict":
+            return language.gettext("web.editor.session_conflict")
         return language.gettext("web.errors.unexpected")
 
     def csrf_page(
@@ -1468,6 +1486,30 @@ class CmsWebSurface:
         )
         add("/tags/{tag_id}", self._tag_detail, methods=["GET"], name="cms_web_tag")
         add("/edit/{document_id}", self._editor, methods=["GET"], name="cms_web_editor")
+        add(
+            "/edit/{document_id}/session/begin",
+            self._session_begin,
+            methods=["POST"],
+            name="cms_web_session_begin",
+        )
+        add(
+            "/edit/{document_id}/session/{session_id}/takeover",
+            self._session_takeover,
+            methods=["POST"],
+            name="cms_web_session_takeover",
+        )
+        add(
+            "/edit/{document_id}/session/{session_id}/discard",
+            self._session_discard,
+            methods=["POST"],
+            name="cms_web_session_discard",
+        )
+        add(
+            "/edit/{document_id}/session-state",
+            self._session_state,
+            methods=["GET"],
+            name="cms_web_session_state",
+        )
         add(
             "/edit/{document_id}/assist",
             self._assist,
@@ -1936,21 +1978,318 @@ class CmsWebSurface:
         identity = await self.identity(request)
         if identity is None:
             return self.login_redirect(request)
+        raw_session = request.query_params.get("session") or ""
         try:
-            page = await self._pages.editor(document_id, identity.principal)
+            session_id = UUID(raw_session) if raw_session else None
+        except ValueError:
+            return await self._editor_session_page(
+                request,
+                await self._pages.editor(document_id, identity.principal),
+                identity,
+                language,
+                notice=language.gettext("web.editor.session_gone"),
+            )
+        try:
+            page = await self._pages.editor(document_id, identity.principal, session_id=session_id)
         except CmsError as exc:
             return self.error_page(request, exc, language=language, identity=identity)
+        notice = self.notice(language, request)
+        if session_id is None:
+            open_sessions = [item for item in page.sessions if item.is_open]
+            if not open_sessions:
+                # The first browser on a document starts its session here. The
+                # page is rendered directly (a GET must not redirect a client
+                # that does not follow redirects), and the cookie carries the
+                # holder secret for every later write.
+                issued = await self._pages.begin_editing(
+                    document_id,
+                    identity.principal,
+                    base_version_id=None,
+                    client=self._editor_client(request),
+                )
+                entries = EditorSessionsCookie.with_secret(
+                    self._session_cookie(request), issued.session.id, issued.secret
+                )
+                page = await self._pages.editor(
+                    document_id, identity.principal, session_id=issued.session.id
+                )
+                response = await self._editor_page(
+                    request,
+                    page,
+                    identity,
+                    language,
+                    notice=notice,
+                    tab=request.query_params.get("tab", "chat"),
+                    selected_id=request.query_params.get("block") or None,
+                )
+                return self._set_session_cookie(response, entries, request)
+            open_session = open_sessions[0]
+            secret = EditorSessionsCookie.secret(self._session_cookie(request), open_session.id)
+            if secret:
+                try:
+                    await self._pages.verify_editing(open_session.id, secret)
+                except CmsError:
+                    secret = None
+            if not secret:
+                return await self._editor_session_page(
+                    request,
+                    page,
+                    identity,
+                    language,
+                    notice=language.gettext("web.editor.session_held"),
+                )
+            page = await self._pages.editor(
+                document_id, identity.principal, session_id=open_session.id
+            )
+            return await self._editor_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=notice,
+                tab=request.query_params.get("tab", "chat"),
+                selected_id=request.query_params.get("block") or None,
+            )
+        session = page.session
+        if session is None:
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=language.gettext("web.editor.session_gone"),
+            )
+        if not session.is_open:
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=self._session_status_notice(language, session),
+            )
+        secret = EditorSessionsCookie.secret(self._session_cookie(request), session.id)
+        if not secret:
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=language.gettext("web.editor.session_held"),
+            )
+        try:
+            await self._pages.verify_editing(session.id, secret)
+        except CmsError:
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=language.gettext("web.editor.session_held"),
+            )
         return await self._editor_page(
             request,
             page,
             identity,
             language,
-            notice=self.notice(language, request),
+            notice=notice,
             tab=request.query_params.get("tab", "chat"),
             selected_id=request.query_params.get("block") or None,
         )
 
     EDITOR_TABS: tuple[str, ...] = ("chat", "inspector", "meta", "a11y", "history")
+
+    @staticmethod
+    def _session_status_notice(language: i18n.WebLanguage, session: object) -> str:
+        """The notice a closed session earns on the picker."""
+        status = getattr(getattr(session, "status", None), "value", "")
+        if status == "stale":
+            return language.gettext("web.editor.session_stale_hint")
+        return language.gettext("web.editor.session_gone")
+
+    def _session_cookie(self, request: Request) -> str | None:
+        return request.cookies.get(EditorSessionsCookie.NAME)
+
+    def _set_session_cookie(
+        self,
+        response: Response,
+        entries: dict[str, str],
+        request: Request,
+    ) -> Response:
+        """Persist the per-browser holder secrets; never readable by scripts."""
+        response.set_cookie(
+            EditorSessionsCookie.NAME,
+            EditorSessionsCookie.render(entries),
+            max_age=30 * 24 * 60 * 60,
+            httponly=True,
+            samesite="lax",
+            secure=request.url.scheme == "https",
+            path=self._links.base_path or "/",
+        )
+        return response
+
+    @staticmethod
+    def _editor_client(request: Request, label: str | None = None) -> SessionClient:
+        """The client metadata a session records: recognition, never identity."""
+        user_agent = request.headers.get("user-agent")
+        forwarded = request.headers.get("x-forwarded-for", "")
+        address = (
+            forwarded.split(",")[0].strip()
+            if forwarded
+            else (request.client.host if request.client else None)
+        )
+        return SessionClient(
+            label=label or SessionClient.short_name(user_agent),
+            user_agent=user_agent,
+            ip=address,
+        )
+
+    async def _editor_session_page(
+        self,
+        request: Request,
+        page: Any,
+        identity: BrowserIdentity,
+        language: i18n.WebLanguage,
+        *,
+        notice: str | None = None,
+        error: str | None = None,
+        status: int = 200,
+    ) -> HTMLResponse:
+        """The session picker: list, begin, take over or discard."""
+        entries = EditorSessionsCookie.parse(self._session_cookie(request))
+        held: set[UUID] = set()
+        for session in page.sessions:
+            if session.is_open:
+                state = await self._pages.editing_state(session.id, entries.get(str(session.id)))
+                if state.is_holder:
+                    held.add(session.id)
+        return self.render(
+            "session.html",
+            request,
+            title=language.gettext("web.editor.session_title") % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            status=status,
+            csrf=self.csrf_token(identity),
+            page=page,
+            sessions=page.sessions,
+            held_ids=held,
+            notice=notice,
+            error=error,
+        )
+
+    async def _session_begin(self, request: Request, document_id: UUID) -> Response:
+        """Open this browser's editing session and remember its secret."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            base = FormValues.one(values, "base_version_id")
+            issued = await self._pages.begin_editing(
+                document_id,
+                identity.principal,
+                base_version_id=UUID(base) if base else None,
+                client=self._editor_client(request),
+            )
+        except (ValueError, CmsError) as exc:
+            page = await self._pages.editor(document_id, identity.principal)
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                error=self.error_message(
+                    language,
+                    WebErrorStatus.code(exc) if isinstance(exc, CmsError) else "invalid_form",
+                ),
+                status=WebErrorStatus.of(exc) if isinstance(exc, CmsError) else 422,
+            )
+        entries = EditorSessionsCookie.with_secret(
+            self._session_cookie(request), issued.session.id, issued.secret
+        )
+        response = self.redirect(f"/edit/{document_id}", session=str(issued.session.id))
+        return self._set_session_cookie(response, entries, request)
+
+    async def _session_takeover(
+        self, request: Request, document_id: UUID, session_id: UUID
+    ) -> Response:
+        """Take the session over; the previous holder loses the write right."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            issued = await self._pages.take_over_editing(
+                session_id,
+                identity.principal,
+                client=self._editor_client(request),
+            )
+        except CmsError as exc:
+            page = await self._pages.editor(document_id, identity.principal)
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                error=self.error_message(language, WebErrorStatus.code(exc)),
+                status=WebErrorStatus.of(exc),
+            )
+        entries = EditorSessionsCookie.with_secret(
+            self._session_cookie(request), issued.session.id, issued.secret
+        )
+        response = self.redirect(f"/edit/{document_id}", session=str(issued.session.id))
+        return self._set_session_cookie(response, entries, request)
+
+    async def _session_discard(
+        self, request: Request, document_id: UUID, session_id: UUID
+    ) -> Response:
+        """Abandon the working copy; the session row stays as history."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            await self._pages.discard_editing(
+                session_id,
+                identity.principal,
+                client=self._editor_client(request),
+            )
+        except CmsError as exc:
+            page = await self._pages.editor(document_id, identity.principal)
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                error=self.error_message(language, WebErrorStatus.code(exc)),
+                status=WebErrorStatus.of(exc),
+            )
+        entries = EditorSessionsCookie.without(self._session_cookie(request), session_id)
+        response = self.redirect(f"/edit/{document_id}")
+        return self._set_session_cookie(response, entries, request)
+
+    async def _session_state(self, request: Request, document_id: UUID) -> Response:
+        """JSON for the editor's focus check: am I still the holder?"""
+        identity = await self.identity(request)
+        raw = request.query_params.get("session") or ""
+        try:
+            session_id = UUID(raw)
+        except ValueError:
+            return JSONResponse({"status": "missing", "is_holder": False}, status_code=400)
+        if identity is None:
+            return JSONResponse({"status": "missing", "is_holder": False}, status_code=401)
+        entries = EditorSessionsCookie.parse(self._session_cookie(request))
+        state = await self._pages.editing_state(session_id, entries.get(str(session_id)))
+        return JSONResponse(state.model_dump(mode="json"))
 
     @staticmethod
     def canvas_block(block: Block) -> Block:
@@ -2330,7 +2669,18 @@ class CmsWebSurface:
             return self.csrf_page(request, language, identity)
         try:
             form = AutosaveForm.from_values(values)
-            await self._pages.autosave(document_id, identity.principal, form)
+            holder = (
+                EditorSessionsCookie.secret(self._session_cookie(request), form.session_id)
+                if form.session_id is not None
+                else None
+            )
+            await self._pages.autosave(
+                document_id,
+                identity.principal,
+                form,
+                session_id=form.session_id,
+                holder_secret=holder,
+            )
         except (ValidationError, ValueError):
             return self.render(
                 "error.html",
@@ -2344,7 +2694,12 @@ class CmsWebSurface:
                 detail="",
             )
         except CmsError as exc:
-            page = await self._pages.editor(document_id, identity.principal)
+            raw_session = FormValues.one(values, "session_id")
+            try:
+                session_id = UUID(raw_session) if raw_session else None
+            except ValueError:
+                session_id = None
+            page = await self._pages.editor(document_id, identity.principal, session_id=session_id)
             return await self._editor_page(
                 request,
                 page,
@@ -2354,7 +2709,9 @@ class CmsWebSurface:
                 status=WebErrorStatus.of(exc),
             )
         if request.headers.get("x-cms-views") == "1":
-            return await self._autosave_views(document_id, identity.principal, language)
+            return await self._autosave_views(
+                document_id, identity.principal, language, session_id=form.session_id
+            )
         return self.redirect(f"/edit/{document_id}", autosaved="1")
 
     async def _autosave_views(
@@ -2362,6 +2719,8 @@ class CmsWebSurface:
         document_id: UUID,
         principal: Principal,
         language: i18n.WebLanguage,
+        *,
+        session_id: UUID | None = None,
     ) -> JSONResponse:
         """The projection of the working copy, rendered as a reader sees it.
 
@@ -2370,7 +2729,13 @@ class CmsWebSurface:
         renderer, numbering and references the article uses. The outline comes
         with it because a heading's level renumbers the sections.
         """
-        page = await self._pages.editor(document_id, principal)
+        page = await self._pages.editor(document_id, principal, session_id=session_id)
+        if session_id is None:
+            open_sessions = [item for item in page.sessions if item.is_open]
+            if open_sessions:
+                page = await self._pages.editor(
+                    document_id, principal, session_id=open_sessions[0].id
+                )
         rows = EditorRow.rows(page.blocks, page.media_urls)
         plan, references = self.numbering(page.blocks)
         renderer = BlockRenderer(
@@ -2444,11 +2809,19 @@ class CmsWebSurface:
             return self.csrf_page(request, language, identity)
         try:
             form = SaveForm.from_values(values)
+            holder = (
+                EditorSessionsCookie.secret(self._session_cookie(request), form.session_id)
+                if form.session_id is not None
+                else None
+            )
             await self._pages.save(
                 document_id,
                 identity.principal,
                 expected_revision=form.expected_revision,
                 note=form.note,
+                session_id=form.session_id,
+                holder_secret=holder,
+                expected_draft_revision=form.expected_draft_revision,
             )
         except (ValidationError, ValueError):
             return self.render(
@@ -2463,7 +2836,12 @@ class CmsWebSurface:
                 detail="",
             )
         except CmsError as exc:
-            page = await self._pages.editor(document_id, identity.principal)
+            raw_session = FormValues.one(values, "session_id")
+            try:
+                session_id = UUID(raw_session) if raw_session else None
+            except ValueError:
+                session_id = None
+            page = await self._pages.editor(document_id, identity.principal, session_id=session_id)
             return await self._editor_page(
                 request,
                 page,
@@ -2472,7 +2850,11 @@ class CmsWebSurface:
                 error=self.error_message(language, WebErrorStatus.code(exc)),
                 status=WebErrorStatus.of(exc),
             )
-        return self.redirect(f"/edit/{document_id}", saved="1")
+        response = self.redirect(f"/edit/{document_id}", saved="1")
+        if form.session_id is not None:
+            entries = EditorSessionsCookie.without(self._session_cookie(request), form.session_id)
+            return self._set_session_cookie(response, entries, request)
+        return response
 
     async def _media(self, request: Request, document_id: UUID) -> Response:
         """Store one uploaded file and insert its image block (an autosave)."""

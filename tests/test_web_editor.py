@@ -188,6 +188,20 @@ class Editor:
         return response.json()
 
     @staticmethod
+    async def open_page(shell: WebShell, client: httpx.AsyncClient, document_id: str):
+        """Begin this client's session and load the editor it now holds."""
+        await client.post(
+            f"{shell.base}/edit/{document_id}/session/begin",
+            data={"csrf_token": CSRF_ALICE},
+            cookies=shell.cookies(),
+            follow_redirects=False,
+        )
+        return await client.get(
+            f"{shell.base}/edit/{document_id}",
+            cookies=shell.cookies(),
+        )
+
+    @staticmethod
     async def draft(shell: WebShell, document_id: str) -> Any:
         """The stored working copy, read through the repository port."""
         return await shell.container.repositories.drafts.get(UUID(document_id))
@@ -407,6 +421,25 @@ class TestBlockOperations:
         ]
         ids = blocks.ids()
         assert len(ids) == len(set(ids))
+
+
+class TestSessionWiring:
+    """The editor page carries the session it writes through."""
+
+    async def test_the_page_names_its_session_and_state_endpoint(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        blocks = Samples.texts("A")
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, blocks)
+                page = await Editor.open_page(shell, client, created["document"]["id"])
+
+        assert page.status_code == 200
+        assert 'name="session_id"' in page.text
+        assert "data-session-state-url" in page.text
+        assert "expected_draft_revision" in page.text
+        assert "cms-session-banner" in page.text
 
 
 class TestTableRibbonIcon:
@@ -697,6 +730,7 @@ class TestMediaUpload:
             async with shell.client() as client:
                 created = await Editor.create(shell, client, BlockList.empty())
                 document_id = created["document"]["id"]
+                await Editor.open_page(shell, client, document_id)
                 response = await client.post(
                     f"{shell.base}/edit/{document_id}/media",
                     data={

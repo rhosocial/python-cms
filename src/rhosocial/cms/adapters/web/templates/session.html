@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{# src/rhosocial/cms/adapters/web/templates/session.html #}
+{% block head %}{% endblock %}
+{% block body_class %}{{ ' cms-session-page' }}{% endblock %}
+{% block main_class %}{{ ' cms-main--session' }}{% endblock %}
+{% block content %}
+{% macro session_status(session) -%}
+  {%- if session.status.value == 'open' -%}{{ gettext("web.editor.session_status_open") }}
+  {%- elif session.status.value == 'stale' -%}{{ gettext("web.editor.session_status_stale") }}
+  {%- elif session.status.value == 'committed' -%}{{ gettext("web.editor.session_status_committed") }}
+  {%- else -%}{{ gettext("web.editor.session_status_discarded") }}
+  {%- endif -%}
+{%- endmacro %}
+<section class="cms-session">
+  <p class="doc-eyebrow small muted">{{ gettext("web.editor.eyebrow") }}</p>
+  <h1 class="cms-session__title">{{ page.document.title }}</h1>
+  <p class="cms-session__intro muted">{{ gettext("web.editor.session_intro") }}</p>
+  {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if sessions %}
+  <ol class="cms-session-list" data-session-list>
+    {% for session in sessions %}
+    <li class="cms-session-item cms-session-item--{{ session.status.value }}" data-session-id="{{ session.id }}" data-session-status="{{ session.status.value }}">
+      <div class="cms-session-item__main">
+        <span class="badge badge--muted">{{ session_status(session) }}</span>
+        {% if session.id in held_ids %}<span class="badge">{{ gettext("web.editor.session_current") }}</span>{% endif %}
+        <span class="cms-session-item__meta small muted">
+          {{ gettext("web.editor.session_creator") }}: {{ session.created_by }}
+          · {{ gettext("web.editor.session_last_active") }}: {{ format_datetime(session.holder.seen_at) }}
+          {% if session.holder.client.label %} · {{ session.holder.client.label }}{% endif %}
+          {% if session.holder.client.masked_ip %} · {{ session.holder.client.masked_ip }}{% endif %}
+        </span>
+      </div>
+      <div class="cms-session-item__actions">
+        {% if session.status.value == 'open' %}
+          {% if session.id in held_ids %}
+          <a class="button button--sm" href="{{ links.url('/edit/' ~ page.document.id, query={'session': session.id | string}) }}">{{ gettext("web.editor.session_continue") }}</a>
+          {% else %}
+          <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/takeover') }}">
+            {{ csrf_field(csrf_token) }}
+            <label class="cms-session-confirm small">
+              <input type="checkbox" required>
+              <span>{{ gettext("web.editor.session_takeover_confirm") }}</span>
+            </label>
+            <button class="button button--sm" type="submit">{{ gettext("web.editor.session_takeover") }}</button>
+          </form>
+          {% endif %}
+          <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
+            {{ csrf_field(csrf_token) }}
+            <label class="cms-session-confirm small">
+              <input type="checkbox" required>
+              <span>{{ gettext("web.editor.session_discard_confirm") }}</span>
+            </label>
+            <button class="button button--ghost button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
+          </form>
+        {% elif session.status.value == 'stale' %}
+          <p class="small muted">{{ gettext("web.editor.session_stale_hint") }}</p>
+          <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
+            {{ csrf_field(csrf_token) }}
+            <label class="cms-session-confirm small">
+              <input type="checkbox" required>
+              <span>{{ gettext("web.editor.session_discard_confirm") }}</span>
+            </label>
+            <button class="button button--ghost button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
+          </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="cms-session__empty muted">{{ gettext("web.editor.session_empty") }}</p>
+  {% endif %}
+
+  {% set open_sessions = sessions | selectattr("is_open") | list %}
+  {% if not open_sessions %}
+  <form class="cms-session-begin" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/begin') }}">
+    {{ csrf_field(csrf_token) }}
+    <button class="button" type="submit">{{ gettext("web.editor.session_begin") }}</button>
+  </form>
+  {% endif %}
+  <p class="cms-session__hint small muted">{{ gettext("web.editor.session_hint") }}</p>
+</section>
+{% endblock %}

@@ -2714,3 +2714,78 @@ msgstr ""
 
 msgid "web.blocks.table_no_header"
 msgstr ""
+
+msgid "web.editor.session_title"
+msgstr ""
+
+msgid "web.editor.session_intro"
+msgstr ""
+
+msgid "web.editor.session_hint"
+msgstr ""
+
+msgid "web.editor.session_status_open"
+msgstr ""
+
+msgid "web.editor.session_status_stale"
+msgstr ""
+
+msgid "web.editor.session_status_committed"
+msgstr ""
+
+msgid "web.editor.session_status_discarded"
+msgstr ""
+
+msgid "web.editor.session_current"
+msgstr ""
+
+msgid "web.editor.session_creator"
+msgstr ""
+
+msgid "web.editor.session_last_active"
+msgstr ""
+
+msgid "web.editor.session_continue"
+msgstr ""
+
+msgid "web.editor.session_takeover"
+msgstr ""
+
+msgid "web.editor.session_takeover_confirm"
+msgstr ""
+
+msgid "web.editor.session_discard"
+msgstr ""
+
+msgid "web.editor.session_discard_confirm"
+msgstr ""
+
+msgid "web.editor.session_stale_hint"
+msgstr ""
+
+msgid "web.editor.session_empty"
+msgstr ""
+
+msgid "web.editor.session_begin"
+msgstr ""
+
+msgid "web.editor.session_state"
+msgstr ""
+
+msgid "web.editor.session_superseded"
+msgstr ""
+
+msgid "web.editor.session_flush_failed"
+msgstr ""
+
+msgid "web.editor.session_reload"
+msgstr ""
+
+msgid "web.editor.session_gone"
+msgstr ""
+
+msgid "web.editor.session_held"
+msgstr ""
+
+msgid "web.editor.session_conflict"
+msgstr ""

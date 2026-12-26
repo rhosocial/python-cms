@@ -2431,3 +2431,119 @@
 .cms-latex .katex-display {
   margin: 0;
 }
+
+
+/* --- editing sessions ----------------------------------------------------
+   The picker replaces the editor when no session is held: one numbered list
+   of attempts, each with its last-seen client, and one explicit action at a
+   time (take over, discard). The same metadata is a quiet line in the editor's
+   statusbar, and a takeover turns into a banner there. */
+
+.cms-session-page .cms-main--session {
+  padding-block: var(--space-6);
+}
+
+.cms-session {
+  inline-size: min(48rem, calc(100% - 2 * var(--space-4)));
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cms-session__title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.cms-session__intro,
+.cms-session__hint {
+  margin: 0;
+  max-inline-size: 42rem;
+}
+
+.cms-session-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cms-session-item {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.cms-session-item--open {
+  border-inline-start: 3px solid var(--accent);
+}
+
+.cms-session-item--stale {
+  border-inline-start: 3px solid var(--warn);
+  background: var(--bg);
+}
+
+.cms-session-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.cms-session-item__meta {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.cms-session-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cms-session-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cms-session-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+
+.cms-session-empty {
+  padding: var(--space-4);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.cms-session-begin {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The editor's session line and the takeover banner: the banner is an alert,
+   so it reads as one hairline and a warn accent, never as a card. */
+.cms-session-banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.cms-session-banner[hidden] {
+  display: none;
+}

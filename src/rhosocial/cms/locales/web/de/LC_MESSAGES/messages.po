@@ -2717,3 +2717,78 @@ msgstr "Mit Kopfzeile"
 
 msgid "web.blocks.table_no_header"
 msgstr "Ohne Kopfzeile"
+
+msgid "web.editor.session_title"
+msgstr "Bearbeitungssitzung · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "Ein Dokument wird in einer Sitzung bearbeitet. Nur der Browser, der sie hält, darf schreiben; ein anderer Browser kann sie übernehmen."
+
+msgid "web.editor.session_hint"
+msgstr "Übernehmen beendet das Schreiben des anderen Geräts; Verwerfen löscht die Arbeitskopie, die Sitzung bleibt als Verlauf."
+
+msgid "web.editor.session_status_open"
+msgstr "In Bearbeitung"
+
+msgid "web.editor.session_status_stale"
+msgstr "Veraltet"
+
+msgid "web.editor.session_status_committed"
+msgstr "Gespeichert"
+
+msgid "web.editor.session_status_discarded"
+msgstr "Verworfen"
+
+msgid "web.editor.session_current"
+msgstr "Dieser Browser"
+
+msgid "web.editor.session_creator"
+msgstr "Gestartet von"
+
+msgid "web.editor.session_last_active"
+msgstr "Letzte Aktivität"
+
+msgid "web.editor.session_continue"
+msgstr "Fortsetzen"
+
+msgid "web.editor.session_takeover"
+msgstr "Übernehmen"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "Ich verstehe, dass das andere Gerät nicht mehr schreiben kann."
+
+msgid "web.editor.session_discard"
+msgstr "Verwerfen"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "Ich verstehe, dass die Arbeitskopie gelöscht wird."
+
+msgid "web.editor.session_stale_hint"
+msgstr "Das Dokument hat eine neuere Version; diese Kopie ist schreibgeschützt."
+
+msgid "web.editor.session_empty"
+msgstr "Noch keine Bearbeitungssitzungen."
+
+msgid "web.editor.session_begin"
+msgstr "Bearbeitung beginnen"
+
+msgid "web.editor.session_state"
+msgstr "Bearbeitung · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "Am %(when)s von %(client)s übernommen. Diese Kopie kann nicht mehr gespeichert werden."
+
+msgid "web.editor.session_flush_failed"
+msgstr "Die aktuelle Kopie konnte nicht gespeichert werden; es wurde keine Version erstellt."
+
+msgid "web.editor.session_reload"
+msgstr "Aktuelle Sitzung öffnen"
+
+msgid "web.editor.session_gone"
+msgstr "Diese Bearbeitungssitzung existiert nicht mehr."
+
+msgid "web.editor.session_held"
+msgstr "Ein anderes Gerät hält diese Sitzung. Übernehmen Sie sie, um hier fortzufahren."
+
+msgid "web.editor.session_conflict"
+msgstr "Für dieses Dokument ist bereits eine Bearbeitungssitzung offen; übernehmen oder verwerfen Sie sie."

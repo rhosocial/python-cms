@@ -2708,3 +2708,78 @@ msgstr "Avec en-tete"
 
 msgid "web.blocks.table_no_header"
 msgstr "Sans en-tete"
+
+msgid "web.editor.session_title"
+msgstr "Session de rédaction · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "Un document se rédige dans une session. Seul le navigateur qui la détient peut écrire ; un autre navigateur peut la reprendre."
+
+msgid "web.editor.session_hint"
+msgstr "La reprise empêche l'autre appareil d'écrire ; l'abandon supprime la copie de travail et conserve la session comme historique."
+
+msgid "web.editor.session_status_open"
+msgstr "En cours"
+
+msgid "web.editor.session_status_stale"
+msgstr "Obsolète"
+
+msgid "web.editor.session_status_committed"
+msgstr "Enregistrée"
+
+msgid "web.editor.session_status_discarded"
+msgstr "Abandonnée"
+
+msgid "web.editor.session_current"
+msgstr "Ce navigateur"
+
+msgid "web.editor.session_creator"
+msgstr "Lancée par"
+
+msgid "web.editor.session_last_active"
+msgstr "Dernière activité"
+
+msgid "web.editor.session_continue"
+msgstr "Continuer"
+
+msgid "web.editor.session_takeover"
+msgstr "Reprendre"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "Je comprends que l'autre appareil cessera d'écrire."
+
+msgid "web.editor.session_discard"
+msgstr "Abandonner"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "Je comprends que la copie de travail sera supprimée."
+
+msgid "web.editor.session_stale_hint"
+msgstr "Le document a une version plus récente ; cette copie est en lecture seule."
+
+msgid "web.editor.session_empty"
+msgstr "Aucune session de rédaction pour l'instant."
+
+msgid "web.editor.session_begin"
+msgstr "Commencer la rédaction"
+
+msgid "web.editor.session_state"
+msgstr "Rédaction · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "Reprise par %(client)s le %(when)s. Cette copie ne peut plus être enregistrée."
+
+msgid "web.editor.session_flush_failed"
+msgstr "La copie actuelle n'a pas pu être enregistrée ; aucune version n'a été créée."
+
+msgid "web.editor.session_reload"
+msgstr "Ouvrir la session actuelle"
+
+msgid "web.editor.session_gone"
+msgstr "Cette session de rédaction n'existe plus."
+
+msgid "web.editor.session_held"
+msgstr "Un autre appareil détient cette session. Reprenez-la pour continuer ici."
+
+msgid "web.editor.session_conflict"
+msgstr "Ce document a déjà une session de rédaction ouverte ; reprenez-la ou abandonnez-la."

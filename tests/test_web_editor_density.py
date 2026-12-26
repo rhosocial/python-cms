@@ -43,6 +43,7 @@ FORM_FIELDS = frozenset(
         "block_extra",
         "block_text",
         "block_content",
+        "session_id",
         "block_layout",
         "block_level",
         "block_language",

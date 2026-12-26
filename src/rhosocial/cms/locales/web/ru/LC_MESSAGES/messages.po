@@ -2707,3 +2707,78 @@ msgstr "С заголовком"
 
 msgid "web.blocks.table_no_header"
 msgstr "Без заголовка"
+
+msgid "web.editor.session_title"
+msgstr "Сеанс редактирования · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "Документ редактируется в сеансе. Записывать может только браузер, удерживающий сеанс; другой браузер может его перехватить."
+
+msgid "web.editor.session_hint"
+msgstr "Перехват лишает другое устройство права записи; отказ удаляет рабочую копию, а сеанс остаётся в истории."
+
+msgid "web.editor.session_status_open"
+msgstr "Редактируется"
+
+msgid "web.editor.session_status_stale"
+msgstr "Устарел"
+
+msgid "web.editor.session_status_committed"
+msgstr "Сохранён"
+
+msgid "web.editor.session_status_discarded"
+msgstr "Отменён"
+
+msgid "web.editor.session_current"
+msgstr "Этот браузер"
+
+msgid "web.editor.session_creator"
+msgstr "Начал(а)"
+
+msgid "web.editor.session_last_active"
+msgstr "Последняя активность"
+
+msgid "web.editor.session_continue"
+msgstr "Продолжить"
+
+msgid "web.editor.session_takeover"
+msgstr "Перехватить"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "Я понимаю, что другое устройство перестанет записывать."
+
+msgid "web.editor.session_discard"
+msgstr "Отказаться"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "Я понимаю, что рабочая копия будет удалена."
+
+msgid "web.editor.session_stale_hint"
+msgstr "У документа есть более новая версия; эта копия доступна только для чтения."
+
+msgid "web.editor.session_empty"
+msgstr "Сеансов редактирования пока нет."
+
+msgid "web.editor.session_begin"
+msgstr "Начать редактирование"
+
+msgid "web.editor.session_state"
+msgstr "Редактирование · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "Перехвачен %(client)s в %(when)s. Эту копию больше нельзя сохранить."
+
+msgid "web.editor.session_flush_failed"
+msgstr "Текущую копию не удалось сохранить; версия не создана."
+
+msgid "web.editor.session_reload"
+msgstr "Открыть текущий сеанс"
+
+msgid "web.editor.session_gone"
+msgstr "Этот сеанс редактирования больше не существует."
+
+msgid "web.editor.session_held"
+msgstr "Сеанс удерживает другое устройство. Перехватите его, чтобы продолжить здесь."
+
+msgid "web.editor.session_conflict"
+msgstr "У документа уже есть открытый сеанс редактирования; перехватите его или откажитесь."

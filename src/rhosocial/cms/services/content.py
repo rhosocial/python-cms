@@ -486,7 +486,11 @@ class DraftService:
         if detail is None:
             raise DocumentNotFoundError(request.document_id)
         session = await self._session(
-            request.document_id, actor, base_version_id=request.base_version_id
+            request.document_id,
+            actor,
+            base_version_id=request.base_version_id,
+            session_id=request.session_id,
+            holder=request.holder,
         )
         draft = await self._drafts.get(request.document_id)
         if draft is None:
@@ -523,6 +527,8 @@ class DraftService:
         batch: CommandBatch,
         *,
         actor: str,
+        session_id: UUID | None = None,
+        holder: str | None = None,
     ) -> CommandOutcome:
         """Apply one command batch to the working copy.
 
@@ -534,9 +540,16 @@ class DraftService:
         detail = await self._documents.get(document_id)
         if detail is None:
             raise DocumentNotFoundError(document_id)
-        session = await self._session(document_id, actor)
+        session = await self._session(
+            document_id,
+            actor,
+            session_id=session_id,
+            holder=holder,
+        )
         draft = await self._drafts.get(document_id)
         if draft is None:
+            raise DraftNotFoundError(document_id)
+        if draft.session_id != session.id:
             raise DraftNotFoundError(document_id)
         remembered = await self._changes.find_key(session.id, batch.idempotency_key)
         if remembered is not None:
@@ -637,15 +650,26 @@ class DraftService:
         actor: str,
         *,
         base_version_id: UUID | None = None,
+        session_id: UUID | None = None,
+        holder: str | None = None,
     ) -> EditingSession:
-        """This writer's open session, beginning one when the document has none.
+        """This writer's session: named and verified, or the document's open one.
 
-        ``base_version_id`` is honoured only when a session is opened here: an
-        API client may state the version it edited, and a session started from
-        an older version is stale by definition.
+        A named session must be open; when a holder secret is presented it must
+        still be the current one, so a browser that was taken over cannot write.
+        Without either (the compatibility path of a form that carries no
+        session), the document's open session is used, and one is opened when it
+        has none. A session opened here may name an older base version, which
+        makes it stale by definition.
         """
+        if session_id is not None:
+            if holder:
+                return await self._sessions.verify(session_id, holder)
+            return await self._sessions.require(session_id)
         open_session = await self._sessions.open(document_id)
         if open_session is not None:
+            if holder:
+                return await self._sessions.verify(open_session.id, holder)
             return open_session
         started = await self._sessions.begin(document_id, actor, base_version_id=base_version_id)
         return started.session

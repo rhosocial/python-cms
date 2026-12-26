@@ -2690,3 +2690,78 @@ msgstr "有表头"
 
 msgid "web.blocks.table_no_header"
 msgstr "无表头"
+
+msgid "web.editor.session_title"
+msgstr "编辑会话 · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "文章在一次编辑会话中修改。只有持有会话的浏览器可以写入；其他浏览器可以接管。"
+
+msgid "web.editor.session_hint"
+msgstr "接管会让另一台设备停止写入；放弃会丢弃工作副本，会话记录保留为历史。"
+
+msgid "web.editor.session_status_open"
+msgstr "编辑中"
+
+msgid "web.editor.session_status_stale"
+msgstr "已过期"
+
+msgid "web.editor.session_status_committed"
+msgstr "已保存"
+
+msgid "web.editor.session_status_discarded"
+msgstr "已放弃"
+
+msgid "web.editor.session_current"
+msgstr "本浏览器"
+
+msgid "web.editor.session_creator"
+msgstr "发起者"
+
+msgid "web.editor.session_last_active"
+msgstr "最后活动"
+
+msgid "web.editor.session_continue"
+msgstr "继续编辑"
+
+msgid "web.editor.session_takeover"
+msgstr "接管"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "我明白另一台设备将停止写入。"
+
+msgid "web.editor.session_discard"
+msgstr "放弃"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "我明白工作副本将被丢弃。"
+
+msgid "web.editor.session_stale_hint"
+msgstr "文档已有更新版本，此副本只读。"
+
+msgid "web.editor.session_empty"
+msgstr "暂无编辑会话。"
+
+msgid "web.editor.session_begin"
+msgstr "开始编辑"
+
+msgid "web.editor.session_state"
+msgstr "编辑中 · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "已于 %(when)s 被 %(client)s 接管，此副本不可再保存。"
+
+msgid "web.editor.session_flush_failed"
+msgstr "当前内容未能保存，未创建版本。"
+
+msgid "web.editor.session_reload"
+msgstr "打开当前会话"
+
+msgid "web.editor.session_gone"
+msgstr "该编辑会话已不存在。"
+
+msgid "web.editor.session_held"
+msgstr "此会话由另一台设备持有。接管后可在此继续。"
+
+msgid "web.editor.session_conflict"
+msgstr "此文档已有打开的编辑会话，请接管或放弃。"

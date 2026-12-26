@@ -1099,34 +1099,43 @@ class AutosaveForm(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     draft_revision: int | None = Field(default=None, ge=0)
     base_version_id: UUID | None = None
+    session_id: UUID | None = None
     editor: BlockEditorForm = Field(default_factory=BlockEditorForm)
 
     @classmethod
     def from_values(cls, values: Mapping[str, Any]) -> AutosaveForm:
         raw_base = FormValues.one(values, "base_version_id")
         raw_revision = FormValues.one(values, "draft_revision")
+        raw_session = FormValues.one(values, "session_id")
         return cls(
             title=FormValues.one(values, "title"),
             draft_revision=int(raw_revision) if raw_revision else None,
             base_version_id=UUID(raw_base) if raw_base else None,
+            session_id=UUID(raw_session) if raw_session else None,
             editor=BlockEditorForm.from_values(values),
         )
 
 
 class SaveForm(BaseModel):
-    """The explicit save POST: which head the caller saw, and an optional note."""
+    """The explicit save POST: the head and working copy the caller saw."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     expected_revision: int | None = Field(default=None, ge=0)
+    expected_draft_revision: int | None = Field(default=None, ge=0)
+    session_id: UUID | None = None
     note: str | None = Field(default=None, max_length=2_000)
 
     @classmethod
     def from_values(cls, values: Mapping[str, Any]) -> SaveForm:
         raw_revision = FormValues.one(values, "expected_revision")
+        raw_draft = FormValues.one(values, "expected_draft_revision")
+        raw_session = FormValues.one(values, "session_id")
         note = FormValues.one(values, "note")
         return cls(
             expected_revision=int(raw_revision) if raw_revision else None,
+            expected_draft_revision=int(raw_draft) if raw_draft else None,
+            session_id=UUID(raw_session) if raw_session else None,
             note=note or None,
         )
 

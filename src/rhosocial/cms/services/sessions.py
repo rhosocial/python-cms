@@ -172,6 +172,10 @@ class EditingSessionService:
                 sessions[index] = successor
         return tuple(sessions)
 
+    def clock_now(self) -> AwareDatetime:
+        """The service clock, for a view that has no session to read a time from."""
+        return self._clock.now()
+
     async def get(self, session_id: UUID) -> EditingSession | None:
         """One session by id, whatever its status; ``None`` when absent."""
         return await self._sessions.get(session_id)

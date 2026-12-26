@@ -2719,3 +2719,78 @@ msgstr "Com cabecalho"
 
 msgid "web.blocks.table_no_header"
 msgstr "Sem cabecalho"
+
+msgid "web.editor.session_title"
+msgstr "Sessão de edição · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "Um documento é editado numa sessão. Só o navegador que a detém pode escrever; outro navegador pode assumi-la."
+
+msgid "web.editor.session_hint"
+msgstr "Assumir impede o outro dispositivo de escrever; descartar elimina a cópia de trabalho e mantém a sessão como histórico."
+
+msgid "web.editor.session_status_open"
+msgstr "Em edição"
+
+msgid "web.editor.session_status_stale"
+msgstr "Desatualizada"
+
+msgid "web.editor.session_status_committed"
+msgstr "Guardada"
+
+msgid "web.editor.session_status_discarded"
+msgstr "Descartada"
+
+msgid "web.editor.session_current"
+msgstr "Este navegador"
+
+msgid "web.editor.session_creator"
+msgstr "Iniciada por"
+
+msgid "web.editor.session_last_active"
+msgstr "Última atividade"
+
+msgid "web.editor.session_continue"
+msgstr "Continuar"
+
+msgid "web.editor.session_takeover"
+msgstr "Assumir"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "Entendo que o outro dispositivo deixará de escrever."
+
+msgid "web.editor.session_discard"
+msgstr "Descartar"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "Entendo que a cópia de trabalho será eliminada."
+
+msgid "web.editor.session_stale_hint"
+msgstr "O documento tem uma versão mais recente; esta cópia é só de leitura."
+
+msgid "web.editor.session_empty"
+msgstr "Ainda não há sessões de edição."
+
+msgid "web.editor.session_begin"
+msgstr "Começar a editar"
+
+msgid "web.editor.session_state"
+msgstr "Edição · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "Assumida por %(client)s em %(when)s. Esta cópia já não pode ser guardada."
+
+msgid "web.editor.session_flush_failed"
+msgstr "Não foi possível guardar a cópia atual; não foi criada qualquer versão."
+
+msgid "web.editor.session_reload"
+msgstr "Abrir a sessão atual"
+
+msgid "web.editor.session_gone"
+msgstr "Essa sessão de edição já não existe."
+
+msgid "web.editor.session_held"
+msgstr "Outro dispositivo detém esta sessão. Assuma-a para continuar aqui."
+
+msgid "web.editor.session_conflict"
+msgstr "O documento já tem uma sessão de edição aberta; assuma-a ou descarte-a."

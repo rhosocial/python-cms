@@ -55,6 +55,11 @@
     done: form.dataset.msgActionDone,
     busySaving: form.dataset.msgBusySaving,
     busyBlock: form.dataset.msgBusyBlock,
+    sessionSuperseded: form.dataset.msgSessionSuperseded,
+    sessionStale: form.dataset.msgSessionStale,
+    sessionFlush: form.dataset.msgSessionFlush,
+    sessionReload: form.dataset.msgSessionReload,
+    sessionStateUrl: form.dataset.sessionStateUrl,
   };
 
   // Fill the named-control templates with the view's current context. A
@@ -1297,8 +1302,13 @@
   let conflicted = false;
   let saving = false;
   let pendingSave = false;
+  let readOnly = false;
+  const saveWaiters = [];
+  const settleWaiters = () => {
+    saveWaiters.splice(0).forEach((resolve) => resolve());
+  };
   const scheduleAutosave = () => {
-    if (conflicted) return;
+    if (conflicted || readOnly) return;
     clearTimeout(timer);
     timer = setTimeout(requestAutosave, 1500);
   };
@@ -1309,17 +1319,37 @@
   const requestAutosave = async () => {
     if (saving) {
       pendingSave = true;
-      return;
+      return null;
     }
     saving = true;
     try {
-      await autosave();
+      return await autosave();
     } finally {
       saving = false;
+      settleWaiters();
       if (pendingSave && !conflicted) {
         pendingSave = false;
         scheduleAutosave();
       }
+    }
+  };
+
+  // The save button asks for the screen, not for the last landed autosave: a
+  // flush cancels the debounce, waits for the request in flight and then saves
+  // once more, so the version carries every keystroke.
+  const flushAutosave = async () => {
+    clearTimeout(timer);
+    pendingSave = false;
+    if (saving) {
+      await new Promise((resolve) => saveWaiters.push(resolve));
+    }
+    if (conflicted || readOnly) return null;
+    saving = true;
+    try {
+      return await autosave();
+    } finally {
+      saving = false;
+      settleWaiters();
     }
   };
 
@@ -1496,10 +1526,12 @@
         if (conflictActions) conflictActions.hidden = true;
         const type = response.headers.get("content-type") || "";
         if (type.includes("application/json")) {
-          applyViews(JSON.parse(text));
-        } else {
-          absorbRevision(text);
+          const reply = JSON.parse(text);
+          applyViews(reply);
+          return reply;
         }
+        absorbRevision(text);
+        return null;
       } else if (response.status === 409) {
         // Keep the local edits: the server's working copy is never pasted
         // over the canvas, and the stale revision is not absorbed.
@@ -1511,17 +1543,104 @@
             .join(" ");
         }
         reportConflict(text);
+        return null;
       } else {
         status.textContent = messages.refused.replace("%(status)s", String(response.status));
+        return null;
       }
     } catch (error) {
       status.textContent = messages.failed;
+      return null;
     } finally {
       // Completion or failure releases the lock immediately; the lease only
       // covers a request that never settles.
       targets.forEach((row) => busy.release(row.dataset.blockId));
       if (!targets.length) busy.announce("");
     }
+  }
+
+  // --- explicit save: flush the screen, then commit ------------------------
+  const saveForm = document.querySelector('form[action$="/save"]');
+  if (saveForm) {
+    saveForm.addEventListener("submit", async (event) => {
+      if (!messages.sessionStateUrl) return;
+      event.preventDefault();
+      if (readOnly) {
+        status.textContent = messages.sessionStale;
+        return;
+      }
+      status.textContent = messages.saving;
+      const reply = await flushAutosave();
+      if (!reply) {
+        if (!conflicted) status.textContent = messages.sessionFlush;
+        return;
+      }
+      const draftField = saveForm.querySelector("[data-expected-draft-revision]");
+      if (draftField && reply.draft_revision !== null && reply.draft_revision !== undefined) {
+        draftField.value = String(reply.draft_revision);
+      }
+      saveForm.submit();
+    });
+  }
+
+  // --- session holder check -------------------------------------------------
+  // The holder secret lives in an HttpOnly cookie, so the page cannot prove
+  // ownership itself; this endpoint says whether the session is still open and
+  // still this browser's. A takeover disables writing and points back to the
+  // picker, where the current copy can be loaded.
+  const sessionBanner = document.querySelector("[data-session-banner]");
+  const sessionField = form.querySelector("[data-session-id]");
+  const showSessionNotice = (text, reload) => {
+    if (!sessionBanner) return;
+    sessionBanner.replaceChildren(document.createTextNode(text || ""));
+    if (reload && messages.sessionReload) {
+      const link = document.createElement("a");
+      link.href = window.location.pathname;
+      link.textContent = messages.sessionReload;
+      sessionBanner.append(document.createTextNode(" "), link);
+    }
+    sessionBanner.hidden = false;
+  };
+  const disableEditing = () => {
+    readOnly = true;
+    if (!saveForm) return;
+    saveForm.querySelectorAll('button[type="submit"]').forEach((button) => {
+      button.disabled = true;
+    });
+  };
+  const checkSession = async () => {
+    if (!messages.sessionStateUrl || !sessionField) return;
+    try {
+      const response = await fetch(
+        messages.sessionStateUrl + "?session=" + encodeURIComponent(sessionField.value),
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      if (!response.ok) return;
+      const state = await response.json();
+      if (state.status !== "open") {
+        disableEditing();
+        showSessionNotice(messages.sessionStale || "", true);
+        return;
+      }
+      if (!state.is_holder) {
+        disableEditing();
+        showSessionNotice(
+          fill(messages.sessionSuperseded, {
+            client: state.client_description || state.holder_label || "",
+            when: state.last_seen_at || "",
+          }),
+          true
+        );
+      }
+    } catch (error) {
+      // Offline: the autosave path still refuses a write it cannot make.
+    }
+  };
+  if (messages.sessionStateUrl && sessionField) {
+    window.addEventListener("focus", () => void checkSession());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void checkSession();
+    });
   }
 
   // --- drag and drop -------------------------------------------------------

@@ -94,6 +94,7 @@ class TestAutosaveRoundTrip:
             async with shell.client() as client:
                 created = await Editor.create(shell, client, Styled.blocks(None))
                 document_id = created["document"]["id"]
+                await Editor.open_page(shell, client, document_id)
                 response = await Editor.submit(
                     shell,
                     client,

@@ -456,7 +456,8 @@ class TestFloatingEditor:
         script = SCRIPT.read_text(encoding="utf-8")
 
         assert 'headers: { "X-CMS-Views": "1" }' in script
-        assert "applyViews(JSON.parse(text))" in script
+        assert "const reply = JSON.parse(text);" in script
+        assert "applyViews(reply);" in script
         assert "renderOutline(reply.outline)" in script
         assert "const panelEdited" in script
         # Alignment targets the styled wrapper, the element the CSS reads.
@@ -464,6 +465,24 @@ class TestFloatingEditor:
         mirror = mirror[: mirror.index("\n  };")]
         assert 'view.querySelector(".cms-block--styled")' in mirror
         assert 'setAttribute("data-style-align", value)' in mirror
+
+    def test_the_save_flushes_the_screen_before_committing(self) -> None:
+        """The save button waits for the debounce and the in-flight autosave."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert "const flushAutosave" in script
+        assert 'saveForm.addEventListener("submit"' in script
+        assert "const reply = await flushAutosave();" in script
+        assert "saveForm.submit();" in script
+
+    def test_the_editor_checks_whether_it_still_holds_the_session(self) -> None:
+        """A focus check turns a takeover into a banner and a read-only form."""
+        script = SCRIPT.read_text(encoding="utf-8")
+
+        assert "const checkSession" in script
+        assert 'window.addEventListener("focus"' in script
+        assert "sessionBanner" in script
+        assert "disableEditing" in script
 
     def test_a_one_button_group_toggles_itself_off(self) -> None:
         """The table's header command is a toggle, not a pressed radio."""

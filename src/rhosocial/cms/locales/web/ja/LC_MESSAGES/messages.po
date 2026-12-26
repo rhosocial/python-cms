@@ -2697,3 +2697,78 @@ msgstr "見出しあり"
 
 msgid "web.blocks.table_no_header"
 msgstr "見出しなし"
+
+msgid "web.editor.session_title"
+msgstr "編集セッション · %(title)s"
+
+msgid "web.editor.session_intro"
+msgstr "文書は編集セッション内で編集されます。セッションを保持するブラウザだけが書き込め、別のブラウザが引き継げます。"
+
+msgid "web.editor.session_hint"
+msgstr "引き継ぐと他の端末は書き込めなくなり、破棄すると作業コピーを捨ててセッションは履歴として残ります。"
+
+msgid "web.editor.session_status_open"
+msgstr "編集中"
+
+msgid "web.editor.session_status_stale"
+msgstr "期限切れ"
+
+msgid "web.editor.session_status_committed"
+msgstr "保存済み"
+
+msgid "web.editor.session_status_discarded"
+msgstr "破棄済み"
+
+msgid "web.editor.session_current"
+msgstr "このブラウザ"
+
+msgid "web.editor.session_creator"
+msgstr "開始者"
+
+msgid "web.editor.session_last_active"
+msgstr "最終活動"
+
+msgid "web.editor.session_continue"
+msgstr "続ける"
+
+msgid "web.editor.session_takeover"
+msgstr "引き継ぐ"
+
+msgid "web.editor.session_takeover_confirm"
+msgstr "他の端末が書き込めなくなることを理解しました。"
+
+msgid "web.editor.session_discard"
+msgstr "破棄"
+
+msgid "web.editor.session_discard_confirm"
+msgstr "作業コピーが破棄されることを理解しました。"
+
+msgid "web.editor.session_stale_hint"
+msgstr "文書にはより新しい版があります。このコピーは読み取り専用です。"
+
+msgid "web.editor.session_empty"
+msgstr "編集セッションはまだありません。"
+
+msgid "web.editor.session_begin"
+msgstr "編集を開始"
+
+msgid "web.editor.session_state"
+msgstr "編集中 · %(who)s · %(when)s"
+
+msgid "web.editor.session_superseded"
+msgstr "%(when)s に %(client)s が引き継ぎました。このコピーは保存できません。"
+
+msgid "web.editor.session_flush_failed"
+msgstr "現在のコピーを保存できませんでした。版は作成されていません。"
+
+msgid "web.editor.session_reload"
+msgstr "現在のセッションを開く"
+
+msgid "web.editor.session_gone"
+msgstr "その編集セッションはもう存在しません。"
+
+msgid "web.editor.session_held"
+msgstr "別の端末がこのセッションを保持しています。ここで続けるには引き継いでください。"
+
+msgid "web.editor.session_conflict"
+msgstr "この文書にはすでに開いている編集セッションがあります。引き継ぐか破棄してください。"

@@ -33,6 +33,8 @@
     <form class="editor-topbar__form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/save') }}" aria-label="{{ gettext("web.common.save") }}">
       {{ csrf_field(csrf_token) }}
       <input type="hidden" name="expected_revision" value="{{ page.document.revision }}">
+      {% if page.session %}<input type="hidden" name="session_id" value="{{ page.session.id }}">{% endif %}
+      <input type="hidden" name="expected_draft_revision" value="{{ page.draft.revision if page.draft else '' }}" data-expected-draft-revision>
       <label class="sr-only" for="save-note">{{ gettext("web.common.note") }}</label>
       <input class="input input--sm" id="save-note" type="text" name="note" maxlength="2000" placeholder="{{ gettext("web.common.note") }}">
       <button class="button button--sm" type="submit" title="{{ gettext("web.editor.save_hint") }}" {% if not page.draft %}disabled{% endif %}>{{ gettext("web.editor.save_version") }}</button>
@@ -121,12 +123,19 @@
           data-msg-action-done="{{ gettext("web.editor.block_action_done") }}"
           data-msg-busy-saving="{{ gettext("web.busy.saving") }}"
           data-msg-busy-block="{{ gettext("web.busy.editing_block") }}"
+          {% if page.session %}data-session-state-url="{{ links.url('/edit/' ~ page.document.id ~ '/session-state') }}"{% endif %}
+          data-msg-session-superseded="{{ gettext("web.editor.session_superseded") }}"
+          data-msg-session-stale="{{ gettext("web.editor.session_stale_hint") }}"
+          data-msg-session-flush="{{ gettext("web.editor.session_flush_failed") }}"
+          data-msg-session-reload="{{ gettext("web.editor.session_reload") }}"
     >
       {{ csrf_field(csrf_token) }}
       <input type="hidden" name="draft_revision" value="{{ page.draft.revision if page.draft else '' }}" data-draft-revision>
+      {% if page.session %}<input type="hidden" name="session_id" value="{{ page.session.id }}" data-session-id>{% endif %}
       <input type="hidden" name="base_version_id" value="{{ page.head.id if page.head else '' }}" data-base-version>
       <button type="submit" name="operation" value="" class="cms-default-submit">{{ gettext("web.editor.autosave") }}</button>
 
+      <p class="cms-session-banner" data-session-banner role="alert" hidden></p>
       <header class="doc-head">
         <p class="doc-eyebrow small muted">{{ gettext("web.editor.eyebrow") }}</p>
         {% if collections %}
@@ -858,6 +867,11 @@
     <span class="small muted">{{ gettext("web.editor.block_summary") % {"count": format_number(rows | length)} }}</span>
     <span class="small muted numeric">{{ ngettext("web.editor.word_count", "web.editor.word_count.plural", stats.words) % {"count": format_number(stats.words)} }}</span>
     <span class="small muted numeric">{{ gettext("web.document.version") % {"number": page.head.version_no if page.head else "0"} }}</span>
+    {% if page.session %}
+    <span class="small muted" data-session-state>
+      {{ gettext("web.editor.session_state") % {"who": page.session.holder.client.label or page.session.created_by, "when": format_datetime(page.session.holder.seen_at)} }}
+    </span>
+    {% endif %}
     {% if page.draft %}
     <span class="small muted">{{ gettext("web.editor.draft_revision") % {"revision": page.draft.revision, "base": page.draft.base_version_id} }}</span>
     {% else %}

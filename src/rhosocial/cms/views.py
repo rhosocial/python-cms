@@ -329,6 +329,20 @@ class EditingSessionView(BaseModel):
         )
 
 
+class EditingSessionStateView(BaseModel):
+    """Whether this browser still holds the session, for the editor's focus check."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    session_id: UUID
+    status: str
+    is_holder: bool
+    holder_label: str | None
+    client_description: str | None
+    masked_ip: str | None
+    last_seen_at: datetime
+
+
 class EditingSessionListView(BaseModel):
     """The document's editing sessions, newest activity first."""
 
