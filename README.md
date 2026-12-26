@@ -19,11 +19,13 @@ RhoSocial 内容管理系统（CMS）：以区块（block）为核心的文档�
 
 ## 开发约定
 
-规则见 `AGENTS.md`，工具配置见 `pyproject.toml`。骨架阶段不安装依赖：
+规则见 `AGENTS.md`，工具配置见 `pyproject.toml`。兄弟项目以 git+https 写在
+`pyproject.toml` 里（核心库 / PostgreSQL 后端在 `feature/backend-suggestions`），
+一次安装即可，不要另接本地路径：
 
 ```powershell
-# 在项目目录下，用已有虚拟环境联调时（示例）
-uv pip install --python .venv3.14 -e . -i https://mirrors.aliyun.com/pypi/simple/
+# 在项目目录下
+pip install -e ".[dev]"
 ```
 
 ## 目录结构

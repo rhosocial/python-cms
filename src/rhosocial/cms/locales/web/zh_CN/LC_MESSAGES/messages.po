@@ -2490,3 +2490,131 @@ msgstr "请审阅这条建议。"
 #. English: Tool result
 msgid "web.assist.tool_result"
 msgstr "工具结果"
+
+#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+msgid "web.permissions.access"
+msgstr "谁可查看：任何已登录用户（本应用未定义管理员权限）。只读，不查库、不显示机密。"
+
+#. English: Permissions
+msgid "web.permissions.title"
+msgstr "权限"
+
+#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+msgid "web.permissions.lede"
+msgstr "本应用可以被要求做什么：它定义的每项权限、允许的范围、建议持有人、风险以及生效位置。同一份清单以机器可读形式发布在应用清单中。"
+
+#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+msgid "web.permissions.purpose"
+msgstr "编辑、审阅并发布区块化文档，带版本历史与按受众发布。"
+
+#. English: This application
+msgid "web.permissions.application"
+msgstr "本应用"
+
+#. English: Public base: %(base)s
+msgid "web.permissions.application_base"
+msgstr "公开基址：%(base)s"
+
+#. English: Declared permissions
+msgid "web.permissions.scopes"
+msgstr "已声明的权限"
+
+#. English: Permission
+msgid "web.permissions.table_scope"
+msgstr "权限"
+
+#. English: What it allows
+msgid "web.permissions.table_allows"
+msgstr "允许的操作"
+
+#. English: Suggested holder
+msgid "web.permissions.table_holder"
+msgstr "建议持有人"
+
+#. English: Risk
+msgid "web.permissions.table_risk"
+msgstr "风险"
+
+#. English: Enforced on
+msgid "web.permissions.table_enforced"
+msgstr "生效位置"
+
+#. English: Anonymous
+msgid "web.permissions.holder.anonymous"
+msgstr "匿名"
+
+#. English: User
+msgid "web.permissions.holder.user"
+msgstr "用户"
+
+#. English: Operator
+msgid "web.permissions.holder.operator"
+msgstr "操作员"
+
+#. English: Agent
+msgid "web.permissions.holder.agent"
+msgstr "助手"
+
+#. English: Low
+msgid "web.permissions.risk.low"
+msgstr "低"
+
+#. English: Medium
+msgid "web.permissions.risk.medium"
+msgstr "中"
+
+#. English: High
+msgid "web.permissions.risk.high"
+msgstr "高"
+
+#. English: Related systems
+msgid "web.permissions.related"
+msgstr "关联系统"
+
+#. English: Identity issuer
+msgid "web.permissions.related_issuer"
+msgstr "身份发行者"
+
+#. English: Sign-in
+msgid "web.permissions.related_sign_in"
+msgstr "登录入口"
+
+#. English: No related system is configured for this deployment.
+msgid "web.permissions.related_none"
+msgstr "本部署未配置关联系统。"
+
+#. English: Other applications
+msgid "web.permissions.other_apps"
+msgstr "其它应用"
+
+#. English: This application does not enumerate the other applications in this deployment.
+msgid "web.permissions.other_apps_none"
+msgstr "本应用不枚举本部署中的其它应用。"
+
+#. English: List the collection tree and read a collection with its members.
+msgid "web.permissions.allows.collections_read"
+msgstr "列出集合树，并读取某个集合及其成员。"
+
+#. English: Create collections and change their members, ordering, roles and visibility.
+msgid "web.permissions.allows.collections_write"
+msgstr "创建集合并变更其成员、顺序、角色与可见性。"
+
+#. English: Read documents, versions, differences, narration and search results.
+msgid "web.permissions.allows.documents_read"
+msgstr "读取文档、版本、差异、朗读稿与搜索结果。"
+
+#. English: Create and edit documents, versions, tags and their visibility.
+msgid "web.permissions.allows.documents_write"
+msgstr "创建和编辑文档、版本、标签及其可见性。"
+
+#. English: Autosave a document's working copy without writing a version.
+msgid "web.permissions.allows.drafts_write"
+msgstr "自动保存文档的工作副本，不写入新版本。"
+
+#. English: Publish a version to an audience and channel, or retract it.
+msgid "web.permissions.allows.publications_write"
+msgstr "将某个版本发布到受众与渠道，或将其下线。"
+
+#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+msgid "web.permissions.allows.suggestions_write"
+msgstr "创建编辑建议并接受或拒绝；接受会写入新版本。"

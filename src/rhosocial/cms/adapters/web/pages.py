@@ -153,6 +153,7 @@ from .forms import (
     TagsForm,
     UnpublishForm,
 )
+from .permissions import PermissionsCatalogue
 from .render import BlockRenderer
 
 __all__ = ["CmsWebSurface"]
@@ -987,8 +988,12 @@ class SearchAnswerBlock:
 class CmsWebSurface:
     """The Web application of one CMS deployment."""
 
-    def __init__(self, container: Container) -> None:
+    def __init__(self, container: Container, *, specs: Sequence[Any] = ()) -> None:
         self._container = container
+        #: The actions the deployment mounts. The permission declaration reads
+        #: its enforcement from these very specs, so the page cannot drift from
+        #: the routes and tools it describes.
+        self._catalogue = PermissionsCatalogue.from_specs(specs)
         self._pages = WebPagesController(
             container.services,
             container.site,
@@ -1369,6 +1374,18 @@ class CmsWebSurface:
         add = self._router.add_api_route
         add("/", self._root, methods=["GET"], name="cms_web_root")
         add("/locale", self._locale, methods=["GET"], name="cms_web_locale")
+        add(
+            "/admin/permissions",
+            self._permission_declaration,
+            methods=["GET"],
+            name="cms_web_permissions",
+        )
+        add(
+            PermissionsCatalogue.MANIFEST_PATH,
+            self._app_manifest,
+            methods=["GET"],
+            name="cms_web_manifest",
+        )
         add("/documents", self._document_list, methods=["GET"], name="cms_web_documents")
         add("/search", self._search, methods=["GET"], name="cms_web_search")
         add(
@@ -3444,3 +3461,47 @@ class CmsWebSurface:
                 status=WebErrorStatus.of(exc),
             )
         return self.redirect(f"/collections/{collection_id}", visibility_changed="1")
+
+    # --- permission declaration ---------------------------------------------
+
+    async def _permission_declaration(self, request: Request) -> Response:
+        """The human-readable declaration: what this application can be asked to do.
+
+        Effective access rule: any signed-in user session may view the page;
+        anonymous callers get a 303 login redirect. This application defines no
+        administrator scope and adds no ``*.permissions:read`` scope for the
+        page. The catalogue is not a secret, but a deployment's permission list
+        belongs to signed-in users rather than anonymous readers. The page
+        performs no lookup and renders only the declaration tables.
+        """
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        settings = self._container.settings
+        return self.render(
+            "permissions.html",
+            request,
+            title=language.gettext("web.permissions.title"),
+            language=language,
+            identity=identity,
+            rows=self._catalogue.rows(language),
+            application=self._catalogue.application(language, settings),
+            related=self._catalogue.related_systems(language, settings),
+            other_apps=None,
+        )
+
+    async def _app_manifest(self, request: Request) -> Response:
+        """The machine-readable half: the framework's ``AppManifest`` document.
+
+        Unauthenticated by design, like every application manifest: it names the
+        audience a token must carry and the permissions a role may hold, never a
+        credential. The deployment registry owns which applications a deployment
+        runs, so the document names only this one.
+        """
+        del request  # The document is a function of the process settings.
+        manifest = self._catalogue.manifest(self._container.settings)
+        return JSONResponse(
+            manifest.to_mapping(),
+            headers={"Cache-Control": "no-store"},
+        )

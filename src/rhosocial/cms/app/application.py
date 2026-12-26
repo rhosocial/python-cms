@@ -118,9 +118,13 @@ class CmsApplications:
     _unsupported_mcp_tools: dict[str, str]
 
     @classmethod
-    def from_container(cls, container: Container) -> CmsApplications:
-        """Build the specs once and mount each on the surfaces it declares."""
-        controllers = (
+    def controllers(cls, container: Container) -> tuple[Any, ...]:
+        """Every controller of one deployment, in declaration order.
+
+        The one list the specs (and therefore the permission declaration), the
+        surface applications and the unsupported-tool answers all read.
+        """
+        return (
             CollectionsController(container.services.collections),
             DocumentsController(
                 container.services.documents,
@@ -132,6 +136,11 @@ class CmsApplications:
             PublicationsController(container.services.publications),
             SuggestionsController(container.services.suggestions),
         )
+
+    @classmethod
+    def from_container(cls, container: Container) -> CmsApplications:
+        """Build the specs once and mount each on the surfaces it declares."""
+        controllers = cls.controllers(container)
         specs = tuple(spec for controller in controllers for spec in controller.actions)
         by_id = {spec.id: spec for spec in specs}
         unsupported = {
@@ -284,7 +293,7 @@ class CmsApplications:
             raise UnsupportedSurfaceError("<all>", "web")
         from ..adapters.web.pages import CmsWebSurface
 
-        CmsWebSurface(self._container).mount(app, prefix=prefix)
+        CmsWebSurface(self._container, specs=tuple(self._specs.values())).mount(app, prefix=prefix)
 
     def mcp_tool_scopes(self) -> dict[str, str]:
         """Tool name to required scope, for the transport's scope policy."""

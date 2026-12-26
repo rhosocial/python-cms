@@ -23,12 +23,26 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 
-# Pydantic is the only committed runtime dependency so far: the domain core is
-# pure Python plus Pydantic. The rest of the stack (agentplane / webui / user /
-# activerecord) is under active development and stays on local paths until its
-# interfaces freeze. See .claude/plan/2026-12-20/ for the dependency sketch and
-# the open decisions.
+# Siblings are referenced by git+https, never by a local path: CI, the image
+# build and a developer machine then resolve the same branch.
+#
+#   rhosocial-activerecord, rhosocial-activerecord-postgres  public, both pinned
+#       to feature/backend-suggestions; the two refs move together (a
+#       core/postgres mismatch fails with ImportError).
+#   rhosocial-agentplane  public; [mcp] brings the MCP SDK, PyJWT and httpx,
+#       [web] FastAPI + Jinja, [pydantic] the InputModel implementation.
+#   rhosocial-webui  public: the shared design tokens and element styles.
+#   rhosocial-user  private: the standalone (``local``) identity system is
+#       built on its session / token / login-surface classes, imported at module
+#       level by the identity adapter, so it is a hard dependency here rather
+#       than the framework's optional ``local-identity`` extra. CI rewrites the
+#       git URL with ``secrets.RHOSOCIAL_READ_TOKEN``.
 dependencies = [
+    "rhosocial-activerecord @ git+https://github.com/rhosocial/python-activerecord.git@feature/backend-suggestions",
+    "rhosocial-activerecord-postgres @ git+https://github.com/rhosocial/python-activerecord-postgres.git@feature/backend-suggestions",
+    "rhosocial-agentplane[mcp,web,pydantic] @ git+https://github.com/rhosocial/python-agentplane.git@main",
+    "rhosocial-webui @ git+https://github.com/rhosocial/agentplane-webui.git@main",
+    "rhosocial-user @ git+https://github.com/rhosocial/python-user.git@main",
     "pydantic>=2.7",
     "babel>=2.12",
     "pyyaml>=6.0",

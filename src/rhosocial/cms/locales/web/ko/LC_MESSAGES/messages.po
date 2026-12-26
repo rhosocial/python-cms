@@ -2497,3 +2497,131 @@ msgstr "이 제안을 검토하세요."
 #. English: Tool result
 msgid "web.assist.tool_result"
 msgstr "도구 결과"
+
+#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+msgid "web.permissions.access"
+msgstr "열람 권한: 로그인한 모든 사용자(관리자 권한 범위가 정의되어 있지 않음). 읽기 전용이며 데이터베이스 조회나 비밀 정보 노출이 없습니다."
+
+#. English: Permissions
+msgid "web.permissions.title"
+msgstr "권한"
+
+#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+msgid "web.permissions.lede"
+msgstr "이 애플리케이션에 요청할 수 있는 일: 정의한 각 권한, 허용하는 범위, 권장 보유 주체, 위험도, 적용 위치. 같은 목록이 애플리케이션 매니페스트에 기계 판독 가능한 형식으로 게시된다."
+
+#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+msgid "web.permissions.purpose"
+msgstr "블록 기반 문서를 편집·검토·게시하며, 버전 이력과 대상별 게시를 제공한다."
+
+#. English: This application
+msgid "web.permissions.application"
+msgstr "이 애플리케이션"
+
+#. English: Public base: %(base)s
+msgid "web.permissions.application_base"
+msgstr "공개 기준 주소: %(base)s"
+
+#. English: Declared permissions
+msgid "web.permissions.scopes"
+msgstr "선언된 권한"
+
+#. English: Permission
+msgid "web.permissions.table_scope"
+msgstr "권한"
+
+#. English: What it allows
+msgid "web.permissions.table_allows"
+msgstr "허용하는 범위"
+
+#. English: Suggested holder
+msgid "web.permissions.table_holder"
+msgstr "권장 보유 주체"
+
+#. English: Risk
+msgid "web.permissions.table_risk"
+msgstr "위험도"
+
+#. English: Enforced on
+msgid "web.permissions.table_enforced"
+msgstr "적용 위치"
+
+#. English: Anonymous
+msgid "web.permissions.holder.anonymous"
+msgstr "익명"
+
+#. English: User
+msgid "web.permissions.holder.user"
+msgstr "사용자"
+
+#. English: Operator
+msgid "web.permissions.holder.operator"
+msgstr "운영자"
+
+#. English: Agent
+msgid "web.permissions.holder.agent"
+msgstr "어시스턴트"
+
+#. English: Low
+msgid "web.permissions.risk.low"
+msgstr "낮음"
+
+#. English: Medium
+msgid "web.permissions.risk.medium"
+msgstr "중간"
+
+#. English: High
+msgid "web.permissions.risk.high"
+msgstr "높음"
+
+#. English: Related systems
+msgid "web.permissions.related"
+msgstr "관련 시스템"
+
+#. English: Identity issuer
+msgid "web.permissions.related_issuer"
+msgstr "신원 발급자"
+
+#. English: Sign-in
+msgid "web.permissions.related_sign_in"
+msgstr "로그인 경로"
+
+#. English: No related system is configured for this deployment.
+msgid "web.permissions.related_none"
+msgstr "이 배포에는 관련 시스템이 구성되지 않았다."
+
+#. English: Other applications
+msgid "web.permissions.other_apps"
+msgstr "다른 애플리케이션"
+
+#. English: This application does not enumerate the other applications in this deployment.
+msgid "web.permissions.other_apps_none"
+msgstr "이 애플리케이션은 이 배포의 다른 애플리케이션을 나열하지 않는다."
+
+#. English: List the collection tree and read a collection with its members.
+msgid "web.permissions.allows.collections_read"
+msgstr "컬렉션 트리를 나열하고 컬렉션과 그 구성원을 읽는다."
+
+#. English: Create collections and change their members, ordering, roles and visibility.
+msgid "web.permissions.allows.collections_write"
+msgstr "컬렉션을 만들고 구성원, 순서, 역할, 공개 범위를 변경한다."
+
+#. English: Read documents, versions, differences, narration and search results.
+msgid "web.permissions.allows.documents_read"
+msgstr "문서, 버전, 차이, 낭독, 검색 결과를 읽는다."
+
+#. English: Create and edit documents, versions, tags and their visibility.
+msgid "web.permissions.allows.documents_write"
+msgstr "문서, 버전, 태그와 공개 범위를 만들고 편집한다."
+
+#. English: Autosave a document's working copy without writing a version.
+msgid "web.permissions.allows.drafts_write"
+msgstr "버전을 쓰지 않고 문서의 작업 사본을 자동 저장한다."
+
+#. English: Publish a version to an audience and channel, or retract it.
+msgid "web.permissions.allows.publications_write"
+msgstr "버전을 대상과 채널에 게시하거나 게시를 해제한다."
+
+#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+msgid "web.permissions.allows.suggestions_write"
+msgstr "편집 제안을 만들고 수락 또는 거절한다. 수락하면 새 버전이 기록된다."
