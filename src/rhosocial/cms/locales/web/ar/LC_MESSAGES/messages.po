@@ -1709,16 +1709,10 @@ msgid "web.blocks.style_direction_to_top"
 msgstr "إلى الأعلى"
 
 #. English: Start
-msgid "web.blocks.style_align_start"
-msgstr "البداية"
 
 #. English: Center
-msgid "web.blocks.style_align_center"
-msgstr "الوسط"
 
 #. English: End
-msgid "web.blocks.style_align_end"
-msgstr "النهاية"
 
 # --- non-prose differences ---
 
@@ -2685,3 +2679,30 @@ msgstr "داخلي"
 
 msgid "web.editor.more_settings"
 msgstr "المزيد من الإعدادات"
+
+
+
+
+msgid "web.blocks.align_default_short"
+msgstr "افتراضي"
+
+msgid "web.blocks.align_start_short"
+msgstr "يسار"
+
+msgid "web.blocks.align_center_short"
+msgstr "وسط"
+
+msgid "web.blocks.align_end_short"
+msgstr "يمين"
+
+msgid "web.blocks.formula_inline_short"
+msgstr "داخلي"
+
+msgid "web.blocks.formula_display_short"
+msgstr "مستقل"
+
+msgid "web.blocks.list_bulleted_short"
+msgstr "نقاط"
+
+msgid "web.blocks.list_numbered_short"
+msgstr "أرقام"

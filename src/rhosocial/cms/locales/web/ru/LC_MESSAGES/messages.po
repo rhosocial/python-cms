@@ -1698,16 +1698,10 @@ msgid "web.blocks.style_direction_to_top"
 msgstr "Вверх"
 
 #. English: Start
-msgid "web.blocks.style_align_start"
-msgstr "Начало"
 
 #. English: Center
-msgid "web.blocks.style_align_center"
-msgstr "Центр"
 
 #. English: End
-msgid "web.blocks.style_align_end"
-msgstr "Конец"
 
 # --- non-prose differences ---
 
@@ -2671,3 +2665,30 @@ msgstr "В строке"
 
 msgid "web.editor.more_settings"
 msgstr "Дополнительные настройки"
+
+
+
+
+msgid "web.blocks.align_default_short"
+msgstr "По умолчанию"
+
+msgid "web.blocks.align_start_short"
+msgstr "Влево"
+
+msgid "web.blocks.align_center_short"
+msgstr "По центру"
+
+msgid "web.blocks.align_end_short"
+msgstr "Вправо"
+
+msgid "web.blocks.formula_inline_short"
+msgstr "В строке"
+
+msgid "web.blocks.formula_display_short"
+msgstr "Отдельно"
+
+msgid "web.blocks.list_bulleted_short"
+msgstr "Маркеры"
+
+msgid "web.blocks.list_numbered_short"
+msgstr "Номера"

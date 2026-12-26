@@ -94,14 +94,12 @@
                   </label>
                   {% endif %}
                   {% if row.type not in ('divider', 'group') %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.style_align") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_style_align" aria-label="{{ gettext("web.blocks.style_align") }}">
-                      <option value="">{{ gettext("web.blocks.style_default") }}</option>
-                      <option value="start"{% if row.style_align == 'start' %} selected{% endif %}>{{ gettext("web.blocks.style_align_start") }}</option>
-                      <option value="center"{% if row.style_align == 'center' %} selected{% endif %}>{{ gettext("web.blocks.style_align_center") }}</option>
-                      <option value="end"{% if row.style_align == 'end' %} selected{% endif %}>{{ gettext("web.blocks.style_align_end") }}</option>
-                    </select>
-                  </label>
+                  <span class="segmented cms-quick-segmented" role="group" aria-label="{{ gettext("web.blocks.style_align") }}">
+                    <button type="button" data-cms-quick-value="block_style_align" data-value="" aria-pressed="{{ 'true' if not row.style_align else 'false' }}">{{ gettext("web.blocks.align_default_short") }}</button>
+                    <button type="button" data-cms-quick-value="block_style_align" data-value="start" aria-pressed="{{ 'true' if row.style_align == 'start' else 'false' }}">{{ gettext("web.blocks.align_start_short") }}</button>
+                    <button type="button" data-cms-quick-value="block_style_align" data-value="center" aria-pressed="{{ 'true' if row.style_align == 'center' else 'false' }}">{{ gettext("web.blocks.align_center_short") }}</button>
+                    <button type="button" data-cms-quick-value="block_style_align" data-value="end" aria-pressed="{{ 'true' if row.style_align == 'end' else 'false' }}">{{ gettext("web.blocks.align_end_short") }}</button>
+                  </span>
                   {% endif %}
                   {% if row.type == 'code' %}
                   <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.common.language") }}</span>
@@ -109,20 +107,16 @@
                   </label>
                   {% endif %}
                   {% if row.type == 'latex' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.formula_layout") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_display" aria-label="{{ gettext("web.blocks.formula_layout") }}">
-                      <option value="">{{ gettext("web.blocks.formula_inline") }}</option>
-                      <option value="1"{% if row.display %} selected{% endif %}>{{ gettext("web.blocks.formula_display") }}</option>
-                    </select>
-                  </label>
+                  <span class="segmented cms-quick-segmented" role="group" aria-label="{{ gettext("web.blocks.formula_layout") }}">
+                    <button type="button" data-cms-quick-value="block_display" data-value="" aria-pressed="{{ 'false' if row.display else 'true' }}">{{ gettext("web.blocks.formula_inline_short") }}</button>
+                    <button type="button" data-cms-quick-value="block_display" data-value="1" aria-pressed="{{ 'true' if row.display else 'false' }}">{{ gettext("web.blocks.formula_display_short") }}</button>
+                  </span>
                   {% endif %}
                   {% if row.type == 'list' %}
-                  <label class="ribbon-control"><span class="ribbon-control__name">{{ gettext("web.blocks.list_style") }}</span>
-                    <select class="ribbon-select" data-cms-quick="block_ordered" aria-label="{{ gettext("web.blocks.list_style") }}">
-                      <option value="">{{ gettext("web.blocks.list_bulleted") }}</option>
-                      <option value="1"{% if row.ordered %} selected{% endif %}>{{ gettext("web.blocks.list_numbered") }}</option>
-                    </select>
-                  </label>
+                  <span class="segmented cms-quick-segmented" role="group" aria-label="{{ gettext("web.blocks.list_style") }}">
+                    <button type="button" data-cms-quick-value="block_ordered" data-value="" aria-pressed="{{ 'false' if row.ordered else 'true' }}">{{ gettext("web.blocks.list_bulleted_short") }}</button>
+                    <button type="button" data-cms-quick-value="block_ordered" data-value="1" aria-pressed="{{ 'true' if row.ordered else 'false' }}">{{ gettext("web.blocks.list_numbered_short") }}</button>
+                  </span>
                   {% endif %}
                 </div>
                 <span class="ribbon__label">{{ block_label(row.type) }}</span>

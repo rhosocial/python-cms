@@ -1690,16 +1690,10 @@ msgid "web.blocks.style_direction_to_top"
 msgstr "Up"
 
 #. English: Start
-msgid "web.blocks.style_align_start"
-msgstr "Start"
 
 #. English: Center
-msgid "web.blocks.style_align_center"
-msgstr "Center"
 
 #. English: End
-msgid "web.blocks.style_align_end"
-msgstr "End"
 
 # --- non-prose differences ---
 
@@ -2662,3 +2656,30 @@ msgstr "Inline"
 
 msgid "web.editor.more_settings"
 msgstr "More settings"
+
+
+
+
+msgid "web.blocks.align_default_short"
+msgstr "Default"
+
+msgid "web.blocks.align_start_short"
+msgstr "Left"
+
+msgid "web.blocks.align_center_short"
+msgstr "Center"
+
+msgid "web.blocks.align_end_short"
+msgstr "Right"
+
+msgid "web.blocks.formula_inline_short"
+msgstr "Inline"
+
+msgid "web.blocks.formula_display_short"
+msgstr "Display"
+
+msgid "web.blocks.list_bulleted_short"
+msgstr "Bullets"
+
+msgid "web.blocks.list_numbered_short"
+msgstr "Numbers"

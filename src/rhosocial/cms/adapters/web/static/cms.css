@@ -1232,7 +1232,7 @@
   gap: var(--space-2);
   /* The same float the webui gallery uses: a narrow card anchored under the
      content, over the blocks that follow, so editing never reflows the page. */
-  inline-size: min(36rem, calc(100vw - 3rem));
+  inline-size: min(40rem, calc(100vw - 3rem));
   max-block-size: min(60vh, 32rem);
   overflow: auto;
   overscroll-behavior: contain;
@@ -1246,6 +1246,26 @@
 /* The authored source: one editable field per block, monospace, quiet. It is
    the authority the projection is derived from, for prose and for source
    blocks alike, so both kinds share one treatment. */
+.cms-float__toolbar .ribbon__group {
+  justify-content: flex-end;
+  min-block-size: 3.1rem;
+}
+
+.cms-float__toolbar .ribbon__label {
+  text-align: start;
+}
+
+/* ???? is a command, not a caption: give it the ghost-button shape. */
+[data-enhanced="true"] .cms-float__more > summary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+}
+
 [data-enhanced="true"] .cms-block-edit .cms-block-source-label {
   display: grid;
   gap: 0.25rem;
@@ -1255,7 +1275,7 @@
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.55;
-  min-block-size: 7rem;
+  min-block-size: 6rem;
   max-block-size: 16rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
@@ -1273,7 +1293,12 @@
 
 /* The float's own close action sits at its end, as in the webui gallery; the
    block's hover toolbar keeps the same command for people who prefer it there. */
+/* The action row is its own band: one hairline separates the editing surface
+   from the commands, and the two commands sit on the same baseline. */
 [data-enhanced="true"] .cms-block-edit .cms-block-edit__actions {
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--border);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -1288,12 +1313,7 @@
 }
 
 [data-enhanced="true"] .cms-float__more > summary {
-  display: inline-block;
-  padding: 0.15rem 0.4rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 

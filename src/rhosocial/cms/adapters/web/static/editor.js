@@ -1013,10 +1013,25 @@
 
   list.addEventListener("input", (event) => {
     const control = event.target.closest("[data-cms-quick]");
-    if (!control || control.tagName !== "INPUT") return;
+    if (!control || control.tagName !== "INPUT" || control.dataset.cmsQuickValue) return;
     const row = rowOf(control);
     if (!row) return;
     mirrorField(row, control.dataset.cmsQuick, control.value);
+  });
+
+  // The ribbon's segmented switches (alignment, formula layout, list style)
+  // mirror the row's submitted field and keep one segment pressed.
+  list.addEventListener("click", (event) => {
+    const segment = event.target.closest("[data-cms-quick-value]");
+    if (!segment) return;
+    const row = rowOf(segment);
+    if (!row) return;
+    event.preventDefault();
+    const name = segment.dataset.cmsQuickValue;
+    row.querySelectorAll(`[data-cms-quick-value="${name}"]`).forEach((button) => {
+      button.setAttribute("aria-pressed", String(button === segment));
+    });
+    mirrorField(row, name, segment.dataset.value);
   });
 
   const quickActions = {

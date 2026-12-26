@@ -379,7 +379,7 @@ class TestFloatingEditor:
         assert "inset-block-start: calc(100% + 6px)" in rule
         assert "inset-inline-start: 0" in rule
         assert "z-index: 20" in rule
-        assert "inline-size: min(36rem" in rule
+        assert "inline-size: min(40rem" in rule
         assert "max-block-size" in rule
         assert "overflow: auto" in rule
         for physical in ("top:", "left:", "right:", "bottom:"):
