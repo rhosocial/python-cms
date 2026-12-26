@@ -1243,28 +1243,68 @@
   box-shadow: var(--shadow-md);
 }
 
-/* The authored source: one editable field per block, monospace, quiet. It is
-   the authority the projection is derived from, for prose and for source
-   blocks alike, so both kinds share one treatment. */
+/* The ribbon is one command row: icon commands grouped by hairlines, with the
+   float's own commands (settings, close) at its far end. No caption sits under
+   any control, and no field ever sits in this row. */
+.cms-float__toolbar {
+  align-items: center;
+}
+
 .cms-float__toolbar .ribbon__group {
-  justify-content: flex-end;
-  min-block-size: 3.1rem;
+  align-items: center;
+  padding-block: 0;
 }
 
-.cms-float__toolbar .ribbon__label {
-  text-align: start;
+.cms-float__toolbar .ribbon-select--tight {
+  min-inline-size: 2.6rem;
+  max-inline-size: 6rem;
 }
 
-/* ???? is a command, not a caption: give it the ghost-button shape. */
-[data-enhanced="true"] .cms-float__more > summary {
+.cms-float__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: var(--space-1);
+}
+
+/* The tools hang off the ribbon's end: the hairline takes the free space so it
+   separates the block's commands from the float's own, not the two group. */
+.cms-float__toolbar .ribbon__sep {
+  margin-inline-start: auto;
+  margin-block: 0;
+}
+
+/* A pair of icon toggles reads as one segmented command, not as two loose
+   buttons: the group owns the frame, the buttons own the pressed state. */
+.cms-ribbon-pair {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.7rem;
+  gap: 1px;
+  padding: 1px;
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
-  color: var(--muted);
 }
+
+.cms-ribbon-pair .ribbon-btn {
+  border: 0;
+  border-radius: calc(var(--radius-control) - 1px);
+  background: transparent;
+}
+
+.cms-ribbon-pair .ribbon-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+/* The settings launcher takes the pressed look while its panel is open. */
+[data-enhanced="true"] [data-block-settings-toggle][aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* The authored source: one editable field per block, monospace, quiet. It is
+   the authority the projection is derived from, for prose and for source
+   blocks alike, so both kinds share one treatment. */
 
 [data-enhanced="true"] .cms-block-edit .cms-block-source-label {
   display: grid;
@@ -1291,41 +1331,18 @@
   border-color: var(--accent);
 }
 
-/* The float's own close action sits at its end, as in the webui gallery; the
-   block's hover toolbar keeps the same command for people who prefer it there. */
-/* The action row is its own band: one hairline separates the editing surface
-   from the commands, and the two commands sit on the same baseline. */
-[data-enhanced="true"] .cms-block-edit .cms-block-edit__actions {
-  padding-block-start: var(--space-2);
-  border-block-start: var(--border-width) solid var(--border);
-
+/* Advanced fields (the ones that do not fit a ribbon: rows, media, speech,
+   the style form) live behind the ribbon's launcher and open as a sibling band
+   under the source, laid out as a compact grid. Nothing tall ever sits in the
+   command row. */
+.cms-float__more {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
   gap: var(--space-2);
-}
-
-/* Advanced fields (the ones that do not fit a ribbon: rows, media, speech)
-   live behind one command at the end of the panel, laid out as a compact grid
-   when opened. Nothing tall ever sits in the ribbon row. */
-[data-enhanced="true"] .cms-float__more {
   min-inline-size: 0;
 }
 
-[data-enhanced="true"] .cms-float__more > summary {
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-[data-enhanced="true"] .cms-float__more > summary:hover {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-
-[data-enhanced="true"] .cms-float__more[open] {
-  display: grid;
-  gap: var(--space-2);
+[data-enhanced="true"] .cms-float__more[data-open="false"] {
+  display: none;
 }
 
 [data-enhanced="true"] .cms-float__more .cms-block-fields {

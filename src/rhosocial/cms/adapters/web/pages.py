@@ -102,6 +102,7 @@ from ...domain.structured_diff import (
     DiffLimits,
     TableSlice,
 )
+from ...domain.table_text import TableFormat, TableText
 from ...errors import (
     AccessibilityAcknowledgementError,
     AccessibilityGateError,
@@ -558,6 +559,9 @@ class EditorRow:
     align: str = ""
     table_column_align: str = ""
     table_emphasis_rows: str = ""
+    table_source: str = ""
+    table_format: str = TableFormat.CSV.value
+    table_has_header: bool = False
     style_foreground: str = ""
     style_background: str = ""
     style_gradient_direction: str = ""
@@ -670,6 +674,13 @@ class EditorRow:
         width = payload.get("width")
         align = payload.get("align")
         column_align = payload.get("column_align") or []
+        table_source = ""
+        table_format = TableFormat.CSV.value
+        table_has_header = False
+        if isinstance(block, TableBlock):
+            table_format = block.source_format.value
+            table_has_header = bool(block.header)
+            table_source = TableText.compose(block.header, block.rows, block.source_format)
         emphasis = payload.get("emphasis_rows") or []
         style = payload.get("style") or {}
         gradient = style.get("gradient") or {}
@@ -702,6 +713,9 @@ class EditorRow:
             lang=str(block.lang or ""),
             table_column_align=", ".join(str(value) for value in column_align),
             table_emphasis_rows=", ".join(str(value) for value in emphasis),
+            table_source=table_source,
+            table_format=table_format,
+            table_has_header=table_has_header,
             media_id=media_id,
             media_url=(
                 media_urls.get(media_id)
@@ -840,6 +854,7 @@ class PaletteEntry:
             header_text="",
             rows_text="",
             table_caption="",
+            table_has_header=kind == "table",
             lang="",
             media_id="",
             media_url=None,

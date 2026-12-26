@@ -2674,8 +2674,6 @@ msgstr "إدراج رياضيات داخلية (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "إغلاق"
 
-msgid "web.editor.inline_group"
-msgstr "داخلي"
 
 msgid "web.editor.more_settings"
 msgstr "المزيد من الإعدادات"
@@ -2683,26 +2681,43 @@ msgstr "المزيد من الإعدادات"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "افتراضي"
 
-msgid "web.blocks.align_start_short"
-msgstr "يسار"
 
-msgid "web.blocks.align_center_short"
-msgstr "وسط"
 
-msgid "web.blocks.align_end_short"
-msgstr "يمين"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "داخلي"
 
-msgid "web.blocks.formula_display_short"
-msgstr "مستقل"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "نقاط"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "أرقام"
+
+msgid "web.blocks.style_align_start"
+msgstr "البداية"
+
+msgid "web.blocks.style_align_center"
+msgstr "الوسط"
+
+msgid "web.blocks.style_align_end"
+msgstr "النهاية"
+
+msgid "web.blocks.table_format"
+msgstr "تنسيق الجدول"
+
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
+
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
+
+msgid "web.blocks.table_format_semicolon"
+msgstr "فاصلة منقوطة"
+
+msgid "web.blocks.table_source"
+msgstr "مصدر الجدول"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "الصف الأول عنوان"
+
+msgid "web.blocks.table_with_header"
+msgstr "مع عنوان"
+
+msgid "web.blocks.table_no_header"
+msgstr "بلا عنوان"

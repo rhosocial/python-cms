@@ -2651,8 +2651,6 @@ msgstr "Code"
 msgid "web.editor.close"
 msgstr "Close"
 
-msgid "web.editor.inline_group"
-msgstr "Inline"
 
 msgid "web.editor.more_settings"
 msgstr "More settings"
@@ -2660,26 +2658,43 @@ msgstr "More settings"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "Default"
 
-msgid "web.blocks.align_start_short"
-msgstr "Left"
 
-msgid "web.blocks.align_center_short"
+
+
+
+
+
+
+msgid "web.blocks.style_align_start"
+msgstr "Start"
+
+msgid "web.blocks.style_align_center"
 msgstr "Center"
 
-msgid "web.blocks.align_end_short"
-msgstr "Right"
+msgid "web.blocks.style_align_end"
+msgstr "End"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "Inline"
+msgid "web.blocks.table_format"
+msgstr "Table format"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Display"
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Bullets"
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Numbers"
+msgid "web.blocks.table_format_semicolon"
+msgstr "Semicolon"
+
+msgid "web.blocks.table_source"
+msgstr "Table source"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "First row is a header"
+
+msgid "web.blocks.table_with_header"
+msgstr "Header"
+
+msgid "web.blocks.table_no_header"
+msgstr "No header"

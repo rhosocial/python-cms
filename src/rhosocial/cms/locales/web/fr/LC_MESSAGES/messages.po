@@ -2661,8 +2661,6 @@ msgstr "Insérer une formule en ligne (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Fermer"
 
-msgid "web.editor.inline_group"
-msgstr "En ligne"
 
 msgid "web.editor.more_settings"
 msgstr "Plus de réglages"
@@ -2670,26 +2668,43 @@ msgstr "Plus de réglages"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "Défaut"
 
-msgid "web.blocks.align_start_short"
-msgstr "Gauche"
 
-msgid "web.blocks.align_center_short"
+
+
+
+
+
+
+msgid "web.blocks.style_align_start"
+msgstr "Début"
+
+msgid "web.blocks.style_align_center"
 msgstr "Centre"
 
-msgid "web.blocks.align_end_short"
-msgstr "Droite"
+msgid "web.blocks.style_align_end"
+msgstr "Fin"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "En ligne"
+msgid "web.blocks.table_format"
+msgstr "Format du tableau"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Bloc"
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Puces"
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Numéros"
+msgid "web.blocks.table_format_semicolon"
+msgstr "Point-virgule"
+
+msgid "web.blocks.table_source"
+msgstr "Source du tableau"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "La premiere ligne est un en-tete"
+
+msgid "web.blocks.table_with_header"
+msgstr "Avec en-tete"
+
+msgid "web.blocks.table_no_header"
+msgstr "Sans en-tete"

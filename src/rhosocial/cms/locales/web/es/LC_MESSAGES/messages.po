@@ -2659,8 +2659,6 @@ msgstr "Insertar fórmula en línea (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Cerrar"
 
-msgid "web.editor.inline_group"
-msgstr "En línea"
 
 msgid "web.editor.more_settings"
 msgstr "Más ajustes"
@@ -2668,26 +2666,43 @@ msgstr "Más ajustes"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "Predeterminado"
 
-msgid "web.blocks.align_start_short"
-msgstr "Izquierda"
 
-msgid "web.blocks.align_center_short"
+
+
+
+
+
+
+msgid "web.blocks.style_align_start"
+msgstr "Inicio"
+
+msgid "web.blocks.style_align_center"
 msgstr "Centro"
 
-msgid "web.blocks.align_end_short"
-msgstr "Derecha"
+msgid "web.blocks.style_align_end"
+msgstr "Final"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "En línea"
+msgid "web.blocks.table_format"
+msgstr "Formato de tabla"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Bloque"
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Viñetas"
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Números"
+msgid "web.blocks.table_format_semicolon"
+msgstr "Punto y coma"
+
+msgid "web.blocks.table_source"
+msgstr "Origen de la tabla"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "La primera fila es encabezado"
+
+msgid "web.blocks.table_with_header"
+msgstr "Con encabezado"
+
+msgid "web.blocks.table_no_header"
+msgstr "Sin encabezado"

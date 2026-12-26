@@ -45,6 +45,7 @@ from ...domain import (
     Visibility,
 )
 from ...domain.blocks import ContainerRules, GroupLayout
+from ...domain.table_text import TableFormat, TableText
 from ...inputs import AcknowledgementInput
 
 __all__ = [
@@ -179,6 +180,9 @@ class BlockRow(BaseModel):
     ordered: bool = False
     items: tuple[str, ...] = ()
     header: tuple[str, ...] = ()
+    table_source: str = Field(default="", max_length=TableText.MAX_CHARS)
+    table_format: TableFormat = TableFormat.CSV
+    table_has_header: bool = False
     table_rows: tuple[tuple[str, ...], ...] = ()
     table_caption: str | None = Field(default=None, max_length=20_000)
     table_column_align: tuple[str, ...] = ()
@@ -470,6 +474,9 @@ class BlockEditorForm(BaseModel):
     new_ordered: bool = False
     new_items: tuple[str, ...] = ()
     new_header: tuple[str, ...] = ()
+    new_table_source: str = Field(default="", max_length=TableText.MAX_CHARS)
+    new_table_format: TableFormat = TableFormat.CSV
+    new_table_has_header: bool = True
     new_table_rows: tuple[tuple[str, ...], ...] = ()
     new_table_caption: str | None = Field(default=None, max_length=20_000)
     new_media_id: UUID | None = None
@@ -610,6 +617,9 @@ class BlockEditorForm(BaseModel):
             ordered=self.new_ordered,
             items=self.new_items or ((default_text,) if self.new_type == "list" else ()),
             header=self.new_header,
+            table_source=self.new_table_source,
+            table_format=self.new_table_format,
+            table_has_header=self.new_table_has_header,
             table_rows=(
                 self.new_table_rows or (((default_text,),) if self.new_type == "table" else ())
             ),
@@ -688,6 +698,11 @@ class BlockEditorForm(BaseModel):
                 ordered=FormValues.flag(FormValues.at(values, "block_ordered", index)),
                 items=cls.parse_lines(FormValues.at(values, "block_items", index)),
                 header=cls.parse_cells(FormValues.at(values, "block_table_header", index)),
+                table_source=FormValues.at(values, "block_table_source", index),
+                table_format=cls.parse_format(FormValues.at(values, "block_table_format", index)),
+                table_has_header=FormValues.flag(
+                    FormValues.at(values, "block_table_has_header", index)
+                ),
                 table_rows=cls.parse_grid(FormValues.at(values, "block_table_rows", index)),
                 table_caption=cls.parse_optional(
                     FormValues.at(values, "block_table_caption", index)
@@ -785,6 +800,9 @@ class BlockEditorForm(BaseModel):
             new_ordered=FormValues.flag(FormValues.one(values, "new_ordered")),
             new_items=cls.parse_lines(FormValues.one(values, "new_items")),
             new_header=cls.parse_cells(FormValues.one(values, "new_header")),
+            new_table_source=FormValues.one(values, "new_table_source"),
+            new_table_format=cls.parse_format(FormValues.one(values, "new_table_format")),
+            new_table_has_header=FormValues.flag(FormValues.one(values, "new_table_has_header")),
             new_table_rows=cls.parse_grid(FormValues.one(values, "new_table_rows")),
             new_table_caption=cls.parse_optional(FormValues.one(values, "new_table_caption")),
             new_table_column_align=cls.parse_tokens(
@@ -971,6 +989,11 @@ class BlockEditorForm(BaseModel):
     def parse_lines(raw: str) -> tuple[str, ...]:
         """A textarea of one entry per line, blank lines ignored."""
         return tuple(line for line in raw.splitlines() if line.strip())
+
+    @staticmethod
+    def parse_format(raw: str) -> TableFormat:
+        """The delimiter a table source is written in; CSV when unset."""
+        return TableFormat.parse(raw)
 
     @staticmethod
     def parse_cells(raw: str) -> tuple[str, ...]:

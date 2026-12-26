@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import block_label, block_ribbon, csrf_field, finding_detail, finding_label, hidden, style_fields, typed_fields with context %}
+{% from "_macros.html" import block_label, block_ribbon, csrf_field, finding_detail, finding_label, hidden, ribbon_tools, style_fields, typed_fields with context %}
 {% from "_collection_macros.html" import role_label with context %}
 {% from "ui_parts.html" import ui_part %}
 {# src/rhosocial/cms/adapters/web/templates/editor.html #}
@@ -209,6 +209,7 @@
                controls and the block settings), the authored source, a close action. #}
             <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
               {{ block_ribbon(row) }}
+              {{ ribbon_tools(row) }}
             </div>
             {% if row.edit_mode == 'inline' %}
             {{ hidden("block_text", row.text) }}
@@ -222,17 +223,20 @@
             {% else %}
             {{ hidden("block_text") }}
             {% endif %}
+            {% if row.type == 'table' %}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" name="block_table_source" data-block-source="table" rows="6" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}">{{ row.table_source }}</textarea>
+            </label>
+            {% else %}
+            {{ hidden("block_table_source") }}
+            {% endif %}
             {# The JS editor parses the source above into the AST stored here. #}
             {{ hidden("block_content", row.content_json if row.edit_mode == "inline" else "") }}
             {# A block whose payload is fields rather than prose (a table, a
                list, media) opens its fields by default; a prose or source
                block keeps them behind the command. #}
-            <div class="cms-block-edit__actions">
-              <details class="cms-float__more" data-block-settings{% if not row.editable %} open{% endif %}>
-                <summary>{{ gettext("web.editor.more_settings") }}</summary>
-                {{ typed_fields(row, "block") }}
-              </details>
-              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
+            <div class="cms-float__more" data-block-settings data-open="{{ 'false' if row.type == 'table' else ('true' if not row.editable else 'false') }}">
+              {{ typed_fields(row, "block") }}
             </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>
@@ -312,11 +316,21 @@
             <label class="field" data-new-field="list"><span>{{ gettext("web.blocks.list_items") }}</span>
               <textarea class="textarea" name="new_items" rows="2"></textarea>
             </label>
-            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_header") }}</span>
-              <input class="input" type="text" name="new_header">
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_source") }}</span>
+              <textarea class="textarea" name="new_table_source" rows="4" spellcheck="false" placeholder="Name,Role&#10;Ada,Author"></textarea>
             </label>
-            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_rows") }}</span>
-              <textarea class="textarea" name="new_table_rows" rows="2"></textarea>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_format") }}</span>
+              <select class="select" name="new_table_format">
+                <option value="csv">{{ gettext("web.blocks.table_format_csv") }}</option>
+                <option value="tsv">{{ gettext("web.blocks.table_format_tsv") }}</option>
+                <option value="semicolon">{{ gettext("web.blocks.table_format_semicolon") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_first_row_header") }}</span>
+              <select class="select" name="new_table_has_header">
+                <option value="">{{ gettext("web.blocks.table_no_header") }}</option>
+                <option value="1" selected>{{ gettext("web.blocks.table_with_header") }}</option>
+              </select>
             </label>
             <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_caption") }}</span>
               <input class="input" type="text" name="new_table_caption">
@@ -442,6 +456,7 @@
           <div class="cms-block-edit cms-block-edit--{{ entry.row.edit_mode }}" data-block-edit>
             <div class="ribbon ribbon--inline cms-float__toolbar" data-block-quick role="toolbar" aria-label="{{ gettext("web.editor.block_settings") }}">
               {{ block_ribbon(entry.row) }}
+              {{ ribbon_tools(entry.row) }}
             </div>
             {% if entry.row.edit_mode == 'inline' %}
             {{ hidden("block_text") }}
@@ -455,13 +470,16 @@
             {% else %}
             {{ hidden("block_text") }}
             {% endif %}
+            {% if entry.kind == 'table' %}
+            <label class="field cms-block-source-label">
+              <textarea class="textarea cms-block-source" name="block_table_source" data-block-source="table" rows="6" spellcheck="false" aria-label="{{ gettext("web.editor.source_text") }}"></textarea>
+            </label>
+            {% else %}
+            {{ hidden("block_table_source") }}
+            {% endif %}
             {{ hidden("block_content") }}
-            <div class="cms-block-edit__actions">
-              <details class="cms-float__more" data-block-settings{% if not entry.row.editable %} open{% endif %}>
-                <summary>{{ gettext("web.editor.more_settings") }}</summary>
-                {{ typed_fields(entry.row, "block") }}
-              </details>
-              <button type="button" class="button button--ghost button--sm" data-block-done>{{ gettext("web.editor.close") }}</button>
+            <div class="cms-float__more" data-block-settings data-open="{{ 'false' if entry.kind == 'table' else ('true' if not entry.row.editable else 'false') }}">
+              {{ typed_fields(entry.row, "block") }}
             </div>
           </div>
           <span class="cms-busy-overlay" data-busy-overlay aria-hidden="true" hidden></span>

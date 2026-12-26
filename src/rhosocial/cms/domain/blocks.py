@@ -37,6 +37,7 @@ from ..errors import BlockNotFoundError
 from .block_style import BlockStyle, StyleRules
 from .inline import BlockContent, TextNode
 from .naming import Name, NameRules
+from .table_text import TableFormat
 
 
 class TextRules:
@@ -405,6 +406,11 @@ class TableRules:
         """An empty presentation list is absent, keeping ordinary tables stable."""
         return not value
 
+    @staticmethod
+    def is_default_format(value: TableFormat) -> bool:
+        """The default CSV source is absent, so existing tables keep their payload."""
+        return value is TableFormat.CSV
+
 
 class TableBlock(BaseBlock):
     """A rectangular table with an optional header row.
@@ -415,7 +421,8 @@ class TableBlock(BaseBlock):
     notice (a total, a highlighted option); it is presentational, so no
     projection changes its text. ``column_align`` gives one alignment per
     column of the table's effective width -- the header when there is one,
-    otherwise the first row.
+    otherwise the first row. ``source_format`` remembers the delimiter the
+    author wrote the source in; the rows are the projection it parses to.
     """
 
     MAX_ROWS: ClassVar[int] = 200
@@ -430,6 +437,9 @@ class TableBlock(BaseBlock):
     )
     column_align: tuple[TableColumnAlign, ...] = Field(
         default=(), max_length=MAX_COLUMNS, exclude_if=TableRules.is_unset
+    )
+    source_format: TableFormat = Field(
+        default=TableFormat.CSV, exclude_if=TableRules.is_default_format
     )
     speech: BlockSpeech | None = Field(default=None, exclude_if=BaseBlockRules.is_unset)
     description: BlockDescription | None = Field(default=None, exclude_if=BaseBlockRules.is_unset)

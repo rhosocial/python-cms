@@ -2660,8 +2660,6 @@ msgstr "Вставить формулу в строку (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Закрыть"
 
-msgid "web.editor.inline_group"
-msgstr "В строке"
 
 msgid "web.editor.more_settings"
 msgstr "Дополнительные настройки"
@@ -2669,26 +2667,43 @@ msgstr "Дополнительные настройки"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "По умолчанию"
 
-msgid "web.blocks.align_start_short"
-msgstr "Влево"
 
-msgid "web.blocks.align_center_short"
-msgstr "По центру"
 
-msgid "web.blocks.align_end_short"
-msgstr "Вправо"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "В строке"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Отдельно"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Маркеры"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Номера"
+
+msgid "web.blocks.style_align_start"
+msgstr "Начало"
+
+msgid "web.blocks.style_align_center"
+msgstr "Центр"
+
+msgid "web.blocks.style_align_end"
+msgstr "Конец"
+
+msgid "web.blocks.table_format"
+msgstr "Формат таблицы"
+
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
+
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
+
+msgid "web.blocks.table_format_semicolon"
+msgstr "Точка с запятой"
+
+msgid "web.blocks.table_source"
+msgstr "Источник таблицы"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "Первая строка — заголовок"
+
+msgid "web.blocks.table_with_header"
+msgstr "С заголовком"
+
+msgid "web.blocks.table_no_header"
+msgstr "Без заголовка"

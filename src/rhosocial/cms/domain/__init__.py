@@ -226,6 +226,7 @@ from .suggestions import (
     SuggestionOrigin,
     SuggestionStatus,
 )
+from .table_text import TableFormat, TableText
 from .tags import Tag, TagAssignment, TagName, TagRules
 from .versions import DocumentVersion, VersionHistory, VersionSource
 from .visibility import Audience, Viewer, Visibility
@@ -411,6 +412,8 @@ __all__ = [
     "SuggestionStatus",
     "TableBlock",
     "TableColumnAlign",
+    "TableFormat",
+    "TableText",
     "Tag",
     "TagAssignment",
     "TagName",

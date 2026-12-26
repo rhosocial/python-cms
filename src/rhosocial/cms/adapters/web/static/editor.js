@@ -330,6 +330,75 @@
   }
 
   // --- the hybrid canvas ---------------------------------------------------
+  class TableText {
+    //: The same three delimiting rules the server parses with. A format switch
+    //: rewrites the source instead of only relabelling it, so the cells keep
+    //: their columns whichever delimiter the author chooses.
+    static DELIMITERS = { csv: ",", tsv: "\t", semicolon: ";" };
+
+    static delimiter(format) {
+      return TableText.DELIMITERS[format] || ",";
+    }
+
+    static parse(text, format) {
+      const delimiter = TableText.delimiter(format);
+      const rows = [];
+      let cells = [];
+      let value = "";
+      let quoted = false;
+      const flushRow = () => {
+        cells.push(value.trim());
+        if (cells.some((cell) => cell !== "")) rows.push(cells);
+        cells = [];
+        value = "";
+      };
+      for (let index = 0; index < text.length; index += 1) {
+        const character = text[index];
+        if (quoted) {
+          if (character === '"') {
+            if (text[index + 1] === '"') {
+              value += '"';
+              index += 1;
+            } else {
+              quoted = false;
+            }
+          } else {
+            value += character;
+          }
+          continue;
+        }
+        if (character === '"') {
+          quoted = true;
+        } else if (character === delimiter) {
+          cells.push(value.trim());
+          value = "";
+        } else if (character === "\n" || character === "\r") {
+          if (character === "\r" && text[index + 1] === "\n") index += 1;
+          flushRow();
+        } else {
+          value += character;
+        }
+      }
+      flushRow();
+      return rows;
+    }
+
+    static compose(rows, format) {
+      const delimiter = TableText.delimiter(format);
+      const cell = (value) => {
+        const text = String(value);
+        return text.includes(delimiter) || /[",\r\n]/u.test(text)
+          ? `"${text.replaceAll('"', '""')}"`
+          : text;
+      };
+      return rows.map((row) => row.map(cell).join(delimiter)).join("\n");
+    }
+
+    static convert(text, from, to) {
+      return TableText.compose(TableText.parse(text, from), to);
+    }
+  }
+
   class CanvasEditor {
     constructor(list) {
       this.list = list;
@@ -1008,6 +1077,16 @@
     if (!control) return;
     const row = rowOf(control);
     if (!row) return;
+    // A table's format describes the text, so switching it rewrites the source
+    // with the same cells in the same columns.
+    if (control.dataset.cmsQuick === "block_table_format") {
+      const field = row.querySelector('[name="block_table_format"]');
+      const source = row.querySelector('[name="block_table_source"]');
+      if (field && source && control.value !== field.value) {
+        source.value = TableText.convert(source.value, field.value || "csv", control.value);
+        source.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
     mirrorField(row, control.dataset.cmsQuick, control.value);
   });
 
@@ -1019,8 +1098,8 @@
     mirrorField(row, control.dataset.cmsQuick, control.value);
   });
 
-  // The ribbon's segmented switches (alignment, formula layout, list style)
-  // mirror the row's submitted field and keep one segment pressed.
+  // The ribbon's icon toggles (alignment, formula layout, list style) mirror
+  // the row's submitted field and keep one command pressed.
   list.addEventListener("click", (event) => {
     const segment = event.target.closest("[data-cms-quick-value]");
     if (!segment) return;
@@ -1032,6 +1111,20 @@
       button.setAttribute("aria-pressed", String(button === segment));
     });
     mirrorField(row, name, segment.dataset.value);
+  });
+
+  // The ribbon's dialog launcher opens the advanced fields as a sibling band
+  // under the source, so a tall field is never part of the command row.
+  list.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-block-settings-toggle]");
+    if (!toggle) return;
+    const row = rowOf(toggle);
+    const settings = row ? row.querySelector("[data-block-settings]") : null;
+    if (!settings) return;
+    event.preventDefault();
+    const open = settings.dataset.open !== "true";
+    settings.dataset.open = String(open);
+    toggle.setAttribute("aria-expanded", String(open));
   });
 
   const quickActions = {

@@ -135,6 +135,7 @@ from ..domain.copilot_references import ReferenceResolution
 from ..domain.inline import TextNode
 from ..domain.numbering import NumberingPlan, NumberLabels
 from ..domain.rendering import NumberingScope
+from ..domain.table_text import TableText
 from ..errors import (
     AutosaveConflictError,
     CollectionNotFoundError,
@@ -918,10 +919,25 @@ class BlockEditor:
 
     @classmethod
     def _table(cls, payload: dict[str, object], row: BlockRow) -> None:
-        """The table payload: shape, alignment and emphasis rows."""
-        if row.table_rows:
+        """The table payload: shape, alignment and emphasis rows.
+
+        The authored source is delimited text, so the rows are parsed from it
+        rather than posted as cells. A row that carries only the older cell
+        fields (an API client, an old form) is still accepted unchanged.
+        """
+        if row.table_source.strip():
+            header, rows = TableText(
+                text=row.table_source,
+                format=row.table_format,
+                has_header=row.table_has_header,
+            ).split()
+            payload["header"] = list(header)
+            payload["rows"] = [list(cells) for cells in rows]
+            payload["source_format"] = row.table_format.value
+        elif row.table_rows:
             payload["header"] = list(row.header)
             payload["rows"] = [list(cells) for cells in row.table_rows]
+            payload.pop("source_format", None)
         if row.table_column_align:
             payload["column_align"] = [str(align) for align in row.table_column_align]
         else:

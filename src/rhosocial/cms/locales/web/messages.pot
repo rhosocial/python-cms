@@ -2667,8 +2667,6 @@ msgstr ""
 msgid "web.editor.close"
 msgstr ""
 
-msgid "web.editor.inline_group"
-msgstr ""
 
 msgid "web.editor.more_settings"
 msgstr ""
@@ -2676,26 +2674,43 @@ msgstr ""
 
 
 
-msgid "web.blocks.align_default_short"
+
+
+
+
+
+
+
+
+msgid "web.blocks.style_align_start"
 msgstr ""
 
-msgid "web.blocks.align_start_short"
+msgid "web.blocks.style_align_center"
 msgstr ""
 
-msgid "web.blocks.align_center_short"
+msgid "web.blocks.style_align_end"
 msgstr ""
 
-msgid "web.blocks.align_end_short"
+msgid "web.blocks.table_format"
 msgstr ""
 
-msgid "web.blocks.formula_inline_short"
+msgid "web.blocks.table_format_csv"
 msgstr ""
 
-msgid "web.blocks.formula_display_short"
+msgid "web.blocks.table_format_tsv"
 msgstr ""
 
-msgid "web.blocks.list_bulleted_short"
+msgid "web.blocks.table_format_semicolon"
 msgstr ""
 
-msgid "web.blocks.list_numbered_short"
+msgid "web.blocks.table_source"
+msgstr ""
+
+msgid "web.blocks.table_first_row_header"
+msgstr ""
+
+msgid "web.blocks.table_with_header"
+msgstr ""
+
+msgid "web.blocks.table_no_header"
 msgstr ""

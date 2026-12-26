@@ -2643,8 +2643,6 @@ msgstr "代码"
 msgid "web.editor.close"
 msgstr "关闭"
 
-msgid "web.editor.inline_group"
-msgstr "行内"
 
 msgid "web.editor.more_settings"
 msgstr "更多设置"
@@ -2652,26 +2650,43 @@ msgstr "更多设置"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "默认"
 
-msgid "web.blocks.align_start_short"
-msgstr "左"
 
-msgid "web.blocks.align_center_short"
-msgstr "中"
 
-msgid "web.blocks.align_end_short"
-msgstr "右"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "行内"
 
-msgid "web.blocks.formula_display_short"
-msgstr "行间"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "符号"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "编号"
+
+msgid "web.blocks.style_align_start"
+msgstr "起点"
+
+msgid "web.blocks.style_align_center"
+msgstr "居中"
+
+msgid "web.blocks.style_align_end"
+msgstr "末端"
+
+msgid "web.blocks.table_format"
+msgstr "表格格式"
+
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
+
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
+
+msgid "web.blocks.table_format_semicolon"
+msgstr "分号"
+
+msgid "web.blocks.table_source"
+msgstr "表格源"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "首行为表头"
+
+msgid "web.blocks.table_with_header"
+msgstr "有表头"
+
+msgid "web.blocks.table_no_header"
+msgstr "无表头"

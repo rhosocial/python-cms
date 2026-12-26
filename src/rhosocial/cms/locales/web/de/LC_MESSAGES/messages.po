@@ -2670,8 +2670,6 @@ msgstr "Insert inline math (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Close"
 
-msgid "web.editor.inline_group"
-msgstr "Inline"
 
 msgid "web.editor.more_settings"
 msgstr "More settings"
@@ -2679,26 +2677,43 @@ msgstr "More settings"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "Default"
 
-msgid "web.blocks.align_start_short"
-msgstr "Left"
 
-msgid "web.blocks.align_center_short"
-msgstr "Center"
 
-msgid "web.blocks.align_end_short"
-msgstr "Right"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "Inline"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Display"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Bullets"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Numbers"
+
+msgid "web.blocks.style_align_start"
+msgstr "Anfang"
+
+msgid "web.blocks.style_align_center"
+msgstr "Mitte"
+
+msgid "web.blocks.style_align_end"
+msgstr "Ende"
+
+msgid "web.blocks.table_format"
+msgstr "Tabellenformat"
+
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
+
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
+
+msgid "web.blocks.table_format_semicolon"
+msgstr "Semikolon"
+
+msgid "web.blocks.table_source"
+msgstr "Tabellenquelle"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "Erste Zeile ist Kopfzeile"
+
+msgid "web.blocks.table_with_header"
+msgstr "Mit Kopfzeile"
+
+msgid "web.blocks.table_no_header"
+msgstr "Ohne Kopfzeile"

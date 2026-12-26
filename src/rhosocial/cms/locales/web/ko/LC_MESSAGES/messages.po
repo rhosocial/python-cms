@@ -2650,8 +2650,6 @@ msgstr "Insert inline math (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Close"
 
-msgid "web.editor.inline_group"
-msgstr "Inline"
 
 msgid "web.editor.more_settings"
 msgstr "More settings"
@@ -2659,26 +2657,43 @@ msgstr "More settings"
 
 
 
-msgid "web.blocks.align_default_short"
-msgstr "Default"
 
-msgid "web.blocks.align_start_short"
-msgstr "Left"
 
-msgid "web.blocks.align_center_short"
-msgstr "Center"
 
-msgid "web.blocks.align_end_short"
-msgstr "Right"
 
-msgid "web.blocks.formula_inline_short"
-msgstr "Inline"
 
-msgid "web.blocks.formula_display_short"
-msgstr "Display"
 
-msgid "web.blocks.list_bulleted_short"
-msgstr "Bullets"
 
-msgid "web.blocks.list_numbered_short"
-msgstr "Numbers"
+
+msgid "web.blocks.style_align_start"
+msgstr "시작"
+
+msgid "web.blocks.style_align_center"
+msgstr "가운데"
+
+msgid "web.blocks.style_align_end"
+msgstr "떡"
+
+msgid "web.blocks.table_format"
+msgstr "표 형식"
+
+msgid "web.blocks.table_format_csv"
+msgstr "CSV"
+
+msgid "web.blocks.table_format_tsv"
+msgstr "TSV"
+
+msgid "web.blocks.table_format_semicolon"
+msgstr "세밌콜론"
+
+msgid "web.blocks.table_source"
+msgstr "표 원본"
+
+msgid "web.blocks.table_first_row_header"
+msgstr "첫 행을 머리글로"
+
+msgid "web.blocks.table_with_header"
+msgstr "머리글 있음"
+
+msgid "web.blocks.table_no_header"
+msgstr "머리글 없음"
