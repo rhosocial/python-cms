@@ -387,9 +387,17 @@ class Drafts:
     def from_version(
         version: DocumentVersion,
         *,
+        session_id: UUID | None = None,
         at: datetime = Times.EDIT_2,
     ) -> Draft:
-        return Draft.from_version(version, actor="author", at=at)
+        from uuid import uuid4
+
+        return Draft.from_version(
+            version,
+            session_id=session_id or uuid4(),
+            actor="author",
+            at=at,
+        )
 
 
 class Publications:

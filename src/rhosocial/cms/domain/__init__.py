@@ -220,6 +220,17 @@ from .search import (
     SearchTextProjector,
     TagLabels,
 )
+from .sessions import (
+    DraftChange,
+    EditingSession,
+    IssuedSession,
+    SessionClient,
+    SessionEvent,
+    SessionEventKind,
+    SessionHolder,
+    SessionSecret,
+    SessionStatus,
+)
 from .suggestions import (
     Suggestion,
     SuggestionAction,
@@ -410,6 +421,15 @@ __all__ = [
     "StyleSurface",
     "SummaryOutput",
     "SuggestionStatus",
+    "DraftChange",
+    "EditingSession",
+    "SessionClient",
+    "SessionEvent",
+    "SessionEventKind",
+    "IssuedSession",
+    "SessionHolder",
+    "SessionSecret",
+    "SessionStatus",
     "TableBlock",
     "TableColumnAlign",
     "TableFormat",

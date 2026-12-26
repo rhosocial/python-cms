@@ -368,6 +368,57 @@ class DraftNotFoundError(DomainError):
         super().__init__(f"document {document_id} has no autosaved draft")
 
 
+class EditingSessionError(DomainError):
+    """Base class of editing-session errors."""
+
+
+class EditingSessionNotFoundError(EditingSessionError):
+    """No editing session has that id."""
+
+    code = "editing_session_not_found"
+
+    def __init__(self, session_id: UUID) -> None:
+        self.session_id = session_id
+        super().__init__(f"editing session {session_id} does not exist")
+
+
+class EditingSessionClosedError(EditingSessionError):
+    """The session is no longer open for writing."""
+
+    code = "editing_session_closed"
+
+    def __init__(self, session_id: UUID, status: str) -> None:
+        self.session_id = session_id
+        self.status = status
+        super().__init__(f"editing session {session_id} is {status}, not open")
+
+
+class EditingSessionSupersededError(EditingSessionError):
+    """Another holder took the session over; this client's secret is stale."""
+
+    code = "editing_session_superseded"
+
+    def __init__(self, session_id: UUID) -> None:
+        self.session_id = session_id
+        super().__init__(
+            f"editing session {session_id} is held by another client; "
+            "reload the session or keep your local copy"
+        )
+
+
+class EditingSessionConflictError(EditingSessionError):
+    """The document already has a live editing session."""
+
+    code = "editing_session_conflict"
+
+    def __init__(self, document_id: UUID) -> None:
+        self.document_id = document_id
+        super().__init__(
+            f"document {document_id} already has an open editing session; "
+            "take it over or discard it"
+        )
+
+
 class StaleVersionError(DomainError):
     """The draft was derived from a version that is no longer the head."""
 

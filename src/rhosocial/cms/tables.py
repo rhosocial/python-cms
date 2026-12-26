@@ -35,7 +35,10 @@ COLLECTION_MEMBERS = "collection_members"
 SUGGESTIONS = "suggestions"
 TAGS = "tags"
 DOCUMENT_TAGS = "document_tags"
+EDITING_SESSIONS = "editing_sessions"
 DRAFTS = "drafts"
+DRAFT_CHANGES = "draft_changes"
+SESSION_EVENTS = "session_events"
 COPILOT_SESSIONS = "copilot_sessions"
 COPILOT_MESSAGES = "copilot_messages"
 COPILOT_TURNS = "copilot_turns"
@@ -67,7 +70,10 @@ ALL_TABLES: tuple[str, ...] = (
     SUGGESTIONS,
     TAGS,
     DOCUMENT_TAGS,
+    EDITING_SESSIONS,
     DRAFTS,
+    DRAFT_CHANGES,
+    SESSION_EVENTS,
     COPILOT_SESSIONS,
     COPILOT_MESSAGES,
     COPILOT_TURNS,
@@ -116,6 +122,10 @@ UX_TAGS_NORMALIZED_NAME = "ux_tags_normalized_name"
 IX_DOCUMENT_TAGS_TAG = "ix_document_tags_tag"
 
 IX_DRAFTS_UPDATED_AT = "ix_drafts_updated_at"
+
+UX_EDITING_SESSIONS_OPEN_DOCUMENT = "ux_editing_sessions_open_document"
+IX_EDITING_SESSIONS_DOCUMENT_STATUS = "ix_editing_sessions_document_status"
+IX_SESSION_EVENTS_SESSION_AT = "ix_session_events_session_at"
 
 IX_COPILOT_SESSIONS_OWNER_UPDATED = "ix_copilot_sessions_owner_updated"
 IX_COPILOT_SESSIONS_DOCUMENT = "ix_copilot_sessions_document"

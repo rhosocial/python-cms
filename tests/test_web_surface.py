@@ -348,7 +348,7 @@ class TestEditor:
         assert autosaved.headers["location"].startswith(f"/edit/{document_id}")
         assert fetched.json()["head"]["version_no"] == 1
         assert fetched.json()["document"]["revision"] == 1
-        assert draft is not None and draft.revision == 0
+        assert draft is not None and draft.revision == 1
 
     async def test_explicit_save_creates_one_immutable_version(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -437,7 +437,7 @@ class TestEditor:
                     data={
                         "csrf_token": CSRF_ALICE,
                         "title": "Notes",
-                        "draft_revision": "0",
+                        "draft_revision": str(first.revision),
                         "operation": "add",
                         "new_type": "paragraph",
                         "new_text": "Second.",

@@ -20,6 +20,13 @@ from .documents import (
     ReadDocumentSection,
 )
 from .drafts import DRAFTS_WRITE, AutosaveDraft, DraftsController, SaveDraft
+from .editing_sessions import (
+    BeginEdit,
+    DiscardEdit,
+    EditingSessionsController,
+    ListEditingSessions,
+    TakeOverEdit,
+)
 from .publications import (
     PUBLICATIONS_WRITE,
     PublicationsController,
@@ -44,6 +51,11 @@ __all__ = [
     "CreateSuggestion",
     "DocumentsController",
     "DraftsController",
+    "BeginEdit",
+    "DiscardEdit",
+    "EditingSessionsController",
+    "ListEditingSessions",
+    "TakeOverEdit",
     "GetDocument",
     "GetDocumentVersion",
     "ListCollections",

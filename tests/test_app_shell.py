@@ -248,9 +248,7 @@ class TestAssembly:
         # unset).
         assert getattr(config, "search_path", None) is None
 
-    async def test_the_local_identity_backend_carries_the_cms_schema(
-        self, tmp_path: Path
-    ) -> None:
+    async def test_the_local_identity_backend_carries_the_cms_schema(self, tmp_path: Path) -> None:
         """The standalone identity tables live in the CMS schema, not a second one."""
         from rhosocial.cms.container import LocalIdentityBootstrap
 
@@ -279,8 +277,11 @@ class TestAssembly:
             "collection.create",
             "collection.list",
             "document.autosave",
+            "document.begin_edit",
             "document.create",
             "document.diff",
+            "document.discard_edit",
+            "document.editing_sessions",
             "document.get",
             "document.list",
             "document.narration",
@@ -289,6 +290,7 @@ class TestAssembly:
             "document.save",
             "document.share",
             "document.tags",
+            "document.takeover_edit",
             "document.unpublish",
             "document.version",
             "document.versions",
@@ -301,12 +303,16 @@ class TestAssembly:
             "collection.create",
             "collection.list",
             "document.autosave",
+            "document.begin_edit",
             "document.create",
             "document.create_draft",
+            "document.discard_edit",
+            "document.editing_sessions",
             "document.get",
             "document.list",
             "document.section",
             "document.tags",
+            "document.takeover_edit",
             "search.query",
             "search.suggest",
             "suggestion.create",
@@ -506,9 +512,9 @@ class TestRestSurface:
             )
 
         assert first.status_code == 200
-        assert first.json()["revision"] == 0
+        assert first.json()["revision"] == 1
         assert second.status_code == 200
-        assert second.json()["revision"] == 1
+        assert second.json()["revision"] == 2
         # Autosave never moves the head: still exactly one version.
         assert fetched.json()["document"]["revision"] == 1
         assert fetched.json()["head"]["version_no"] == 1

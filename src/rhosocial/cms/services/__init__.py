@@ -31,6 +31,7 @@ from .embeddings import (
     VersionEmbeddingTextSource,
 )
 from .search import SearchService
+from .sessions import EditingSessionService
 from .tags import TagPageData, TagService
 
 __all__ = [
@@ -50,6 +51,7 @@ __all__ = [
     "CollectionService",
     "CollectionSettings",
     "DocumentService",
+    "EditingSessionService",
     "DraftService",
     "FixedClock",
     "MemberAddition",

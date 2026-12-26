@@ -10,12 +10,12 @@ from .accessibility import (
     ActiveRecordAccessibilityAckRepository,
     InMemoryAccessibilityAckRepository,
 )
-from .blocks import ActiveRecordBlockStore, BlockStore, VersionBlocksQuery
 from .block_maintenance import (
     ActiveRecordBlockMaintenance,
     BlockMaintenance,
     VersionProjector,
 )
+from .blocks import ActiveRecordBlockStore, BlockStore, VersionBlocksQuery
 from .collection_members import (
     ActiveRecordCollectionMemberRepository,
     CollectionMemberRepository,
@@ -60,6 +60,18 @@ from .search import (
     InMemorySearchRepository,
     SearchRepository,
 )
+from .sessions import (
+    ActiveRecordDraftChangeRepository,
+    ActiveRecordSessionEventRepository,
+    ActiveRecordSessionRepository,
+    DraftChangeRepository,
+    EditingSessionRepository,
+    InMemoryDraftChangeRepository,
+    InMemorySessionEventRepository,
+    InMemorySessionRepository,
+    SessionEventRepository,
+    SessionRowMapper,
+)
 from .suggestions import ActiveRecordSuggestionRepository, SuggestionRepository
 from .tags import ActiveRecordTagRepository, TagLabelDirectory, TagRepository
 
@@ -72,6 +84,16 @@ __all__ = [
     "ActiveRecordCollectionRepository",
     "ActiveRecordCopilotSessionRepository",
     "ActiveRecordDocumentRepository",
+    "ActiveRecordDraftChangeRepository",
+    "ActiveRecordSessionEventRepository",
+    "ActiveRecordSessionRepository",
+    "DraftChangeRepository",
+    "EditingSessionRepository",
+    "InMemoryDraftChangeRepository",
+    "InMemorySessionEventRepository",
+    "InMemorySessionRepository",
+    "SessionEventRepository",
+    "SessionRowMapper",
     "ActiveRecordEmbeddingRepository",
     "ActiveRecordDraftRepository",
     "ActiveRecordPublicationRepository",

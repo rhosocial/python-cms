@@ -479,7 +479,7 @@ class TestProjectionReply:
 
         ids = {block.id for block in blocks.walk()}
         assert ids <= set(payload["views"])
-        assert payload["draft_revision"] == 0
+        assert payload["draft_revision"] == 1
         assert payload["base_version_id"]
         # The reader's projection carries the numbering the editor must show.
         assert "cms-section-number" in payload["views"]["h1"]
@@ -514,7 +514,7 @@ class TestAutosaveVersusVersion:
                 )
                 remaining = await Editor.draft(shell, document_id)
 
-        assert draft is not None and draft.revision == 0
+        assert draft is not None and draft.revision == 1
         assert after_autosave.json()["head"]["version_no"] == 1
         assert after_autosave.json()["document"]["revision"] == 1
         assert saved.status_code == 303
@@ -542,7 +542,7 @@ class TestAutosaveVersusVersion:
 
         assert response.status_code == 409
         assert draft is not None
-        assert draft.revision == 0
+        assert draft.revision == 1
         assert draft.blocks.root[0].text == "Saved once"
 
 

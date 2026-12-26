@@ -30,6 +30,7 @@ from ..controllers import (
     CollectionsController,
     DocumentsController,
     DraftsController,
+    EditingSessionsController,
     PublicationsController,
     SuggestionsController,
 )
@@ -133,6 +134,7 @@ class CmsApplications:
                 container.services.search,
             ),
             DraftsController(container.services.drafts),
+            EditingSessionsController(container.services.editing_sessions),
             PublicationsController(container.services.publications),
             SuggestionsController(container.services.suggestions),
         )

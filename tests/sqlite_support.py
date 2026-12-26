@@ -202,8 +202,62 @@ class SqliteSchema:
         )
         """,
         """
+        CREATE TABLE IF NOT EXISTS editing_sessions (
+            id TEXT PRIMARY KEY,
+            document_id TEXT NOT NULL,
+            base_version_id TEXT,
+            status TEXT NOT NULL,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            committed_version_id TEXT,
+            holder_secret_hash TEXT NOT NULL,
+            holder_label TEXT,
+            holder_user_agent TEXT,
+            holder_ip TEXT,
+            holder_seen_at TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_editing_sessions_open_document
+            ON editing_sessions (document_id) WHERE status = 'open'
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS ix_editing_sessions_document_status
+            ON editing_sessions (document_id, status, updated_at)
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS draft_changes (
+            session_id TEXT NOT NULL,
+            revision INTEGER NOT NULL,
+            idempotency_key TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            at TEXT NOT NULL,
+            commands TEXT NOT NULL,
+            PRIMARY KEY (session_id, revision),
+            UNIQUE (session_id, idempotency_key)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS session_events (
+            id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            at TEXT NOT NULL,
+            holder_label TEXT,
+            holder_user_agent TEXT,
+            holder_ip TEXT
+        )
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS ix_session_events_session_at
+            ON session_events (session_id, at)
+        """,
+        """
         CREATE TABLE IF NOT EXISTS drafts (
             document_id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL UNIQUE,
             version_id TEXT,
             base_version_id TEXT,
             title TEXT NOT NULL,

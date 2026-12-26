@@ -2,8 +2,9 @@
 """Row model of ``cms.drafts``: the mutable autosave working copy.
 
 One row per document (``document_id`` is the primary key), overwritten by
-autosave. It is deliberately not a version table: there is no version number,
-no append-only history and no head pointer here.
+autosave; ``session_id`` names the editing session that owns it. It is
+deliberately not a version table: there is no version number, no append-only
+history and no head pointer here.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ class DraftModel(JsonbFieldsMixin, CmsRowModel):
     c: ClassVar[FieldProxy] = FieldProxy()
 
     document_id: UUID
+    session_id: UUID
     version_id: UUID | None = None
     base_version_id: UUID | None = None
     title: str

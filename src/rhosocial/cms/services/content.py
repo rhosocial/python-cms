@@ -10,7 +10,7 @@ which protocol invoked it.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 from uuid import UUID, uuid4
 
 from ..clock import Clock, FixedClock
@@ -22,14 +22,18 @@ from ..domain import (
     Collection,
     CollectionSchema,
     CommandBatch,
+    CommandResult,
     Document,
     DocumentEditor,
     DocumentSession,
     DocumentVersion,
     Draft,
+    DraftChange,
+    EditingSession,
     NarrationPlan,
     PublicArticle,
     Publication,
+    ReplaceBlocks,
     Suggestion,
     SuggestionStatus,
     Tag,
@@ -44,6 +48,7 @@ from ..errors import (
     CollectionNotFoundError,
     DocumentNotFoundError,
     DraftNotFoundError,
+    EditingSessionClosedError,
     MetadataError,
     StaleVersionError,
     SuggestionNotFoundError,
@@ -74,8 +79,8 @@ from ..inputs import (
 from ..repositories import (
     AccessibilityAckRepository,
     CollectionRepository,
-    DocumentDetail,
     DocumentRepository,
+    DraftChangeRepository,
     DraftRepository,
     InMemoryAccessibilityAckRepository,
     PublicationRepository,
@@ -101,6 +106,7 @@ from ..views import (
     VersionTimelineView,
     VersionView,
 )
+from .sessions import EditingSessionService
 
 if TYPE_CHECKING:
     from ..domain import BlockList
@@ -446,47 +452,69 @@ class DocumentService:
 
 
 class DraftService:
-    """Upsert the mutable autosave copy, never a version."""
+    """The mutable working copy of one editing session, and its promotion.
+
+    A document has one live editing session (the partial unique index makes it
+    a database fact). The draft belongs to that session; every autosave and
+    command batch is appended to the session's bounded change log. A save
+    commits the current copy as a version and closes the session. Nothing here
+    creates a version except :meth:`commit`.
+    """
+
+    #: How many working-copy changes one session retains. Rows are never
+    #: removed by age; the current draft is the authority, the log is history.
+    HISTORY_LIMIT: ClassVar[int] = 200
 
     def __init__(
         self,
         documents: DocumentRepository,
         drafts: DraftRepository,
+        changes: DraftChangeRepository,
+        sessions: EditingSessionService,
         clock: Clock,
     ) -> None:
         self._documents = documents
         self._drafts = drafts
+        self._changes = changes
+        self._sessions = sessions
         self._clock = clock
         self._policy = CollaborationPolicy()
 
     async def autosave(self, request: DraftAutosaveInput, *, actor: str) -> DraftView:
         """Store the working copy, enforcing the autosave revision."""
-        detail: DocumentDetail | None = await self._documents.get(request.document_id)
+        detail = await self._documents.get(request.document_id)
         if detail is None:
             raise DocumentNotFoundError(request.document_id)
+        session = await self._session(
+            request.document_id, actor, base_version_id=request.base_version_id
+        )
+        draft = await self._drafts.get(request.document_id)
+        if draft is None:
+            # A session's draft is created with it; a missing row means the
+            # session was opened before this draft table's write landed.
+            raise DraftNotFoundError(request.document_id)
         now = self._clock.now()
-        existing = await self._drafts.get(request.document_id)
-        if existing is None:
-            draft = Draft(
-                document_id=request.document_id,
-                base_version_id=request.base_version_id or detail.document.head_version_id,
-                title=request.title,
-                summary=request.summary,
-                blocks=request.blocks,
-                revision=0,
-                updated_by=actor,
-                updated_at=now,
-            )
-        else:
-            draft = existing.next_save(
-                blocks=request.blocks,
-                title=request.title,
-                summary=request.summary,
+        successor = draft.next_save(
+            blocks=request.blocks,
+            title=request.title,
+            summary=request.summary,
+            actor=actor,
+            at=now,
+            expected_revision=request.expected_revision,
+        )
+        stored = await self._drafts.upsert(successor)
+        await self._changes.append(
+            DraftChange(
+                session_id=session.id,
+                revision=stored.revision,
+                idempotency_key=f"autosave:{uuid4()}",
                 actor=actor,
                 at=now,
-                expected_revision=request.expected_revision,
+                commands=(ReplaceBlocks(blocks=stored.blocks),),
             )
-        stored = await self._drafts.upsert(draft)
+        )
+        await self._changes.trim(session.id, self.HISTORY_LIMIT)
+        await self._sessions.touch(session, client=None, at=now)
         return DraftView.from_draft(stored)
 
     async def apply_commands(
@@ -500,61 +528,55 @@ class DraftService:
 
         This is the single write path: the form fallback sends one
         ``ReplaceBlocks`` command, the JSON editor and the copilot send
-        granular ones. The session enforces the base revision and idempotency;
-        the draft row is then upserted with the new revision so the optimistic
-        lock stays the same token the editor already uses.
+        granular ones. The session enforces the base revision; the change log
+        makes a retried batch a no-op even across requests.
         """
         detail = await self._documents.get(document_id)
         if detail is None:
             raise DocumentNotFoundError(document_id)
+        session = await self._session(document_id, actor)
+        draft = await self._drafts.get(document_id)
+        if draft is None:
+            raise DraftNotFoundError(document_id)
+        remembered = await self._changes.find_key(session.id, batch.idempotency_key)
+        if remembered is not None:
+            return CommandOutcome(
+                result=CommandResult(
+                    revision=remembered.revision,
+                    applied=(),
+                    deduplicated=True,
+                ),
+                draft=draft,
+            )
+        working = DocumentSession(
+            draft.blocks,
+            revision=draft.revision,
+            title=draft.title,
+            summary=draft.summary,
+        )
+        result = working.apply(batch, self._policy)
         now = self._clock.now()
-        existing = await self._drafts.get(document_id)
-        if existing is None:
-            if detail.head is None:
-                raise AutosaveConflictError(document_id, 0, 0)
-            draft = Draft.from_version(detail.head, actor=actor, at=now)
-            session = DocumentSession(
-                draft.blocks, revision=0, title=draft.title, summary=draft.summary
-            )
-            title = draft.title
-            summary = draft.summary
-        else:
-            session = DocumentSession(
-                existing.blocks,
-                revision=existing.revision,
-                title=existing.title,
-                summary=existing.summary,
-            )
-            title = existing.title
-            summary = existing.summary
-        result = session.apply(batch, self._policy)
-        blocks = session.snapshot
-        title = session.title or title
-        summary = session.summary
-        if existing is None:
-            successor = Draft(
-                document_id=document_id,
-                base_version_id=detail.head.id if detail.head is not None else None,
-                title=title,
-                summary=summary,
-                blocks=blocks,
-                # The draft revision counts autosaves and starts at zero, so it
-                # stays the token the editor already holds; the session's own
-                # revision is one higher and never leaks into the row.
-                revision=0,
-                updated_by=actor,
-                updated_at=now,
-            )
-        else:
-            successor = existing.next_save(
-                blocks=blocks,
-                title=title,
-                summary=summary,
+        successor = draft.next_save(
+            blocks=working.snapshot,
+            title=working.title or draft.title,
+            summary=working.summary,
+            actor=actor,
+            at=now,
+            expected_revision=draft.revision,
+        )
+        stored = await self._drafts.upsert(successor)
+        await self._changes.append(
+            DraftChange(
+                session_id=session.id,
+                revision=stored.revision,
+                idempotency_key=batch.idempotency_key,
                 actor=actor,
                 at=now,
-                expected_revision=existing.revision,
+                commands=batch.commands,
             )
-        stored = await self._drafts.upsert(successor)
+        )
+        await self._changes.trim(session.id, self.HISTORY_LIMIT)
+        await self._sessions.touch(session, client=None, at=now)
         return CommandOutcome(result=result, draft=stored)
 
     async def current(self, document_id: UUID) -> Draft | None:
@@ -564,10 +586,10 @@ class DraftService:
     async def commit(self, request: DocumentSaveInput, *, actor: str) -> DocumentDetailView:
         """Promote the current autosave into a new immutable version.
 
-        Two checks run before anything is written: the draft's base version
-        must still be the document head (otherwise the working copy would
-        overwrite newer content) and, when the caller supplies it, the document
-        revision must match. Both are conflicts (409), never silent overwrites.
+        Checks run before anything is written: the draft's base must still be
+        the head, the document revision (when supplied) must match, and the
+        draft revision the caller saw must be the one being committed. Any
+        mismatch is a conflict (409), never a silent overwrite.
         """
         editor = await self._documents.editor(request.document_id)
         if editor is None:
@@ -575,6 +597,16 @@ class DraftService:
         draft = await self._drafts.get(request.document_id)
         if draft is None:
             raise DraftNotFoundError(request.document_id)
+        session = await self._session_for_draft(draft, actor, request.session_id, request.holder)
+        if (
+            request.expected_draft_revision is not None
+            and request.expected_draft_revision != draft.revision
+        ):
+            raise AutosaveConflictError(
+                request.document_id,
+                request.expected_draft_revision,
+                draft.revision,
+            )
         head = editor.document.head_version_id
         if draft.base_version_id is not None and draft.base_version_id != head:
             raise StaleVersionError(request.document_id, draft.base_version_id, head)
@@ -593,9 +625,44 @@ class DraftService:
             at=self._clock.now(),
         )
         detail = await self._documents.commit(result)
-        # The working copy is now the version; the next autosave starts from it.
+        await self._sessions.mark_committed(session, result.version.id, actor, at=self._clock.now())
+        # The working copy is now the version; the next editing session starts
+        # from it.
         await self._drafts.delete(request.document_id)
         return DocumentDetailView.from_parts(detail.document, detail.head)
+
+    async def _session(
+        self,
+        document_id: UUID,
+        actor: str,
+        *,
+        base_version_id: UUID | None = None,
+    ) -> EditingSession:
+        """This writer's open session, beginning one when the document has none.
+
+        ``base_version_id`` is honoured only when a session is opened here: an
+        API client may state the version it edited, and a session started from
+        an older version is stale by definition.
+        """
+        open_session = await self._sessions.open(document_id)
+        if open_session is not None:
+            return open_session
+        started = await self._sessions.begin(document_id, actor, base_version_id=base_version_id)
+        return started.session
+
+    async def _session_for_draft(
+        self,
+        draft: Draft,
+        actor: str,
+        session_id: UUID | None,
+        holder: str | None,
+    ) -> EditingSession:
+        """Resolve and, when a secret is supplied, verify the draft's session."""
+        if session_id is not None and session_id != draft.session_id:
+            raise EditingSessionClosedError(session_id, "another session owns this working copy")
+        if session_id is not None and holder:
+            return await self._sessions.verify(session_id, holder)
+        return await self._sessions.require(draft.session_id)
 
 
 class PublicationService:

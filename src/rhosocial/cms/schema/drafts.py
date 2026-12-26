@@ -1,9 +1,10 @@
 # src/rhosocial/cms/schema/drafts.py
-"""DDL of ``cms.drafts``: one mutable autosave row per document.
+"""DDL of ``cms.drafts``: the mutable working copy of one editing session.
 
-``document_id`` is the primary key, so an autosave is an upsert of a single row
-rather than an append. ``base_version_id`` is ``ON DELETE SET NULL``: versions
-are never deleted, but a draft must not keep a version alive if one ever is.
+``document_id`` stays the primary key (one working copy per document);
+``session_id`` is unique and identifies the session that owns it.
+``base_version_id`` is ``ON DELETE SET NULL``: versions are never deleted, but
+a draft must not keep a version alive if one ever is.
 """
 
 from __future__ import annotations
@@ -24,7 +25,13 @@ from rhosocial.activerecord.backend.expression.types import (
 )
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from ..tables import DOCUMENT_VERSIONS, DOCUMENTS, DRAFTS, IX_DRAFTS_UPDATED_AT
+from ..tables import (
+    DOCUMENT_VERSIONS,
+    DOCUMENTS,
+    DRAFTS,
+    EDITING_SESSIONS,
+    IX_DRAFTS_UPDATED_AT,
+)
 from ._ddl import TableDdl
 
 
@@ -44,6 +51,15 @@ class DraftsTable(TableDdl):
                     UUIDType(dialect),
                     primary_key=True,
                     references=(DOCUMENTS, "id"),
+                    on_delete=ReferentialAction.CASCADE,
+                ),
+                cls.column(
+                    dialect,
+                    "session_id",
+                    UUIDType(dialect),
+                    not_null=True,
+                    unique=True,
+                    references=(EDITING_SESSIONS, "id"),
                     on_delete=ReferentialAction.CASCADE,
                 ),
                 cls.column(

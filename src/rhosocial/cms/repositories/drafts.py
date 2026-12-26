@@ -105,6 +105,7 @@ class ActiveRecordDraftRepository(DraftRepository):
                     draft.blocks,
                     at=draft.updated_at,
                 )
+            row.session_id = draft.session_id
             row.base_version_id = draft.base_version_id
             row.title = draft.title
             row.summary = draft.summary

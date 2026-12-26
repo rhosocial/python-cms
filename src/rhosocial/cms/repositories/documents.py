@@ -387,6 +387,7 @@ class DocumentRowMapper:
         normalized model) the JSONB snapshot on the row is read instead.
         """
         return Draft(
+            session_id=row.session_id,
             document_id=row.document_id,
             base_version_id=row.base_version_id,
             title=row.title,
@@ -407,6 +408,7 @@ class DocumentRowMapper:
         """
         return DraftModel.model_validate(
             {
+                "session_id": draft.session_id,
                 "document_id": draft.document_id,
                 "version_id": version_id,
                 "base_version_id": draft.base_version_id,

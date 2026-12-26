@@ -13,8 +13,11 @@ from .document_search import DocumentSearchModel
 from .document_tag import DocumentTagModel
 from .document_version import DocumentVersionModel
 from .draft import DraftModel
+from .draft_change import DraftChangeModel
+from .editing_session import EditingSessionModel
 from .publication import PublicationModel
 from .search_embedding import SearchEmbeddingJobModel, SearchEmbeddingModel
+from .session_event import SessionEventModel
 from .suggestion import SuggestionModel
 from .tag import TagModel
 from .version_block import VersionBlockModel
@@ -33,7 +36,10 @@ MODELS: tuple[type[CmsRowModel], ...] = (
     SuggestionModel,
     TagModel,
     DocumentTagModel,
+    EditingSessionModel,
     DraftModel,
+    DraftChangeModel,
+    SessionEventModel,
     CopilotSessionModel,
     CopilotMessageModel,
     CopilotTurnModel,
@@ -58,10 +64,13 @@ __all__ = [
     "DocumentTagModel",
     "DocumentVersionModel",
     "DraftModel",
+    "DraftChangeModel",
+    "EditingSessionModel",
     "JsonbFieldsMixin",
     "PublicationModel",
     "SearchEmbeddingJobModel",
     "SearchEmbeddingModel",
+    "SessionEventModel",
     "SuggestionModel",
     "TagModel",
     "VersionBlockModel",

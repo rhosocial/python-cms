@@ -302,6 +302,15 @@ class DraftAutosaveInput(CmsInput):
     """
 
     document_id: UUID
+    session_id: UUID | None = Field(
+        default=None,
+        description="Editing session that owns the working copy.",
+    )
+    holder: str | None = Field(
+        default=None,
+        max_length=128,
+        description="The session holder's secret; never logged or stored raw.",
+    )
     base_version_id: UUID | None = Field(
         default=None,
         description="Immutable version this draft was derived from.",
@@ -326,6 +335,20 @@ class DocumentSaveInput(CmsInput):
     """
 
     document_id: UUID
+    session_id: UUID | None = Field(
+        default=None,
+        description="Editing session whose working copy is being committed.",
+    )
+    holder: str | None = Field(
+        default=None,
+        max_length=128,
+        description="The session holder's secret; never logged or stored raw.",
+    )
+    expected_draft_revision: int | None = Field(
+        default=None,
+        ge=0,
+        description="Working-copy revision the caller saw on screen.",
+    )
     expected_revision: int | None = Field(
         default=None,
         ge=0,
@@ -336,6 +359,43 @@ class DocumentSaveInput(CmsInput):
         max_length=DocumentVersion.MAX_NOTE_LENGTH,
         description="Optional note recorded on the new version.",
     )
+
+
+class EditingSessionBeginInput(CmsInput):
+    """Input of ``document.begin_edit``: open an editing session."""
+
+    document_id: UUID
+    base_version_id: UUID | None = Field(
+        default=None,
+        description="Version to edit; defaults to the current head.",
+    )
+    client_label: str | None = Field(
+        default=None,
+        max_length=80,
+        description="A short recognisable name for this client, never identity.",
+    )
+
+
+class EditingSessionListInput(CmsInput):
+    """Input of ``document.editing_sessions``: list the document's sessions."""
+
+    document_id: UUID
+
+
+class EditingSessionTakeoverInput(CmsInput):
+    """Input of ``document.takeover_edit``: take the session over."""
+
+    document_id: UUID
+    session_id: UUID
+    client_label: str | None = Field(default=None, max_length=80)
+
+
+class EditingSessionDiscardInput(CmsInput):
+    """Input of ``document.discard_edit``: abandon the working copy."""
+
+    document_id: UUID
+    session_id: UUID
+    client_label: str | None = Field(default=None, max_length=80)
 
 
 class DocumentVersionGetInput(CmsInput):

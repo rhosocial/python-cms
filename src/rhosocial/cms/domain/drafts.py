@@ -35,6 +35,7 @@ class Draft(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    session_id: UUID
     document_id: UUID
     base_version_id: UUID | None = None
     title: str = Field(min_length=1, max_length=Document.MAX_TITLE_LENGTH)
@@ -56,11 +57,13 @@ class Draft(BaseModel):
         cls,
         version: DocumentVersion,
         *,
+        session_id: UUID,
         actor: str,
         at: AwareDatetime,
     ) -> Draft:
-        """Start a draft from an immutable version without creating a new one."""
+        """Start a session's draft from an immutable version."""
         return cls(
+            session_id=session_id,
             document_id=version.document_id,
             base_version_id=version.id,
             title=version.title,
@@ -96,6 +99,7 @@ class Draft(BaseModel):
         if at < self.updated_at:
             raise ValueError("an autosave cannot move time backwards")
         return Draft(
+            session_id=self.session_id,
             document_id=self.document_id,
             base_version_id=self.base_version_id,
             title=title,

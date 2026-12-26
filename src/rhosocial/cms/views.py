@@ -26,6 +26,7 @@ from .domain import (
     Document,
     DocumentVersion,
     Draft,
+    EditingSession,
     FilterIssue,
     Finding,
     FindingCode,
@@ -42,6 +43,7 @@ from .domain import (
     SearchSuggestion,
     SearchSuggestionKind,
     SegmentSource,
+    SessionStatus,
     SpeechKind,
     SpeechPause,
     SpeechSegment,
@@ -261,6 +263,7 @@ class DraftView(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    session_id: UUID
     document_id: UUID
     base_version_id: UUID | None
     title: str
@@ -275,6 +278,7 @@ class DraftView(BaseModel):
     def from_draft(cls, draft: Draft) -> DraftView:
         """Project a domain autosave."""
         return cls(
+            session_id=draft.session_id,
             document_id=draft.document_id,
             base_version_id=draft.base_version_id,
             title=draft.title,
@@ -285,6 +289,66 @@ class DraftView(BaseModel):
             updated_by=draft.updated_by,
             updated_at=draft.updated_at,
         )
+
+
+class EditingSessionView(BaseModel):
+    """Projection of one editing session (never the holder's secret)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    session_id: UUID
+    document_id: UUID
+    base_version_id: UUID | None
+    status: SessionStatus
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+    last_seen_at: datetime
+    client_label: str | None
+    client_description: str | None
+    masked_ip: str | None
+    committed_version_id: UUID | None
+
+    @classmethod
+    def from_session(cls, session: EditingSession) -> EditingSessionView:
+        """Project a session; the client is recognisable, the secret is not."""
+        client = session.holder.client
+        return cls(
+            session_id=session.id,
+            document_id=session.document_id,
+            base_version_id=session.base_version_id,
+            status=session.status,
+            created_by=session.created_by,
+            created_at=session.created_at,
+            updated_at=session.updated_at,
+            last_seen_at=session.holder.seen_at,
+            client_label=client.label,
+            client_description=client.short_name(client.user_agent),
+            masked_ip=client.masked_ip,
+            committed_version_id=session.committed_version_id,
+        )
+
+
+class EditingSessionListView(BaseModel):
+    """The document's editing sessions, newest activity first."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document_id: UUID
+    sessions: tuple[EditingSessionView, ...]
+
+
+class IssuedSessionView(BaseModel):
+    """A session and the holder's one-time raw secret.
+
+    The secret is returned exactly once, to the client that began or took the
+    session over; no read action ever exposes it.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    session: EditingSessionView
+    holder_secret: str
 
 
 class FindingView(BaseModel):

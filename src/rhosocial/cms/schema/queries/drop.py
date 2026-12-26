@@ -43,9 +43,24 @@ def copilot_sessions_drop(dialect: PostgresDialect) -> DropTableStatement:
     return DropTableStatement(dialect, Table(dialect, "copilot_sessions"), if_exists=True)
 
 
+def draft_changes_drop(dialect: PostgresDialect) -> DropTableStatement:
+    """``DROP TABLE IF EXISTS "draft_changes"``."""
+    return DropTableStatement(dialect, Table(dialect, "draft_changes"), if_exists=True)
+
+
+def session_events_drop(dialect: PostgresDialect) -> DropTableStatement:
+    """``DROP TABLE IF EXISTS "session_events"``."""
+    return DropTableStatement(dialect, Table(dialect, "session_events"), if_exists=True)
+
+
 def drafts_drop(dialect: PostgresDialect) -> DropTableStatement:
     """``DROP TABLE IF EXISTS "drafts"``."""
     return DropTableStatement(dialect, Table(dialect, "drafts"), if_exists=True)
+
+
+def editing_sessions_drop(dialect: PostgresDialect) -> DropTableStatement:
+    """``DROP TABLE IF EXISTS "editing_sessions"``."""
+    return DropTableStatement(dialect, Table(dialect, "editing_sessions"), if_exists=True)
 
 
 def document_tags_drop(dialect: PostgresDialect) -> DropTableStatement:

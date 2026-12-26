@@ -65,10 +65,13 @@ from .repositories import (
     ActiveRecordCollectionRepository,
     ActiveRecordCopilotSessionRepository,
     ActiveRecordDocumentRepository,
+    ActiveRecordDraftChangeRepository,
     ActiveRecordDraftRepository,
     ActiveRecordEmbeddingRepository,
     ActiveRecordPublicationRepository,
     ActiveRecordSearchRepository,
+    ActiveRecordSessionEventRepository,
+    ActiveRecordSessionRepository,
     ActiveRecordSuggestionRepository,
     ActiveRecordTagRepository,
     ActiveRecordTurnStore,
@@ -77,15 +80,21 @@ from .repositories import (
     CollectionRepository,
     CopilotSessionRepository,
     DocumentRepository,
+    DraftChangeRepository,
     DraftRepository,
+    EditingSessionRepository,
     EmbeddingRepository,
     InMemoryAccessibilityAckRepository,
     InMemoryCopilotSessionRepository,
+    InMemoryDraftChangeRepository,
     InMemoryEmbeddingRepository,
     InMemorySearchRepository,
+    InMemorySessionEventRepository,
+    InMemorySessionRepository,
     InMemoryTagRepository,
     PublicationRepository,
     SearchRepository,
+    SessionEventRepository,
     SuggestionRepository,
     TagLabelDirectory,
     TagRepository,
@@ -99,6 +108,7 @@ from .services import (
     CopilotSessionService,
     DocumentService,
     DraftService,
+    EditingSessionService,
     EmbeddingService,
     PublicationService,
     SearchService,
@@ -136,6 +146,9 @@ class Repositories:
     copilot_turns: TurnStore | None = None
     embeddings: EmbeddingRepository | None = None
     search: SearchRepository | None = None
+    sessions: EditingSessionRepository | None = None
+    draft_changes: DraftChangeRepository | None = None
+    session_events: SessionEventRepository | None = None
 
 
 @dataclass(frozen=True)
@@ -146,6 +159,7 @@ class Services:
     collection_composition: CollectionCompositionService
     documents: DocumentService
     drafts: DraftService
+    editing_sessions: EditingSessionService
     publications: PublicationService
     suggestions: SuggestionService
     tags: TagService
@@ -583,6 +597,9 @@ class Container:
                 projection=projection,
             ),
             drafts=ActiveRecordDraftRepository(storage, blocks=blocks),
+            sessions=ActiveRecordSessionRepository(storage),
+            draft_changes=ActiveRecordDraftChangeRepository(storage),
+            session_events=ActiveRecordSessionEventRepository(storage),
             publications=ActiveRecordPublicationRepository(storage),
             suggestions=ActiveRecordSuggestionRepository(storage),
             tags=ActiveRecordTagRepository(storage),
@@ -610,6 +627,16 @@ class Container:
             clock,
         )
         embeddings = repositories.embeddings or InMemoryEmbeddingRepository()
+        sessions = repositories.sessions or InMemorySessionRepository()
+        changes = repositories.draft_changes or InMemoryDraftChangeRepository()
+        events = repositories.session_events or InMemorySessionEventRepository()
+        editing_sessions = EditingSessionService(
+            repositories.documents,
+            repositories.drafts,
+            sessions,
+            events,
+            clock,
+        )
         return Services(
             collections=CollectionService(repositories.collections, clock),
             collection_composition=CollectionCompositionService(
@@ -624,7 +651,14 @@ class Container:
                 clock,
                 tags,
             ),
-            drafts=DraftService(repositories.documents, repositories.drafts, clock),
+            drafts=DraftService(
+                repositories.documents,
+                repositories.drafts,
+                changes,
+                editing_sessions,
+                clock,
+            ),
+            editing_sessions=editing_sessions,
             publications=PublicationService(
                 repositories.documents,
                 repositories.publications,
