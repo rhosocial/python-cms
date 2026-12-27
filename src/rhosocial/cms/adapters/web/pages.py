@@ -2367,6 +2367,22 @@ class CmsWebSurface:
                 state = await self._pages.editing_state(session.id, entries.get(str(session.id)))
                 if state.is_holder:
                     held.add(session.id)
+        now = self._pages.session_now()
+        idle: dict[UUID, str] = {}
+        creators: dict[UUID, str] = {}
+        principal = identity.principal
+        for session in page.sessions:
+            idle_for = session.idle_for(now)
+            if idle_for is not None:
+                hours = max(1, int(idle_for.total_seconds() // 3600))
+                idle[session.id] = language.gettext("web.editor.session_idle") % {"hours": hours}
+            if principal.subject == session.created_by:
+                name = (principal.display_name or "").strip() or language.gettext(
+                    "web.editor.session_creator_you"
+                )
+            else:
+                name = language.gettext("web.editor.session_creator_other")
+            creators[session.id] = name
         return self.render(
             "session.html",
             request,
@@ -2378,6 +2394,8 @@ class CmsWebSurface:
             page=page,
             sessions=page.sessions,
             held_ids=held,
+            idle_labels=idle,
+            creators=creators,
             notice=notice,
             error=error,
         )

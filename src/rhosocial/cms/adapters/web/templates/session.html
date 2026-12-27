@@ -25,14 +25,18 @@
     <li class="cms-session-item cms-session-item--{{ session.status.value }}" data-session-id="{{ session.id }}" data-session-status="{{ session.status.value }}">
       <div class="cms-session-item__main">
         <span class="badge badge--muted">{{ session_status(session) }}</span>
+        {% if session.id in idle_labels %}<span class="badge badge--warn">{{ idle_labels[session.id] }}</span>{% endif %}
         {% if session.id in held_ids %}<span class="badge">{{ gettext("web.editor.session_current") }}</span>{% endif %}
         <span class="cms-session-item__meta small muted">
-          {{ gettext("web.editor.session_creator") }}: {{ session.created_by }}
+          {{ gettext("web.editor.session_creator") }}: {{ creators.get(session.id, session.created_by) }}
           · {{ gettext("web.editor.session_last_active") }}: {{ format_datetime(session.holder.seen_at) }}
           {% if session.holder.client.label %} · {{ session.holder.client.label }}{% endif %}
           {% if session.holder.client.masked_ip %} · {{ session.holder.client.masked_ip }}{% endif %}
         </span>
       </div>
+      {% if session.id in idle_labels %}
+      <p class="cms-session-item__idle small muted">{{ gettext("web.editor.session_idle_hint") }}</p>
+      {% endif %}
       <div class="cms-session-item__actions">
         {% if session.status.value == 'open' %}
           {% if session.id in held_ids %}
@@ -47,23 +51,23 @@
             <button class="button button--sm" type="submit">{{ gettext("web.editor.session_takeover") }}</button>
           </form>
           {% endif %}
-          <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
+          <form class="cms-session-form cms-session-form--danger" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
             {{ csrf_field(csrf_token) }}
             <label class="cms-session-confirm small">
               <input type="checkbox" required>
               <span>{{ gettext("web.editor.session_discard_confirm") }}</span>
             </label>
-            <button class="button button--ghost button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
+            <button class="button button--danger button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
           </form>
         {% elif session.status.value == 'stale' %}
           <p class="small muted">{{ gettext("web.editor.session_stale_hint") }}</p>
-          <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
+          <form class="cms-session-form cms-session-form--danger" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
             {{ csrf_field(csrf_token) }}
             <label class="cms-session-confirm small">
               <input type="checkbox" required>
               <span>{{ gettext("web.editor.session_discard_confirm") }}</span>
             </label>
-            <button class="button button--ghost button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
+            <button class="button button--danger button--sm" type="submit">{{ gettext("web.editor.session_discard") }}</button>
           </form>
         {% endif %}
       </div>
@@ -81,6 +85,9 @@
     <button class="button" type="submit">{{ gettext("web.editor.session_begin") }}</button>
   </form>
   {% endif %}
+  <p class="cms-session__back">
+    <a class="button button--ghost button--sm" href="{{ links.url('/documents/' ~ page.document.id) }}">{{ gettext("web.editor.session_back") }}</a>
+  </p>
   <p class="cms-session__hint small muted">{{ gettext("web.editor.session_hint") }}</p>
 </section>
 {% endblock %}

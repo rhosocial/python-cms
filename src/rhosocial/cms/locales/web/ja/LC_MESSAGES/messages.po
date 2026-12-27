@@ -93,7 +93,8 @@ msgstr "コパイロットのメッセージは無効です。"
 msgid "web.assist.refused"
 msgstr "コパイロットはこのリクエストを辞退しました。"
 
-#. English: The copilot is unavailable in this deployment: no completion client is configured.
+#. English: The copilot is unavailable in this deployment: no completion client
+#. is configured.
 msgid "web.assist.unavailable"
 msgstr "この配備ではコパイロットを利用できません。補完クライアントが設定されていません。"
 
@@ -871,7 +872,8 @@ msgstr "コピーできませんでした。代わりにファイルをダウン
 msgid "web.editor.conflict_download"
 msgstr "自分の変更をダウンロード"
 
-#. English: Your edits are kept in this page; reload to see the latest working copy before saving
+#. English: Your edits are kept in this page; reload to see the latest working
+#. copy before saving
 #. again.
 msgid "web.editor.conflict_help"
 msgstr "編集内容はこのページに保持されます。再度保存する前に再読み込みして最新の作業コピーを確認してください。"
@@ -920,7 +922,8 @@ msgstr "作業コピー"
 msgid "web.editor.head_version"
 msgstr "最新バージョン %(number)s"
 
-#. English: Undo and redo apply to this editing session only; they create no version.
+#. English: Undo and redo apply to this editing session only; they create no
+#. version.
 msgid "web.editor.history_hint"
 msgstr "元に戻す・やり直すはこの編集セッションだけに適用され、バージョンは作成しません。"
 
@@ -944,7 +947,8 @@ msgstr "挿入位置"
 msgid "web.editor.insert_position_hint"
 msgstr "新しいブロックは、その位置のブロックの親に加わります。"
 
-#. English: The file is stored by the local media provider and referenced by id; the working copy is
+#. English: The file is stored by the local media provider and referenced by
+#. id; the working copy is
 #. autosaved, not versioned.
 msgid "web.editor.media_hint"
 msgstr "ファイルはローカルのメディア提供元に保存され、ID で参照されます。作業コピーは自動保存され、バージョン化されません。"
@@ -985,7 +989,8 @@ msgstr "%(channel)s で公開"
 msgid "web.editor.read_page"
 msgstr "閲覧ページ"
 
-#. English: Saving commits the autosaved working copy as a new immutable version.
+#. English: Saving commits the autosaved working copy as a new immutable
+#. version.
 msgid "web.editor.save_hint"
 msgstr "保存すると、自動保存された作業コピーが新しい不変バージョンとして確定します。"
 
@@ -1251,7 +1256,8 @@ msgstr "バージョン %(number)s を表示中"
 msgid "web.preview.title"
 msgstr "%(title)s のプレビュー"
 
-#. English: This rendering is not published; only signed-in readers who may see the document can open
+#. English: This rendering is not published; only signed-in readers who may see
+#. the document can open
 #. it.
 msgid "web.preview.unpublished"
 msgstr "この表示版は未公開です。文書を閲覧できるサインイン済みの読者だけが開けます。"
@@ -1272,7 +1278,8 @@ msgstr "有効な公開範囲を選んでください。"
 msgid "web.sharing.expires_at"
 msgstr "有効期限 (UTC)"
 
-#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+#. English: After the expiry the document behaves as private; leave it empty
+#. for no expiry.
 msgid "web.sharing.expiry_hint"
 msgstr "期限を過ぎると文書は非公開として扱われます。期限なしにするには空欄にします。"
 
@@ -1288,11 +1295,13 @@ msgstr "共有設定を保存"
 msgid "web.sharing.subjects"
 msgstr "対象"
 
-#. English: One user or group id per line; only the named users and named groups audiences read them.
+#. English: One user or group id per line; only the named users and named
+#. groups audiences read them.
 msgid "web.sharing.subjects_hint"
 msgstr "1 行につき 1 つのユーザーまたはグループ ID。指定ユーザーと指定グループの公開範囲だけがこれを読みます。"
 
-#. English: The subjects do not match the chosen audience: give unique ids for named users or groups,
+#. English: The subjects do not match the chosen audience: give unique ids for
+#. named users or groups,
 #. and none for the other audiences.
 msgid "web.sharing.subjects_invalid"
 msgstr "対象が選択した公開範囲と一致しません。指定ユーザーまたは指定グループには一意な ID を、その他の公開範囲には ID を指定しないでください。"
@@ -1301,7 +1310,8 @@ msgstr "対象が選択した公開範囲と一致しません。指定ユーザ
 msgid "web.sharing.title"
 msgstr "%(title)s の共有"
 
-#. English: No catalogue for this language; the interface falls back to %(language)s.
+#. English: No catalogue for this language; the interface falls back to
+#. %(language)s.
 msgid "web.shell.fallback"
 msgstr "この言語のカタログはまだありません。インターフェースは%(language)sで表示されます。"
 
@@ -1417,7 +1427,8 @@ msgstr "新しいバージョンとして復元"
 msgid "web.versions.restore_note"
 msgstr "復元メモ"
 
-#. English: Pick a start and a target version; the compare controls follow your choice.
+#. English: Pick a start and a target version; the compare controls follow your
+#. choice.
 msgid "web.versions.selection_hint"
 msgstr "開始バージョンと終了バージョンを選ぶと、比較コントロールが選択に従います。"
 
@@ -1593,7 +1604,8 @@ msgstr "強調する行（カンマ区切り）"
 msgid "web.blocks.style"
 msgstr "スタイル"
 
-#. English: Colours come from the reader's theme; an override names a role, never a colour.
+#. English: Colours come from the reader's theme; an override names a role,
+#. never a colour.
 msgid "web.blocks.style_hint"
 msgstr "色は読者のテーマから決まります。上書きは色ではなく役割を指定します。"
 
@@ -1617,7 +1629,8 @@ msgstr "グラデーション開始"
 msgid "web.blocks.style_gradient_end"
 msgstr "グラデーション終了"
 
-#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+#. English: A gradient keeps one text colour across its stops, so it runs
+#. between surfaces.
 msgid "web.blocks.style_gradient_hint"
 msgstr "グラデーションは停止点の間で一つの文字色を保つため、面の間でのみ使えます。"
 
@@ -1725,14 +1738,10 @@ msgstr "下へ"
 msgid "web.blocks.style_direction_to_top"
 msgstr "上へ"
 
-#. English: Start
-
-#. English: Center
-
-#. English: End
-
 # --- non-prose differences ---
-
+#. English: Start
+#. English: Center
+#. English: End
 #. English: Source difference
 msgid "web.diff.source_diff"
 msgstr "ソースの差分"
@@ -2054,11 +2063,14 @@ msgstr "アクセシビリティ"
 msgid "web.a11y.title"
 msgstr "アクセシビリティ"
 
-#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+#. English: Warnings carried by the version being published. A warning-only
+#. deployment never blocks; a blocking deployment needs a written reason for
+#. each one.
 msgid "web.a11y.hint"
 msgstr "公開する版が持つ警告です。警告のみの設定では公開を止めません。ブロック設定では各警告に理由の記入が必要です。"
 
-#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+#. English: Write why publishing despite each warning is acceptable. Your
+#. reason is recorded beside the version.
 msgid "web.a11y.ack_hint"
 msgstr "この警告を承知で公開してよい理由を記入してください。理由は版とともに記録されます。"
 
@@ -2212,7 +2224,8 @@ msgstr "読みやすいフォント"
 msgid "web.collections.visibility"
 msgstr "公開範囲"
 
-#. English: Audience decides who may see this collection; write access is decided separately by scope.
+#. English: Audience decides who may see this collection; write access is
+#. decided separately by scope.
 msgid "web.collections.visibility_hint"
 msgstr "閲覧できる相手はオーディエンスで決まり、書き込み権限はスコープで別に決まります。"
 
@@ -2224,7 +2237,8 @@ msgstr "コレクションの公開範囲を更新しました。"
 msgid "web.search.title"
 msgstr "検索"
 
-#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+#. English: Words are combined; a quoted phrase stays together; OR joins
+#. alternatives; a leading - excludes.
 msgid "web.search.hint"
 msgstr "語は組み合わされます。引用符で囲んだ語句はそのまま、OR は選択肢、先頭の - は除外です。"
 
@@ -2296,7 +2310,8 @@ msgstr "フィルターを解除"
 msgid "web.search.results"
 msgstr "結果"
 
-#. English: No documents matched. Search only reads documents you are allowed to see.
+#. English: No documents matched. Search only reads documents you are allowed
+#. to see.
 msgid "web.search.empty"
 msgstr "一致する文書はありません。検索は閲覧が許可されている文書だけを読みます。"
 
@@ -2392,7 +2407,8 @@ msgstr "回答を生成できませんでした。以下の結果は変わりま
 msgid "web.search.tag_unknown"
 msgstr "%(name)s というタグはありません。"
 
-#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+#. English: The search parameters could not be read; check the language,
+#. status, collection id and page cursor.
 msgid "web.search.invalid"
 msgstr "検索パラメーターを読み取れませんでした。言語・状態・コレクション ID・ページカーソルを確認してください。"
 
@@ -2416,11 +2432,9 @@ msgstr "公開済み"
 msgid "web.status.archived"
 msgstr "アーカイブ済み"
 
-
 #. English: Status
 msgid "web.search.status"
 msgstr "状態"
-
 
 msgid "web.search.plan_title"
 msgstr "質問の理解内容"
@@ -2520,7 +2534,8 @@ msgstr "ドキュメント"
 msgid "web.context.document_body"
 msgstr "本文: %(chars)s / %(limit)s 文字"
 
-#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+#. English: Truncated: the copilot sees only the first %(chars)s characters of
+#. the body.
 msgid "web.context.document_truncated"
 msgstr "切り詰め: コパイロットは本文の先頭 %(chars)s 文字だけを参照します。"
 
@@ -2600,7 +2615,8 @@ msgstr "この提案を確認してください。"
 msgid "web.assist.tool_result"
 msgstr "ツールの結果"
 
-#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+#. English: Who may view: any signed-in user (no administrator scope is
+#. defined). Read-only, no database lookup and no secret.
 msgid "web.permissions.access"
 msgstr "閲覧できる人：ログイン済みのすべてのユーザー（管理者権限は定義されていません）。読み取り専用で、データベース検索や機密情報の表示は行いません。"
 
@@ -2608,11 +2624,15 @@ msgstr "閲覧できる人：ログイン済みのすべてのユーザー（管
 msgid "web.permissions.title"
 msgstr "権限"
 
-#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+#. English: What this application can be asked to do: every permission it
+#. defines, what it allows, who should hold it, the risk, and where it is
+#. enforced. The same list is published machine-readably in the application
+#. manifest.
 msgid "web.permissions.lede"
 msgstr "このアプリケーションに何を依頼できるか：定義する各権限、許可する操作、推奨される保有者、リスク、適用される場所。同じ一覧はアプリケーションのマニフェストに機械可読形式でも公開される。"
 
-#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+#. English: Edit, review and publish block-based documents, with versioned
+#. history and audience-based publication.
 msgid "web.permissions.purpose"
 msgstr "ブロック単位の文書を編集・査読し、版の履歴と対象読者ごとの公開を行う。"
 
@@ -2696,7 +2716,8 @@ msgstr "この配備には関連システムが設定されていない。"
 msgid "web.permissions.other_apps"
 msgstr "他のアプリケーション"
 
-#. English: This application does not enumerate the other applications in this deployment.
+#. English: This application does not enumerate the other applications in this
+#. deployment.
 msgid "web.permissions.other_apps_none"
 msgstr "このアプリケーションは、この配備にある他のアプリケーションを列挙しない。"
 
@@ -2704,11 +2725,13 @@ msgstr "このアプリケーションは、この配備にある他のアプリ
 msgid "web.permissions.allows.collections_read"
 msgstr "コレクションの木を一覧し、コレクションとそのメンバーを読む。"
 
-#. English: Create collections and change their members, ordering, roles and visibility.
+#. English: Create collections and change their members, ordering, roles and
+#. visibility.
 msgid "web.permissions.allows.collections_write"
 msgstr "コレクションを作成し、そのメンバー、順序、役割、可視性を変更する。"
 
-#. English: Read documents, versions, differences, narration and search results.
+#. English: Read documents, versions, differences, narration and search
+#. results.
 msgid "web.permissions.allows.documents_read"
 msgstr "文書、版、差分、朗読、検索結果を読む。"
 
@@ -2724,7 +2747,8 @@ msgstr "版を書き込まずに文書の作業コピーを自動保存する。
 msgid "web.permissions.allows.publications_write"
 msgstr "版を対象読者と経路に公開し、または取り下げる。"
 
-#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+#. English: Create editing suggestions and accept or reject them; accepting
+#. writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "編集提案を作成し、承認または拒否する。承認すると新しい版が書き込まれる。"
 
@@ -2758,20 +2782,8 @@ msgstr "Insert inline math (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Close"
 
-
 msgid "web.editor.more_settings"
 msgstr "More settings"
-
-
-
-
-
-
-
-
-
-
-
 
 msgid "web.blocks.style_align_start"
 msgstr "先頭"
@@ -2849,7 +2861,7 @@ msgid "web.editor.session_takeover"
 msgstr "引き継ぐ"
 
 msgid "web.editor.session_takeover_confirm"
-msgstr "他の端末が書き込めなくなることを理解しました。"
+msgstr "別のブラウザーセッションが書き込みを停止することを理解しました。"
 
 msgid "web.editor.session_discard"
 msgstr "破棄"
@@ -2882,7 +2894,23 @@ msgid "web.editor.session_gone"
 msgstr "その編集セッションはもう存在しません。"
 
 msgid "web.editor.session_held"
-msgstr "別の端末がこのセッションを保持しています。ここで続けるには引き継いでください。"
+msgstr "このセッションは別のブラウザーセッションが保持しています。引き継ぐとここで続行できます。"
 
 msgid "web.editor.session_conflict"
 msgstr "この文書にはすでに開いている編集セッションがあります。引き継ぐか破棄してください。"
+
+msgid "web.editor.session_idle"
+msgstr "%(hours)s 時間操作がありません"
+
+msgid "web.editor.session_idle_hint"
+msgstr "保持者が長時間操作していません。引き継いで続行するか、作業コピーを破棄してください。"
+
+msgid "web.editor.session_creator_you"
+msgstr "あなた"
+
+msgid "web.editor.session_creator_other"
+msgstr "別のユーザー"
+
+msgid "web.editor.session_back"
+msgstr "ドキュメントに戻る"
+

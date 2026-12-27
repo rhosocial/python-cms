@@ -17,7 +17,15 @@ from typing import Any, ClassVar
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 from rhosocial.agentplane.assist import (
     ErrorRaised,
     PartCreated,
@@ -1371,6 +1379,10 @@ class WebPagesController:
     async def verify_editing(self, session_id: UUID, secret: str) -> EditingSession:
         """The open session this browser's holder secret still controls."""
         return await self._services.editing_sessions.verify(session_id, secret)
+
+    def session_now(self) -> AwareDatetime:
+        """The editing clock, for a page that only makes display decisions."""
+        return self._services.editing_sessions.clock_now()
 
     async def editing_state(self, session_id: UUID, secret: str | None) -> EditingSessionStateView:
         """Whether this browser still holds the session, for the focus check."""

@@ -23,7 +23,9 @@ import hashlib
 import hmac
 import re
 import secrets
+from datetime import timedelta
 from enum import StrEnum
+from typing import ClassVar
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -83,14 +85,17 @@ class SessionClient(BaseModel):
     def mask_ip(ip: str | None) -> str | None:
         """A recognisable but non-identifying form of an address.
 
-        IPv4 keeps its first three octets, IPv6 its first three groups; a
-        deployment may decide not to record the address at all.
+        IPv4 keeps its first three octets; IPv6 keeps its last three groups,
+        because the host bits -- not the network prefix -- are what tells two
+        clients of one network apart. A deployment may decide not to record the
+        address at all.
         """
         if not ip:
             return None
         if ":" in ip:
             groups = ip.split(":")
-            return ":".join(groups[:3]) + ":…"
+            tail = groups[-3:] if len(groups) > 3 else groups
+            return "…:" + ":".join(tail)
         parts = ip.split(".")
         if len(parts) == 4:
             return ".".join(parts[:3]) + ".*"
@@ -151,6 +156,10 @@ class EditingSession(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    #: A holder silent this long is treated as gone for display purposes; the
+    #: session stays open, so a later browser may still take it over.
+    IDLE_AFTER: ClassVar[timedelta] = timedelta(minutes=30)
+
     id: UUID
     document_id: UUID
     base_version_id: UUID | None = None
@@ -165,6 +174,17 @@ class EditingSession(BaseModel):
     def is_open(self) -> bool:
         """Whether the session still accepts writes."""
         return self.status is SessionStatus.OPEN
+
+    def idle_for(self, now: AwareDatetime) -> timedelta | None:
+        """How long an open session has been silent, past the display threshold.
+
+        Idleness is a presentation fact, not a status: the row stays ``open`` so
+        a later browser can still take it over, and no read performs a write.
+        """
+        if not self.is_open:
+            return None
+        idle = now - self.holder.seen_at
+        return idle if idle >= self.IDLE_AFTER else None
 
     def touch(self, holder: SessionHolder, at: AwareDatetime) -> EditingSession:
         """Record activity from the current holder."""

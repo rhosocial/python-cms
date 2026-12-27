@@ -15,7 +15,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#. English: No catalogue for this language; the interface falls back to %(language)s.
+#. English: No catalogue for this language; the interface falls back to
+#. %(language)s.
 msgid "web.shell.fallback"
 msgstr "此语言暂无语言包，界面回退为%(language)s。"
 
@@ -217,7 +218,8 @@ msgstr "保存版本"
 msgid "web.notices.version_saved"
 msgstr "已保存为新的不可变版本。"
 
-#. English: Saving commits the autosaved working copy as a new immutable version.
+#. English: Saving commits the autosaved working copy as a new immutable
+#. version.
 msgid "web.editor.save_hint"
 msgstr "保存会把自动保存的工作副本提交为新的不可变版本。"
 
@@ -357,7 +359,8 @@ msgstr "建议"
 msgid "web.nav.sharing"
 msgstr "分享"
 
-#. English: This rendering is not published; only signed-in readers who may see the document can open it.
+#. English: This rendering is not published; only signed-in readers who may see
+#. the document can open it.
 msgid "web.preview.unpublished"
 msgstr "此渲染未发布；只有可查看该文档的已登录读者才能打开。"
 
@@ -381,7 +384,8 @@ msgstr "请选择有效的受众。"
 msgid "web.sharing.expiry_invalid"
 msgstr "到期时间必须是有效的日期和时间。"
 
-#. English: The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the
+#. English: The subjects do not match the chosen audience: give unique ids for
+#. named users or groups, and none for the
 #. other audiences.
 msgid "web.sharing.subjects_invalid"
 msgstr "主体与所选受众不匹配：指定用户或指定组需要唯一的 id，其他受众不需要。"
@@ -394,7 +398,8 @@ msgstr "受众"
 msgid "web.sharing.subjects"
 msgstr "主体"
 
-#. English: One user or group id per line; only the named users and named groups audiences read them.
+#. English: One user or group id per line; only the named users and named
+#. groups audiences read them.
 msgid "web.sharing.subjects_hint"
 msgstr "每行一个用户或组 id；只有指定用户和指定组受众会读取它们。"
 
@@ -402,7 +407,8 @@ msgstr "每行一个用户或组 id；只有指定用户和指定组受众会读
 msgid "web.sharing.expires_at"
 msgstr "到期时间（UTC）"
 
-#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+#. English: After the expiry the document behaves as private; leave it empty
+#. for no expiry.
 msgid "web.sharing.expiry_hint"
 msgstr "到期后文档将视为私有；留空表示不过期。"
 
@@ -666,7 +672,8 @@ msgstr "撤销"
 msgid "web.common.redo"
 msgstr "重做"
 
-#. English: Undo and redo apply to this editing session only; they create no version.
+#. English: Undo and redo apply to this editing session only; they create no
+#. version.
 msgid "web.editor.history_hint"
 msgstr "撤销与重做只作用于本次编辑会话，不会创建版本。"
 
@@ -726,7 +733,8 @@ msgstr "插入区块"
 msgid "web.common.media"
 msgstr "媒体"
 
-#. English: The file is stored by the local media provider and referenced by id; the working copy is autosaved, not
+#. English: The file is stored by the local media provider and referenced by
+#. id; the working copy is autosaved, not
 #. versioned.
 msgid "web.editor.media_hint"
 msgstr "文件由本地媒体提供方存储并按 id 引用；工作副本只会自动保存，不产生版本。"
@@ -815,7 +823,8 @@ msgstr "副驾驶"
 msgid "web.assist.degraded"
 msgstr "部分上下文不可用：%(warnings)s"
 
-#. English: The copilot is unavailable in this deployment: no completion client is configured.
+#. English: The copilot is unavailable in this deployment: no completion client
+#. is configured.
 msgid "web.assist.unavailable"
 msgstr "此部署未配置副驾驶：没有可用的补全客户端。"
 
@@ -960,7 +969,8 @@ msgstr "区块设置"
 msgid "web.editor.insert_here"
 msgstr "在此处插入区块"
 
-#. English: Your edits are kept in this page; reload to see the latest working copy before saving again.
+#. English: Your edits are kept in this page; reload to see the latest working
+#. copy before saving again.
 msgid "web.editor.conflict_help"
 msgstr "你的修改仍保留在本页；再次保存前请先刷新以查看最新的工作副本。"
 
@@ -972,7 +982,8 @@ msgstr "在空区块中输入 / 可插入新区块。"
 msgid "web.assist.refused"
 msgstr "副驾驶拒绝了此请求。"
 
-#. English: Pick a start and a target version; the compare controls follow your choice.
+#. English: Pick a start and a target version; the compare controls follow your
+#. choice.
 msgid "web.versions.selection_hint"
 msgstr "选择起始版本和目标版本；下方的对比控件会跟随你的选择。"
 
@@ -1586,7 +1597,8 @@ msgstr "强调行（逗号分隔）"
 msgid "web.blocks.style"
 msgstr "样式"
 
-#. English: Colours come from the reader's theme; an override names a role, never a colour.
+#. English: Colours come from the reader's theme; an override names a role,
+#. never a colour.
 msgid "web.blocks.style_hint"
 msgstr "颜色来自读者所选主题；此处覆盖的是角色，而不是颜色。"
 
@@ -1610,7 +1622,8 @@ msgstr "渐变起点"
 msgid "web.blocks.style_gradient_end"
 msgstr "渐变终点"
 
-#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+#. English: A gradient keeps one text colour across its stops, so it runs
+#. between surfaces.
 msgid "web.blocks.style_gradient_hint"
 msgstr "渐变在停靠点之间保持同一种文字颜色，因此只在表面角色之间过渡。"
 
@@ -1718,14 +1731,10 @@ msgstr "向下"
 msgid "web.blocks.style_direction_to_top"
 msgstr "向上"
 
-#. English: Start
-
-#. English: Center
-
-#. English: End
-
 # --- non-prose differences ---
-
+#. English: Start
+#. English: Center
+#. English: End
 #. English: Source difference
 msgid "web.diff.source_diff"
 msgstr "源码差异"
@@ -2047,11 +2056,14 @@ msgstr "无障碍"
 msgid "web.a11y.title"
 msgstr "无障碍"
 
-#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+#. English: Warnings carried by the version being published. A warning-only
+#. deployment never blocks; a blocking deployment needs a written reason for
+#. each one.
 msgid "web.a11y.hint"
 msgstr "待发布版本携带的无障碍提示。仅提示的部署不会因此阻止发布；阻止模式需要为每条提示写明理由。"
 
-#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+#. English: Write why publishing despite each warning is acceptable. Your
+#. reason is recorded beside the version.
 msgid "web.a11y.ack_hint"
 msgstr "请说明为何可以接受这条提示；理由将随版本一并记录。"
 
@@ -2205,7 +2217,8 @@ msgstr "易读字体"
 msgid "web.collections.visibility"
 msgstr "可见性"
 
-#. English: Audience decides who may see this collection; write access is decided separately by scope.
+#. English: Audience decides who may see this collection; write access is
+#. decided separately by scope.
 msgid "web.collections.visibility_hint"
 msgstr "受众决定谁能看到这个集合；写权限由 scope 单独决定。"
 
@@ -2217,7 +2230,8 @@ msgstr "集合可见性已更新。"
 msgid "web.search.title"
 msgstr "搜索"
 
-#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+#. English: Words are combined; a quoted phrase stays together; OR joins
+#. alternatives; a leading - excludes.
 msgid "web.search.hint"
 msgstr "多个词按“与”组合；引号内的短语保持整体；OR 表示任一；前导 - 表示排除。"
 
@@ -2289,7 +2303,8 @@ msgstr "清除筛选"
 msgid "web.search.results"
 msgstr "结果"
 
-#. English: No documents matched. Search only reads documents you are allowed to see.
+#. English: No documents matched. Search only reads documents you are allowed
+#. to see.
 msgid "web.search.empty"
 msgstr "没有匹配的文档。搜索只读取你有权查看的文档。"
 
@@ -2385,7 +2400,8 @@ msgstr "无法生成答复；下方结果不受影响。"
 msgid "web.search.tag_unknown"
 msgstr "没有名为 %(name)s 的标签。"
 
-#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+#. English: The search parameters could not be read; check the language,
+#. status, collection id and page cursor.
 msgid "web.search.invalid"
 msgstr "无法读取搜索参数；请检查语言、状态、集合 ID 与分页游标。"
 
@@ -2409,11 +2425,9 @@ msgstr "已发布"
 msgid "web.status.archived"
 msgstr "已归档"
 
-
 #. English: Status
 msgid "web.search.status"
 msgstr "状态"
-
 
 msgid "web.search.plan_title"
 msgstr "问题的理解结果"
@@ -2513,7 +2527,8 @@ msgstr "文档"
 msgid "web.context.document_body"
 msgstr "正文：%(chars)s / %(limit)s 字符"
 
-#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+#. English: Truncated: the copilot sees only the first %(chars)s characters of
+#. the body.
 msgid "web.context.document_truncated"
 msgstr "已截断：副驾只能看到正文前 %(chars)s 个字符。"
 
@@ -2593,7 +2608,8 @@ msgstr "请审阅这条建议。"
 msgid "web.assist.tool_result"
 msgstr "工具结果"
 
-#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+#. English: Who may view: any signed-in user (no administrator scope is
+#. defined). Read-only, no database lookup and no secret.
 msgid "web.permissions.access"
 msgstr "谁可查看：任何已登录用户（本应用未定义管理员权限）。只读，不查库、不显示机密。"
 
@@ -2601,11 +2617,15 @@ msgstr "谁可查看：任何已登录用户（本应用未定义管理员权限
 msgid "web.permissions.title"
 msgstr "权限"
 
-#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+#. English: What this application can be asked to do: every permission it
+#. defines, what it allows, who should hold it, the risk, and where it is
+#. enforced. The same list is published machine-readably in the application
+#. manifest.
 msgid "web.permissions.lede"
 msgstr "本应用可以被要求做什么：它定义的每项权限、允许的范围、建议持有人、风险以及生效位置。同一份清单以机器可读形式发布在应用清单中。"
 
-#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+#. English: Edit, review and publish block-based documents, with versioned
+#. history and audience-based publication.
 msgid "web.permissions.purpose"
 msgstr "编辑、审阅并发布区块化文档，带版本历史与按受众发布。"
 
@@ -2689,7 +2709,8 @@ msgstr "本部署未配置关联系统。"
 msgid "web.permissions.other_apps"
 msgstr "其它应用"
 
-#. English: This application does not enumerate the other applications in this deployment.
+#. English: This application does not enumerate the other applications in this
+#. deployment.
 msgid "web.permissions.other_apps_none"
 msgstr "本应用不枚举本部署中的其它应用。"
 
@@ -2697,11 +2718,13 @@ msgstr "本应用不枚举本部署中的其它应用。"
 msgid "web.permissions.allows.collections_read"
 msgstr "列出集合树，并读取某个集合及其成员。"
 
-#. English: Create collections and change their members, ordering, roles and visibility.
+#. English: Create collections and change their members, ordering, roles and
+#. visibility.
 msgid "web.permissions.allows.collections_write"
 msgstr "创建集合并变更其成员、顺序、角色与可见性。"
 
-#. English: Read documents, versions, differences, narration and search results.
+#. English: Read documents, versions, differences, narration and search
+#. results.
 msgid "web.permissions.allows.documents_read"
 msgstr "读取文档、版本、差异、朗读稿与搜索结果。"
 
@@ -2717,7 +2740,8 @@ msgstr "自动保存文档的工作副本，不写入新版本。"
 msgid "web.permissions.allows.publications_write"
 msgstr "将某个版本发布到受众与渠道，或将其下线。"
 
-#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+#. English: Create editing suggestions and accept or reject them; accepting
+#. writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "创建编辑建议并接受或拒绝；接受会写入新版本。"
 
@@ -2751,20 +2775,8 @@ msgstr "代码"
 msgid "web.editor.close"
 msgstr "关闭"
 
-
 msgid "web.editor.more_settings"
 msgstr "更多设置"
-
-
-
-
-
-
-
-
-
-
-
 
 msgid "web.blocks.style_align_start"
 msgstr "起点"
@@ -2842,7 +2854,7 @@ msgid "web.editor.session_takeover"
 msgstr "接管"
 
 msgid "web.editor.session_takeover_confirm"
-msgstr "我明白另一台设备将停止写入。"
+msgstr "我明白另一个浏览会话将停止写入。"
 
 msgid "web.editor.session_discard"
 msgstr "放弃"
@@ -2875,7 +2887,23 @@ msgid "web.editor.session_gone"
 msgstr "该编辑会话已不存在。"
 
 msgid "web.editor.session_held"
-msgstr "此会话由另一台设备持有。接管后可在此继续。"
+msgstr "此会话由另一个浏览会话持有。接管后可在此继续。"
 
 msgid "web.editor.session_conflict"
 msgstr "此文档已有打开的编辑会话，请接管或放弃。"
+
+msgid "web.editor.session_idle"
+msgstr "已 %(hours)s 小时无活动"
+
+msgid "web.editor.session_idle_hint"
+msgstr "持有者已长时间无活动；可以接管继续，或放弃工作副本。"
+
+msgid "web.editor.session_creator_you"
+msgstr "你"
+
+msgid "web.editor.session_creator_other"
+msgstr "其他用户"
+
+msgid "web.editor.session_back"
+msgstr "返回文档"
+

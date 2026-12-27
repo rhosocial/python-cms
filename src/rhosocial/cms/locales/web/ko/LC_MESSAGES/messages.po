@@ -93,7 +93,8 @@ msgstr "코파일럿 메시지가 올바르지 않습니다."
 msgid "web.assist.refused"
 msgstr "코파일럿이 이 요청을 거절했습니다."
 
-#. English: The copilot is unavailable in this deployment: no completion client is configured.
+#. English: The copilot is unavailable in this deployment: no completion client
+#. is configured.
 msgid "web.assist.unavailable"
 msgstr "이 배포에서는 코파일럿을 사용할 수 없습니다. 완성 클라이언트가 구성되지 않았습니다."
 
@@ -871,7 +872,8 @@ msgstr "복사하지 못했습니다. 대신 파일을 내려받으십시오."
 msgid "web.editor.conflict_download"
 msgstr "내 변경 내려받기"
 
-#. English: Your edits are kept in this page; reload to see the latest working copy before saving
+#. English: Your edits are kept in this page; reload to see the latest working
+#. copy before saving
 #. again.
 msgid "web.editor.conflict_help"
 msgstr "편집 내용은 이 페이지에 남습니다. 다시 저장하기 전에 새로 불러와 최신 작업 사본을 확인하십시오."
@@ -920,7 +922,8 @@ msgstr "작업 사본"
 msgid "web.editor.head_version"
 msgstr "머리 버전 %(number)s"
 
-#. English: Undo and redo apply to this editing session only; they create no version.
+#. English: Undo and redo apply to this editing session only; they create no
+#. version.
 msgid "web.editor.history_hint"
 msgstr "실행 취소와 다시 실행은 이 편집 세션에만 적용되며 버전을 만들지 않습니다."
 
@@ -944,7 +947,8 @@ msgstr "삽입 위치"
 msgid "web.editor.insert_position_hint"
 msgstr "새 블록은 그 위치 블록의 상위에 들어갑니다."
 
-#. English: The file is stored by the local media provider and referenced by id; the working copy is
+#. English: The file is stored by the local media provider and referenced by
+#. id; the working copy is
 #. autosaved, not versioned.
 msgid "web.editor.media_hint"
 msgstr "파일은 로컬 미디어 제공자가 저장하고 ID로 참조합니다. 작업 사본은 자동 저장되며 버전이 되지 않습니다."
@@ -985,7 +989,8 @@ msgstr "%(channel)s에 게시됨"
 msgid "web.editor.read_page"
 msgstr "읽기 페이지"
 
-#. English: Saving commits the autosaved working copy as a new immutable version.
+#. English: Saving commits the autosaved working copy as a new immutable
+#. version.
 msgid "web.editor.save_hint"
 msgstr "저장하면 자동 저장된 작업 사본이 새 불변 버전으로 확정됩니다."
 
@@ -1251,7 +1256,8 @@ msgstr "버전 %(number)s 표시 중"
 msgid "web.preview.title"
 msgstr "%(title)s 미리보기"
 
-#. English: This rendering is not published; only signed-in readers who may see the document can open
+#. English: This rendering is not published; only signed-in readers who may see
+#. the document can open
 #. it.
 msgid "web.preview.unpublished"
 msgstr "이 렌더링은 게시되지 않았습니다. 문서를 볼 수 있는 로그인 사용자만 열 수 있습니다."
@@ -1272,7 +1278,8 @@ msgstr "올바른 공개 범위를 선택하십시오."
 msgid "web.sharing.expires_at"
 msgstr "만료 (UTC)"
 
-#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+#. English: After the expiry the document behaves as private; leave it empty
+#. for no expiry.
 msgid "web.sharing.expiry_hint"
 msgstr "만료 후에는 문서가 비공개로 동작합니다. 만료가 없으면 비워 두십시오."
 
@@ -1288,11 +1295,13 @@ msgstr "공유 저장"
 msgid "web.sharing.subjects"
 msgstr "대상"
 
-#. English: One user or group id per line; only the named users and named groups audiences read them.
+#. English: One user or group id per line; only the named users and named
+#. groups audiences read them.
 msgid "web.sharing.subjects_hint"
 msgstr "줄마다 사용자 또는 그룹 ID 하나. 지정 사용자와 지정 그룹 공개 범위만 이를 읽습니다."
 
-#. English: The subjects do not match the chosen audience: give unique ids for named users or groups,
+#. English: The subjects do not match the chosen audience: give unique ids for
+#. named users or groups,
 #. and none for the other audiences.
 msgid "web.sharing.subjects_invalid"
 msgstr "대상이 선택한 공개 범위와 맞지 않습니다. 지정 사용자나 지정 그룹에는 고유 ID를 주고 다른 공개 범위에는 주지 마십시오."
@@ -1301,7 +1310,8 @@ msgstr "대상이 선택한 공개 범위와 맞지 않습니다. 지정 사용�
 msgid "web.sharing.title"
 msgstr "%(title)s의 공유"
 
-#. English: No catalogue for this language; the interface falls back to %(language)s.
+#. English: No catalogue for this language; the interface falls back to
+#. %(language)s.
 msgid "web.shell.fallback"
 msgstr "이 언어의 카탈로그가 아직 없습니다. 인터페이스는 %(language)s로 표시됩니다."
 
@@ -1417,7 +1427,8 @@ msgstr "새 버전으로 복원"
 msgid "web.versions.restore_note"
 msgstr "복원 메모"
 
-#. English: Pick a start and a target version; the compare controls follow your choice.
+#. English: Pick a start and a target version; the compare controls follow your
+#. choice.
 msgid "web.versions.selection_hint"
 msgstr "시작 버전과 대상 버전을 선택하면 비교 컨트롤이 그 선택을 따릅니다."
 
@@ -1593,7 +1604,8 @@ msgstr "강조 행(쉼표로 구분)"
 msgid "web.blocks.style"
 msgstr "스타일"
 
-#. English: Colours come from the reader's theme; an override names a role, never a colour.
+#. English: Colours come from the reader's theme; an override names a role,
+#. never a colour.
 msgid "web.blocks.style_hint"
 msgstr "색상은 독자의 테마에서 나옵니다. 재정의는 색이 아니라 역할을 지정합니다."
 
@@ -1617,7 +1629,8 @@ msgstr "그라데이션 시작"
 msgid "web.blocks.style_gradient_end"
 msgstr "그라데이션 끝"
 
-#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+#. English: A gradient keeps one text colour across its stops, so it runs
+#. between surfaces.
 msgid "web.blocks.style_gradient_hint"
 msgstr "그라데이션은 정지점 사이에서 하나의 글자 색을 유지하므로 표면 사이에서만 이어집니다."
 
@@ -1725,14 +1738,10 @@ msgstr "아래로"
 msgid "web.blocks.style_direction_to_top"
 msgstr "위로"
 
-#. English: Start
-
-#. English: Center
-
-#. English: End
-
 # --- non-prose differences ---
-
+#. English: Start
+#. English: Center
+#. English: End
 #. English: Source difference
 msgid "web.diff.source_diff"
 msgstr "소스 차이"
@@ -2054,11 +2063,14 @@ msgstr "접근성"
 msgid "web.a11y.title"
 msgstr "접근성"
 
-#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+#. English: Warnings carried by the version being published. A warning-only
+#. deployment never blocks; a blocking deployment needs a written reason for
+#. each one.
 msgid "web.a11y.hint"
 msgstr "게시할 버전이 지닌 경고입니다. 경고 전용 설정은 게시를 막지 않으며, 차단 설정은 각 경고에 사유를 적어야 합니다."
 
-#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+#. English: Write why publishing despite each warning is acceptable. Your
+#. reason is recorded beside the version.
 msgid "web.a11y.ack_hint"
 msgstr "이 경고에도 게시해도 되는 이유를 적으세요. 사유는 버전과 함께 기록됩니다."
 
@@ -2212,7 +2224,8 @@ msgstr "난독증 친화 글꼴"
 msgid "web.collections.visibility"
 msgstr "공개 범위"
 
-#. English: Audience decides who may see this collection; write access is decided separately by scope.
+#. English: Audience decides who may see this collection; write access is
+#. decided separately by scope.
 msgid "web.collections.visibility_hint"
 msgstr "대상은 이 컬렉션을 볼 수 있는 사람을 결정하며, 쓰기 권한은 스코프가 별도로 결정합니다."
 
@@ -2224,7 +2237,8 @@ msgstr "컬렉션 공개 범위가 업데이트되었습니다."
 msgid "web.search.title"
 msgstr "검색"
 
-#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+#. English: Words are combined; a quoted phrase stays together; OR joins
+#. alternatives; a leading - excludes.
 msgid "web.search.hint"
 msgstr "단어는 모두 만족해야 하고, 따옴표 안의 구는 그대로, OR은 대안, 맨 앞의 -는 제외입니다."
 
@@ -2296,7 +2310,8 @@ msgstr "필터 지우기"
 msgid "web.search.results"
 msgstr "결과"
 
-#. English: No documents matched. Search only reads documents you are allowed to see.
+#. English: No documents matched. Search only reads documents you are allowed
+#. to see.
 msgid "web.search.empty"
 msgstr "일치하는 문서가 없습니다. 검색은 볼 수 있는 문서만 읽습니다."
 
@@ -2392,7 +2407,8 @@ msgstr "답변을 생성할 수 없습니다. 아래 결과는 변경되지 않�
 msgid "web.search.tag_unknown"
 msgstr "%(name)s 태그가 없습니다."
 
-#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+#. English: The search parameters could not be read; check the language,
+#. status, collection id and page cursor.
 msgid "web.search.invalid"
 msgstr "검색 매개변수를 읽을 수 없습니다. 언어, 상태, 컬렉션 ID, 페이지 커서를 확인하세요."
 
@@ -2416,11 +2432,9 @@ msgstr "게시됨"
 msgid "web.status.archived"
 msgstr "보관됨"
 
-
 #. English: Status
 msgid "web.search.status"
 msgstr "상태"
-
 
 msgid "web.search.plan_title"
 msgstr "질문 이해 결과"
@@ -2520,7 +2534,8 @@ msgstr "문서"
 msgid "web.context.document_body"
 msgstr "본문: %(chars)s / %(limit)s자"
 
-#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+#. English: Truncated: the copilot sees only the first %(chars)s characters of
+#. the body.
 msgid "web.context.document_truncated"
 msgstr "잘림: 코파일럿은 본문의 처음 %(chars)s자만 봅니다."
 
@@ -2600,7 +2615,8 @@ msgstr "이 제안을 검토하세요."
 msgid "web.assist.tool_result"
 msgstr "도구 결과"
 
-#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+#. English: Who may view: any signed-in user (no administrator scope is
+#. defined). Read-only, no database lookup and no secret.
 msgid "web.permissions.access"
 msgstr "열람 권한: 로그인한 모든 사용자(관리자 권한 범위가 정의되어 있지 않음). 읽기 전용이며 데이터베이스 조회나 비밀 정보 노출이 없습니다."
 
@@ -2608,11 +2624,15 @@ msgstr "열람 권한: 로그인한 모든 사용자(관리자 권한 범위가 
 msgid "web.permissions.title"
 msgstr "권한"
 
-#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+#. English: What this application can be asked to do: every permission it
+#. defines, what it allows, who should hold it, the risk, and where it is
+#. enforced. The same list is published machine-readably in the application
+#. manifest.
 msgid "web.permissions.lede"
 msgstr "이 애플리케이션에 요청할 수 있는 일: 정의한 각 권한, 허용하는 범위, 권장 보유 주체, 위험도, 적용 위치. 같은 목록이 애플리케이션 매니페스트에 기계 판독 가능한 형식으로 게시된다."
 
-#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+#. English: Edit, review and publish block-based documents, with versioned
+#. history and audience-based publication.
 msgid "web.permissions.purpose"
 msgstr "블록 기반 문서를 편집·검토·게시하며, 버전 이력과 대상별 게시를 제공한다."
 
@@ -2696,7 +2716,8 @@ msgstr "이 배포에는 관련 시스템이 구성되지 않았다."
 msgid "web.permissions.other_apps"
 msgstr "다른 애플리케이션"
 
-#. English: This application does not enumerate the other applications in this deployment.
+#. English: This application does not enumerate the other applications in this
+#. deployment.
 msgid "web.permissions.other_apps_none"
 msgstr "이 애플리케이션은 이 배포의 다른 애플리케이션을 나열하지 않는다."
 
@@ -2704,11 +2725,13 @@ msgstr "이 애플리케이션은 이 배포의 다른 애플리케이션을 나
 msgid "web.permissions.allows.collections_read"
 msgstr "컬렉션 트리를 나열하고 컬렉션과 그 구성원을 읽는다."
 
-#. English: Create collections and change their members, ordering, roles and visibility.
+#. English: Create collections and change their members, ordering, roles and
+#. visibility.
 msgid "web.permissions.allows.collections_write"
 msgstr "컬렉션을 만들고 구성원, 순서, 역할, 공개 범위를 변경한다."
 
-#. English: Read documents, versions, differences, narration and search results.
+#. English: Read documents, versions, differences, narration and search
+#. results.
 msgid "web.permissions.allows.documents_read"
 msgstr "문서, 버전, 차이, 낭독, 검색 결과를 읽는다."
 
@@ -2724,7 +2747,8 @@ msgstr "버전을 쓰지 않고 문서의 작업 사본을 자동 저장한다."
 msgid "web.permissions.allows.publications_write"
 msgstr "버전을 대상과 채널에 게시하거나 게시를 해제한다."
 
-#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+#. English: Create editing suggestions and accept or reject them; accepting
+#. writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "편집 제안을 만들고 수락 또는 거절한다. 수락하면 새 버전이 기록된다."
 
@@ -2758,20 +2782,8 @@ msgstr "Insert inline math (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Close"
 
-
 msgid "web.editor.more_settings"
 msgstr "More settings"
-
-
-
-
-
-
-
-
-
-
-
 
 msgid "web.blocks.style_align_start"
 msgstr "시작"
@@ -2849,7 +2861,7 @@ msgid "web.editor.session_takeover"
 msgstr "이어받기"
 
 msgid "web.editor.session_takeover_confirm"
-msgstr "다른 기기가 더 이상 쓰지 못함을 이해합니다."
+msgstr "다른 브라우저 세션이 쓰기를 중단함을 이해합니다."
 
 msgid "web.editor.session_discard"
 msgstr "버리기"
@@ -2882,7 +2894,23 @@ msgid "web.editor.session_gone"
 msgstr "그 편집 세션이 더 이상 없습니다."
 
 msgid "web.editor.session_held"
-msgstr "다른 기기가 이 세션을 가지고 있습니다. 여기서 계속하려면 이어받으세요."
+msgstr "이 세션은 다른 브라우저 세션에서 보유 중입니다. 인계하면 여기서 계속할 수 있습니다."
 
 msgid "web.editor.session_conflict"
 msgstr "이 문서에는 이미 열린 편집 세션이 있습니다. 이어받거나 버리세요."
+
+msgid "web.editor.session_idle"
+msgstr "%(hours)s시간 동안 활동이 없습니다"
+
+msgid "web.editor.session_idle_hint"
+msgstr "보유자가 오랫동안 비활성 상태입니다. 세션을 인계하여 계속하거나 작업 사본을 버리십시오."
+
+msgid "web.editor.session_creator_you"
+msgstr "나"
+
+msgid "web.editor.session_creator_other"
+msgstr "다른 사용자"
+
+msgid "web.editor.session_back"
+msgstr "문서로 돌아가기"
+

@@ -32,6 +32,42 @@ from rhosocial.cms.services import EditingSessionService, FixedClock
 from rhosocial.cms.services.content import DraftService
 
 
+class TestSessionPresentation:
+    """Masking and idleness are display facts, never status changes."""
+
+    def test_ipv4_keeps_the_network_octets(self) -> None:
+        from rhosocial.cms.domain import SessionClient
+
+        assert SessionClient.mask_ip("203.0.113.7") == "203.0.113.*"
+
+    def test_ipv6_keeps_the_host_groups(self) -> None:
+        from rhosocial.cms.domain import SessionClient
+
+        assert SessionClient.mask_ip("240e:318:1346:7f00::59") == "…:7f00::59"
+
+    def test_idle_only_marks_open_sessions(self) -> None:
+        from datetime import timedelta
+        from uuid import uuid4
+
+        from rhosocial.cms.domain import EditingSession, SessionHolder
+
+        session = EditingSession(
+            id=uuid4(),
+            document_id=uuid4(),
+            created_by="alice",
+            created_at=Times.START,
+            updated_at=Times.START,
+            holder=SessionHolder(
+                secret_hash="a" * 64,
+                seen_at=Times.START,
+            ),
+        )
+        assert session.idle_for(Times.START + timedelta(minutes=29)) is None
+        assert session.idle_for(Times.START + timedelta(hours=11)) == timedelta(hours=11)
+        closed = session.model_copy(update={"status": SessionStatus.COMMITTED})
+        assert closed.idle_for(Times.START + timedelta(hours=11)) is None
+
+
 class Harness:
     """One document, its session stores and the two services over them."""
 

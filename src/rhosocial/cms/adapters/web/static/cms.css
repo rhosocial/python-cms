@@ -2514,6 +2514,18 @@
   gap: var(--space-1);
 }
 
+.cms-session-form--danger {
+  margin-inline-start: auto;
+}
+
+.cms-session-item__idle {
+  margin: 0;
+}
+
+.cms-session__back {
+  margin: 0;
+}
+
 .cms-session-confirm {
   display: inline-flex;
   align-items: center;

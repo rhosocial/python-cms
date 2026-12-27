@@ -9,14 +9,14 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
 "Language-Team: ru <LL@li.org>\n"
-"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n "
-"% 100 > 14) ? 1 : 2;\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#. English: No catalogue for this language; the interface falls back to %(language)s.
+#. English: No catalogue for this language; the interface falls back to
+#. %(language)s.
 msgid "web.shell.fallback"
 msgstr "Для этого языка нет каталога; интерфейс отображается на языке %(language)s."
 
@@ -222,7 +222,8 @@ msgstr "Сохранить версию"
 msgid "web.notices.version_saved"
 msgstr "Сохранено как новая неизменяемая версия."
 
-#. English: Saving commits the autosaved working copy as a new immutable version.
+#. English: Saving commits the autosaved working copy as a new immutable
+#. version.
 msgid "web.editor.save_hint"
 msgstr "Сохранение фиксирует рабочую копию как новую неизменяемую версию."
 
@@ -362,7 +363,8 @@ msgstr "Предложения"
 msgid "web.nav.sharing"
 msgstr "Доступ"
 
-#. English: This rendering is not published; only signed-in readers who may see the document can open it.
+#. English: This rendering is not published; only signed-in readers who may see
+#. the document can open it.
 msgid "web.preview.unpublished"
 msgstr "Этот вариант не опубликован; открыть его могут только вошедшие читатели, которым доступен документ."
 
@@ -386,12 +388,11 @@ msgstr "Выберите допустимую аудиторию."
 msgid "web.sharing.expiry_invalid"
 msgstr "Срок действия должен быть допустимой датой и временем."
 
-#. English: The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the
+#. English: The subjects do not match the chosen audience: give unique ids for
+#. named users or groups, and none for the
 #. other audiences.
 msgid "web.sharing.subjects_invalid"
-msgstr ""
-"Субъекты не соответствуют выбранной аудитории: укажите уникальные идентификаторы для пользователей или групп и ничего"
-" для остальных аудиторий."
+msgstr "Субъекты не соответствуют выбранной аудитории: укажите уникальные идентификаторы для пользователей или групп и ничего для остальных аудиторий."
 
 #. English: Audience
 msgid "web.sharing.audience"
@@ -401,7 +402,8 @@ msgstr "Аудитория"
 msgid "web.sharing.subjects"
 msgstr "Субъекты"
 
-#. English: One user or group id per line; only the named users and named groups audiences read them.
+#. English: One user or group id per line; only the named users and named
+#. groups audiences read them.
 msgid "web.sharing.subjects_hint"
 msgstr "По одному идентификатору пользователя или группы в строке; их читают только аудитории указанных пользователей и групп."
 
@@ -409,7 +411,8 @@ msgstr "По одному идентификатору пользователя 
 msgid "web.sharing.expires_at"
 msgstr "Истекает (UTC)"
 
-#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+#. English: After the expiry the document behaves as private; leave it empty
+#. for no expiry.
 msgid "web.sharing.expiry_hint"
 msgstr "После истечения документ считается личным; оставьте пустым, если срок не нужен."
 
@@ -673,7 +676,8 @@ msgstr "Отменить"
 msgid "web.common.redo"
 msgstr "Повторить"
 
-#. English: Undo and redo apply to this editing session only; they create no version.
+#. English: Undo and redo apply to this editing session only; they create no
+#. version.
 msgid "web.editor.history_hint"
 msgstr "Отмена и повтор действуют только в этом сеансе редактирования; версия не создаётся."
 
@@ -733,12 +737,11 @@ msgstr "Вставить блок"
 msgid "web.common.media"
 msgstr "Медиа"
 
-#. English: The file is stored by the local media provider and referenced by id; the working copy is autosaved, not
+#. English: The file is stored by the local media provider and referenced by
+#. id; the working copy is autosaved, not
 #. versioned.
 msgid "web.editor.media_hint"
-msgstr ""
-"Локальный провайдер медиа сохраняет файл, на который ссылаются по id; рабочая копия автосохраняется, версия не "
-"создаётся."
+msgstr "Локальный провайдер медиа сохраняет файл, на который ссылаются по id; рабочая копия автосохраняется, версия не создаётся."
 
 #. English: File
 msgid "web.common.file"
@@ -824,7 +827,8 @@ msgstr "Копилот"
 msgid "web.assist.degraded"
 msgstr "Часть контекста недоступна: %(warnings)s"
 
-#. English: The copilot is unavailable in this deployment: no completion client is configured.
+#. English: The copilot is unavailable in this deployment: no completion client
+#. is configured.
 msgid "web.assist.unavailable"
 msgstr "Копилот недоступен в этом развёртывании: клиент генерации не настроен."
 
@@ -971,7 +975,8 @@ msgstr "Настройки блока"
 msgid "web.editor.insert_here"
 msgstr "Вставить блок сюда"
 
-#. English: Your edits are kept in this page; reload to see the latest working copy before saving again.
+#. English: Your edits are kept in this page; reload to see the latest working
+#. copy before saving again.
 msgid "web.editor.conflict_help"
 msgstr "Ваши правки остаются на этой странице; перезагрузите её, чтобы увидеть последнюю рабочую копию, прежде чем снова сохранять."
 
@@ -983,7 +988,8 @@ msgstr "Введите / в пустом блоке, чтобы вставить
 msgid "web.assist.refused"
 msgstr "Копилот отклонил этот запрос."
 
-#. English: Pick a start and a target version; the compare controls follow your choice.
+#. English: Pick a start and a target version; the compare controls follow your
+#. choice.
 msgid "web.versions.selection_hint"
 msgstr "Выберите начальную и целевую версии; элементы сравнения следуют вашему выбору."
 
@@ -1601,7 +1607,8 @@ msgstr "Выделенные строки (через запятую)"
 msgid "web.blocks.style"
 msgstr "Стиль"
 
-#. English: Colours come from the reader's theme; an override names a role, never a colour.
+#. English: Colours come from the reader's theme; an override names a role,
+#. never a colour.
 msgid "web.blocks.style_hint"
 msgstr "Цвета берутся из темы читателя; переопределение задаёт роль, а не цвет."
 
@@ -1625,7 +1632,8 @@ msgstr "Градиент от"
 msgid "web.blocks.style_gradient_end"
 msgstr "Градиент до"
 
-#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+#. English: A gradient keeps one text colour across its stops, so it runs
+#. between surfaces.
 msgid "web.blocks.style_gradient_hint"
 msgstr "Градиент сохраняет один цвет текста между точками, поэтому идёт только между поверхностями."
 
@@ -1733,14 +1741,10 @@ msgstr "Вниз"
 msgid "web.blocks.style_direction_to_top"
 msgstr "Вверх"
 
-#. English: Start
-
-#. English: Center
-
-#. English: End
-
 # --- non-prose differences ---
-
+#. English: Start
+#. English: Center
+#. English: End
 #. English: Source difference
 msgid "web.diff.source_diff"
 msgstr "Разница исходного текста"
@@ -1977,7 +1981,8 @@ msgstr "Без основного тега"
 msgid "web.tags.editor.save"
 msgstr "Сохранить теги"
 
-#. English: Не удалось прочитать теги; не более 32 имён, каждое до 50 символов, без повторов.
+#. English: Не удалось прочитать теги; не более 32 имён, каждое до 50 символов,
+#. без повторов.
 msgid "web.tags.error.invalid"
 msgstr "Не удалось прочитать теги; не более 32 имён, каждое до 50 символов, без повторов."
 
@@ -2064,11 +2069,14 @@ msgstr "Доступность"
 msgid "web.a11y.title"
 msgstr "Доступность"
 
-#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+#. English: Warnings carried by the version being published. A warning-only
+#. deployment never blocks; a blocking deployment needs a written reason for
+#. each one.
 msgid "web.a11y.hint"
 msgstr "Предупреждения публикуемой версии. Режим предупреждений не блокирует публикацию; режим блокировки требует письменную причину для каждого."
 
-#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+#. English: Write why publishing despite each warning is acceptable. Your
+#. reason is recorded beside the version.
 msgid "web.a11y.ack_hint"
 msgstr "Укажите, почему публикация допустима несмотря на предупреждение; причина сохраняется рядом с версией."
 
@@ -2222,7 +2230,8 @@ msgstr "Шрифт для дислексии"
 msgid "web.collections.visibility"
 msgstr "Видимость"
 
-#. English: Audience decides who may see this collection; write access is decided separately by scope.
+#. English: Audience decides who may see this collection; write access is
+#. decided separately by scope.
 msgid "web.collections.visibility_hint"
 msgstr "Аудитория определяет, кто может видеть эту коллекцию; право на запись определяется отдельно областью доступа (scope)."
 
@@ -2234,7 +2243,8 @@ msgstr "Видимость коллекции обновлена."
 msgid "web.search.title"
 msgstr "Поиск"
 
-#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+#. English: Words are combined; a quoted phrase stays together; OR joins
+#. alternatives; a leading - excludes.
 msgid "web.search.hint"
 msgstr "Слова складываются; фраза в кавычках остаётся целой; OR соединяет варианты; ведущий - исключает."
 
@@ -2306,7 +2316,8 @@ msgstr "Сбросить фильтры"
 msgid "web.search.results"
 msgstr "Результаты"
 
-#. English: No documents matched. Search only reads documents you are allowed to see.
+#. English: No documents matched. Search only reads documents you are allowed
+#. to see.
 msgid "web.search.empty"
 msgstr "Нет подходящих документов. Поиск читает только документы, которые вам разрешено видеть."
 
@@ -2402,7 +2413,8 @@ msgstr "Ответ не удалось создать; результаты ни
 msgid "web.search.tag_unknown"
 msgstr "Тег с именем %(name)s не найден."
 
-#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+#. English: The search parameters could not be read; check the language,
+#. status, collection id and page cursor.
 msgid "web.search.invalid"
 msgstr "Не удалось прочитать параметры поиска; проверьте язык, статус, идентификатор коллекции и курсор страницы."
 
@@ -2426,11 +2438,9 @@ msgstr "Опубликован"
 msgid "web.status.archived"
 msgstr "В архиве"
 
-
 #. English: Status
 msgid "web.search.status"
 msgstr "Статус"
-
 
 msgid "web.search.plan_title"
 msgstr "Как понят вопрос"
@@ -2530,7 +2540,8 @@ msgstr "Документ"
 msgid "web.context.document_body"
 msgstr "Текст: %(chars)s из %(limit)s символов"
 
-#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+#. English: Truncated: the copilot sees only the first %(chars)s characters of
+#. the body.
 msgid "web.context.document_truncated"
 msgstr "Обрезано: копилот видит только первые %(chars)s символов текста."
 
@@ -2610,7 +2621,8 @@ msgstr "Проверьте это предложение."
 msgid "web.assist.tool_result"
 msgstr "Результат инструмента"
 
-#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+#. English: Who may view: any signed-in user (no administrator scope is
+#. defined). Read-only, no database lookup and no secret.
 msgid "web.permissions.access"
 msgstr "Кто может просматривать: любой вошедший пользователь (область администратора не определена). Только чтение, без обращения к БД и без раскрытия секретов."
 
@@ -2618,11 +2630,15 @@ msgstr "Кто может просматривать: любой вошедши�
 msgid "web.permissions.title"
 msgstr "Разрешения"
 
-#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+#. English: What this application can be asked to do: every permission it
+#. defines, what it allows, who should hold it, the risk, and where it is
+#. enforced. The same list is published machine-readably in the application
+#. manifest.
 msgid "web.permissions.lede"
 msgstr "Что этому приложению можно поручить: каждое объявленное разрешение, что оно позволяет, кому его стоит иметь, риск и где оно применяется. Тот же список публикуется машиночитаемо в манифесте приложения."
 
-#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+#. English: Edit, review and publish block-based documents, with versioned
+#. history and audience-based publication.
 msgid "web.permissions.purpose"
 msgstr "Редактирование, рецензирование и публикация блочных документов с версионной историей и публикацией по аудиториям."
 
@@ -2706,7 +2722,8 @@ msgstr "Для этого развёртывания связанные сист
 msgid "web.permissions.other_apps"
 msgstr "Другие приложения"
 
-#. English: This application does not enumerate the other applications in this deployment.
+#. English: This application does not enumerate the other applications in this
+#. deployment.
 msgid "web.permissions.other_apps_none"
 msgstr "Это приложение не перечисляет другие приложения этого развёртывания."
 
@@ -2714,11 +2731,13 @@ msgstr "Это приложение не перечисляет другие п�
 msgid "web.permissions.allows.collections_read"
 msgstr "Просматривать дерево коллекций и читать коллекцию с её участниками."
 
-#. English: Create collections and change their members, ordering, roles and visibility.
+#. English: Create collections and change their members, ordering, roles and
+#. visibility.
 msgid "web.permissions.allows.collections_write"
 msgstr "Создавать коллекции и менять их участников, порядок, роли и видимость."
 
-#. English: Read documents, versions, differences, narration and search results.
+#. English: Read documents, versions, differences, narration and search
+#. results.
 msgid "web.permissions.allows.documents_read"
 msgstr "Читать документы, версии, различия, озвучивание и результаты поиска."
 
@@ -2734,7 +2753,8 @@ msgstr "Автоматически сохранять рабочую копию 
 msgid "web.permissions.allows.publications_write"
 msgstr "Публиковать версию для аудитории и канала или снимать её."
 
-#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+#. English: Create editing suggestions and accept or reject them; accepting
+#. writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "Создавать правки-предложения и принимать или отклонять их; принятие записывает новую версию."
 
@@ -2768,20 +2788,8 @@ msgstr "Вставить формулу в строку (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "Закрыть"
 
-
 msgid "web.editor.more_settings"
 msgstr "Дополнительные настройки"
-
-
-
-
-
-
-
-
-
-
-
 
 msgid "web.blocks.style_align_start"
 msgstr "Начало"
@@ -2859,7 +2867,7 @@ msgid "web.editor.session_takeover"
 msgstr "Перехватить"
 
 msgid "web.editor.session_takeover_confirm"
-msgstr "Я понимаю, что другое устройство перестанет записывать."
+msgstr "Я понимаю, что другой сеанс браузера перестанет записывать."
 
 msgid "web.editor.session_discard"
 msgstr "Отказаться"
@@ -2892,7 +2900,23 @@ msgid "web.editor.session_gone"
 msgstr "Этот сеанс редактирования больше не существует."
 
 msgid "web.editor.session_held"
-msgstr "Сеанс удерживает другое устройство. Перехватите его, чтобы продолжить здесь."
+msgstr "Сеанс удерживается другим сеансом браузера. Перехватите его, чтобы продолжить здесь."
 
 msgid "web.editor.session_conflict"
 msgstr "У документа уже есть открытый сеанс редактирования; перехватите его или откажитесь."
+
+msgid "web.editor.session_idle"
+msgstr "Нет активности %(hours)s ч"
+
+msgid "web.editor.session_idle_hint"
+msgstr "Владелец давно неактивен. Перехватите сеанс, чтобы продолжить, или откажитесь от рабочей копии."
+
+msgid "web.editor.session_creator_you"
+msgstr "Вы"
+
+msgid "web.editor.session_creator_other"
+msgstr "Другой пользователь"
+
+msgid "web.editor.session_back"
+msgstr "Вернуться к документу"
+

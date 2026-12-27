@@ -9,14 +9,14 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
 "Language-Team: ar <LL@li.org>\n"
-"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 "
-">= 11 && n % 100 <= 99 ? 4 : 5);\n"
+"Plural-Forms: nplurals=6; plural=(n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 >= 11 && n % 100 <= 99 ? 4 : 5);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#. English: No catalogue for this language; the interface falls back to %(language)s.
+#. English: No catalogue for this language; the interface falls back to
+#. %(language)s.
 msgid "web.shell.fallback"
 msgstr "لا توجد ترجمة لهذه اللغة؛ فتظهر الواجهة بـ%(language)s."
 
@@ -228,7 +228,8 @@ msgstr "حفظ الإصدار"
 msgid "web.notices.version_saved"
 msgstr "تم الحفظ كإصدار جديد غير قابل للتغيير."
 
-#. English: Saving commits the autosaved working copy as a new immutable version.
+#. English: Saving commits the autosaved working copy as a new immutable
+#. version.
 msgid "web.editor.save_hint"
 msgstr "الحفظ يثبّت نسخة العمل المحفوظة تلقائيًا كإصدار جديد غير قابل للتغيير."
 
@@ -368,7 +369,8 @@ msgstr "الاقتراحات"
 msgid "web.nav.sharing"
 msgstr "المشاركة"
 
-#. English: This rendering is not published; only signed-in readers who may see the document can open it.
+#. English: This rendering is not published; only signed-in readers who may see
+#. the document can open it.
 msgid "web.preview.unpublished"
 msgstr "هذا العرض غير منشور؛ لا يمكن فتحه إلا للقراء المسجلين الذين يحق لهم رؤية المستند."
 
@@ -392,7 +394,8 @@ msgstr "اختر جمهوراً صالحاً."
 msgid "web.sharing.expiry_invalid"
 msgstr "يجب أن يكون تاريخ الانتهاء تاريخاً ووقتاً صالحين."
 
-#. English: The subjects do not match the chosen audience: give unique ids for named users or groups, and none for the
+#. English: The subjects do not match the chosen audience: give unique ids for
+#. named users or groups, and none for the
 #. other audiences.
 msgid "web.sharing.subjects_invalid"
 msgstr "لا تتطابق الموضوعات مع الجمهور المختار: قدّم معرّفات فريدة للمستخدمين أو المجموعات المحددة، ولا شيء لبقية الجمهور."
@@ -405,7 +408,8 @@ msgstr "الجمهور"
 msgid "web.sharing.subjects"
 msgstr "الموضوعات"
 
-#. English: One user or group id per line; only the named users and named groups audiences read them.
+#. English: One user or group id per line; only the named users and named
+#. groups audiences read them.
 msgid "web.sharing.subjects_hint"
 msgstr "معرّف مستخدم أو مجموعة في كل سطر؛ لا يقرأها إلا جمهور المستخدمين أو المجموعات المحددة."
 
@@ -413,7 +417,8 @@ msgstr "معرّف مستخدم أو مجموعة في كل سطر؛ لا يقر
 msgid "web.sharing.expires_at"
 msgstr "ينتهي في (UTC)"
 
-#. English: After the expiry the document behaves as private; leave it empty for no expiry.
+#. English: After the expiry the document behaves as private; leave it empty
+#. for no expiry.
 msgid "web.sharing.expiry_hint"
 msgstr "بعد الانتهاء يعامل المستند كخاص؛ اتركه فارغاً بلا انتهاء."
 
@@ -677,7 +682,8 @@ msgstr "تراجع"
 msgid "web.common.redo"
 msgstr "إعادة"
 
-#. English: Undo and redo apply to this editing session only; they create no version.
+#. English: Undo and redo apply to this editing session only; they create no
+#. version.
 msgid "web.editor.history_hint"
 msgstr "التراجع والإعادة يخصان جلسة التحرير هذه فقط؛ ولا يُنشئان نسخة."
 
@@ -737,7 +743,8 @@ msgstr "إدراج كتلة"
 msgid "web.common.media"
 msgstr "الوسائط"
 
-#. English: The file is stored by the local media provider and referenced by id; the working copy is autosaved, not
+#. English: The file is stored by the local media provider and referenced by
+#. id; the working copy is autosaved, not
 #. versioned.
 msgid "web.editor.media_hint"
 msgstr "يخزّن مزوّد الوسائط المحلي الملف ويُشار إليه بالمعرّف؛ تُحفظ نسخة العمل تلقائياً ولا تُنشأ نسخة مُصدّرة."
@@ -826,7 +833,8 @@ msgstr "المساعد"
 msgid "web.assist.degraded"
 msgstr "بعض السياق غير متاح: %(warnings)s"
 
-#. English: The copilot is unavailable in this deployment: no completion client is configured.
+#. English: The copilot is unavailable in this deployment: no completion client
+#. is configured.
 msgid "web.assist.unavailable"
 msgstr "المساعد غير متاح في هذا النشر: لم يُضبط عميل إكمال."
 
@@ -976,7 +984,8 @@ msgstr "إعدادات الكتلة"
 msgid "web.editor.insert_here"
 msgstr "إدراج كتلة هنا"
 
-#. English: Your edits are kept in this page; reload to see the latest working copy before saving again.
+#. English: Your edits are kept in this page; reload to see the latest working
+#. copy before saving again.
 msgid "web.editor.conflict_help"
 msgstr "تبقى تعديلاتك في هذه الصفحة؛ أعد التحميل لرؤية أحدث نسخة عمل قبل الحفظ مجددًا."
 
@@ -988,7 +997,8 @@ msgstr "اكتب / في كتلة فارغة لإدراج كتلة أخرى."
 msgid "web.assist.refused"
 msgstr "رفض المساعد هذا الطلب."
 
-#. English: Pick a start and a target version; the compare controls follow your choice.
+#. English: Pick a start and a target version; the compare controls follow your
+#. choice.
 msgid "web.versions.selection_hint"
 msgstr "اختر نسخة البداية ونسخة الهدف؛ تتبع عناصر التحكم في المقارنة اختيارك."
 
@@ -1612,7 +1622,8 @@ msgstr "صفوف الإبراز (مفصولة بفواصل)"
 msgid "web.blocks.style"
 msgstr "النمط"
 
-#. English: Colours come from the reader's theme; an override names a role, never a colour.
+#. English: Colours come from the reader's theme; an override names a role,
+#. never a colour.
 msgid "web.blocks.style_hint"
 msgstr "تأتي الألوان من سمة القارئ؛ والتجاوز يسمّي الدور لا اللون."
 
@@ -1636,7 +1647,8 @@ msgstr "التدرج من"
 msgid "web.blocks.style_gradient_end"
 msgstr "التدرج إلى"
 
-#. English: A gradient keeps one text colour across its stops, so it runs between surfaces.
+#. English: A gradient keeps one text colour across its stops, so it runs
+#. between surfaces.
 msgid "web.blocks.style_gradient_hint"
 msgstr "يحافظ التدرج على لون نص واحد بين محطاته، لذا يمتد بين الأسطح."
 
@@ -1744,14 +1756,10 @@ msgstr "إلى الأسفل"
 msgid "web.blocks.style_direction_to_top"
 msgstr "إلى الأعلى"
 
-#. English: Start
-
-#. English: Center
-
-#. English: End
-
 # --- non-prose differences ---
-
+#. English: Start
+#. English: Center
+#. English: End
 #. English: Source difference
 msgid "web.diff.source_diff"
 msgstr "فرق المصدر"
@@ -1988,7 +1996,8 @@ msgstr "بلا وسم أساسي"
 msgid "web.tags.editor.save"
 msgstr "حفظ الوسوم"
 
-#. English: تعذّر قراءة الوسوم؛ استخدم 32 اسمًا كحد أقصى، كل منها حتى 50 حرفًا، دون تكرار.
+#. English: تعذّر قراءة الوسوم؛ استخدم 32 اسمًا كحد أقصى، كل منها حتى 50 حرفًا،
+#. دون تكرار.
 msgid "web.tags.error.invalid"
 msgstr "تعذّر قراءة الوسوم؛ استخدم 32 اسمًا كحد أقصى، كل منها حتى 50 حرفًا، دون تكرار."
 
@@ -2002,7 +2011,7 @@ msgstr "الصفحة التالية"
 
 #. English: المستندات الموسومة بـ "%(name)s"
 msgid "web.documents.filtered_by_tag"
-msgstr "المستندات الموسومة بـ "%(name)s""
+msgstr "المستندات الموسومة بـ \"%(name)s\""
 
 #. English: حُدّثت الوسوم.
 msgid "web.notices.tags_changed"
@@ -2078,11 +2087,14 @@ msgstr "إمكانية الوصول"
 msgid "web.a11y.title"
 msgstr "إمكانية الوصول"
 
-#. English: Warnings carried by the version being published. A warning-only deployment never blocks; a blocking deployment needs a written reason for each one.
+#. English: Warnings carried by the version being published. A warning-only
+#. deployment never blocks; a blocking deployment needs a written reason for
+#. each one.
 msgid "web.a11y.hint"
 msgstr "تنبيهات تحملها النسخة المطلوب نشرها. وضع التنبيه لا يمنع النشر؛ ووضع المنع يحتاج إلى سبب مكتوب لكل تنبيه."
 
-#. English: Write why publishing despite each warning is acceptable. Your reason is recorded beside the version.
+#. English: Write why publishing despite each warning is acceptable. Your
+#. reason is recorded beside the version.
 msgid "web.a11y.ack_hint"
 msgstr "اكتب سبب قبول النشر رغم هذا التنبيه؛ يُسجَّل سببك إلى جانب النسخة."
 
@@ -2236,7 +2248,8 @@ msgstr "خط ميسّر لعسر القراءة"
 msgid "web.collections.visibility"
 msgstr "الظهور"
 
-#. English: Audience decides who may see this collection; write access is decided separately by scope.
+#. English: Audience decides who may see this collection; write access is
+#. decided separately by scope.
 msgid "web.collections.visibility_hint"
 msgstr "الجمهور يحدد من يمكنه رؤية هذه المجموعة؛ أما صلاحية الكتابة فيحددها النطاق (scope) بشكل منفصل."
 
@@ -2248,7 +2261,8 @@ msgstr "تم تحديث ظهور المجموعة."
 msgid "web.search.title"
 msgstr "بحث"
 
-#. English: Words are combined; a quoted phrase stays together; OR joins alternatives; a leading - excludes.
+#. English: Words are combined; a quoted phrase stays together; OR joins
+#. alternatives; a leading - excludes.
 msgid "web.search.hint"
 msgstr "تُجمع الكلمات معًا؛ وتبقى العبارة بين علامتي تنصيص واحدة؛ وOR يربط البدائل؛ وتستبعد الشرطة الأولى."
 
@@ -2320,7 +2334,8 @@ msgstr "مسح المرشحات"
 msgid "web.search.results"
 msgstr "النتائج"
 
-#. English: No documents matched. Search only reads documents you are allowed to see.
+#. English: No documents matched. Search only reads documents you are allowed
+#. to see.
 msgid "web.search.empty"
 msgstr "لا توجد مستندات مطابقة. لا يقرأ البحث إلا المستندات المسموح لك بعرضها."
 
@@ -2416,7 +2431,8 @@ msgstr "تعذّر إنشاء الإجابة؛ النتائج أدناه لم ت
 msgid "web.search.tag_unknown"
 msgstr "لا يوجد وسم باسم %(name)s."
 
-#. English: The search parameters could not be read; check the language, status, collection id and page cursor.
+#. English: The search parameters could not be read; check the language,
+#. status, collection id and page cursor.
 msgid "web.search.invalid"
 msgstr "تعذّر قراءة معاملات البحث؛ تحقق من اللغة والحالة ومعرّف المجموعة ومؤشر الصفحة."
 
@@ -2440,11 +2456,9 @@ msgstr "منشور"
 msgid "web.status.archived"
 msgstr "مؤرشف"
 
-
 #. English: Status
 msgid "web.search.status"
 msgstr "الحالة"
-
 
 msgid "web.search.plan_title"
 msgstr "كيف فُهم السؤال"
@@ -2544,7 +2558,8 @@ msgstr "المستند"
 msgid "web.context.document_body"
 msgstr "النص: %(chars)s من %(limit)s حرفًا"
 
-#. English: Truncated: the copilot sees only the first %(chars)s characters of the body.
+#. English: Truncated: the copilot sees only the first %(chars)s characters of
+#. the body.
 msgid "web.context.document_truncated"
 msgstr "مقتطع: يرى المساعد أول %(chars)s حرفًا فقط من النص."
 
@@ -2624,7 +2639,8 @@ msgstr "راجع هذا الاقتراح."
 msgid "web.assist.tool_result"
 msgstr "نتيجة الأداة"
 
-#. English: Who may view: any signed-in user (no administrator scope is defined). Read-only, no database lookup and no secret.
+#. English: Who may view: any signed-in user (no administrator scope is
+#. defined). Read-only, no database lookup and no secret.
 msgid "web.permissions.access"
 msgstr "من يمكنه العرض: أي مستخدم مسجّل الدخول (لا يُعرّف هذا التطبيق أي صلاحية إدارية). للقراءة فقط، دون استعلام قاعدة بيانات أو عرض أسرار."
 
@@ -2632,11 +2648,15 @@ msgstr "من يمكنه العرض: أي مستخدم مسجّل الدخول (�
 msgid "web.permissions.title"
 msgstr "الأذونات"
 
-#. English: What this application can be asked to do: every permission it defines, what it allows, who should hold it, the risk, and where it is enforced. The same list is published machine-readably in the application manifest.
+#. English: What this application can be asked to do: every permission it
+#. defines, what it allows, who should hold it, the risk, and where it is
+#. enforced. The same list is published machine-readably in the application
+#. manifest.
 msgid "web.permissions.lede"
 msgstr "ما يمكن أن يُطلب من هذا التطبيق: كل إذن يعرّفه، وما يسمح به، ومن يُفترض أن يحمله، ومستوى الخطر، وأين يُفرض. وتُنشر القائمة نفسها بصيغة قابلة للقراءة آليًا في بيان التطبيق."
 
-#. English: Edit, review and publish block-based documents, with versioned history and audience-based publication.
+#. English: Edit, review and publish block-based documents, with versioned
+#. history and audience-based publication.
 msgid "web.permissions.purpose"
 msgstr "تحرير المستندات المبنية على الكتل ومراجعتها ونشرها، مع سجل إصدارات ونشر حسب الجمهور."
 
@@ -2720,7 +2740,8 @@ msgstr "لا يوجد نظام مرتبط مهيّأ لهذا النشر."
 msgid "web.permissions.other_apps"
 msgstr "تطبيقات أخرى"
 
-#. English: This application does not enumerate the other applications in this deployment.
+#. English: This application does not enumerate the other applications in this
+#. deployment.
 msgid "web.permissions.other_apps_none"
 msgstr "لا يسرد هذا التطبيق التطبيقات الأخرى في هذا النشر."
 
@@ -2728,11 +2749,13 @@ msgstr "لا يسرد هذا التطبيق التطبيقات الأخرى في
 msgid "web.permissions.allows.collections_read"
 msgstr "سرد شجرة المجموعات وقراءة مجموعة مع أعضائها."
 
-#. English: Create collections and change their members, ordering, roles and visibility.
+#. English: Create collections and change their members, ordering, roles and
+#. visibility.
 msgid "web.permissions.allows.collections_write"
 msgstr "إنشاء المجموعات وتغيير أعضائها وترتيبها وأدوارها وظهورها."
 
-#. English: Read documents, versions, differences, narration and search results.
+#. English: Read documents, versions, differences, narration and search
+#. results.
 msgid "web.permissions.allows.documents_read"
 msgstr "قراءة المستندات والإصدارات والفروق والسرد ونتائج البحث."
 
@@ -2748,7 +2771,8 @@ msgstr "الحفظ التلقائي لنسخة عمل المستند دون كت
 msgid "web.permissions.allows.publications_write"
 msgstr "نشر إصدار لجمهور وقناة، أو سحبه."
 
-#. English: Create editing suggestions and accept or reject them; accepting writes a new version.
+#. English: Create editing suggestions and accept or reject them; accepting
+#. writes a new version.
 msgid "web.permissions.allows.suggestions_write"
 msgstr "إنشاء اقتراحات التحرير وقبولها أو رفضها؛ والقبول يكتب إصدارًا جديدًا."
 
@@ -2782,20 +2806,8 @@ msgstr "إدراج رياضيات داخلية (%(type)s %(number)s)"
 msgid "web.editor.close"
 msgstr "إغلاق"
 
-
 msgid "web.editor.more_settings"
 msgstr "المزيد من الإعدادات"
-
-
-
-
-
-
-
-
-
-
-
 
 msgid "web.blocks.style_align_start"
 msgstr "البداية"
@@ -2873,7 +2885,7 @@ msgid "web.editor.session_takeover"
 msgstr "تولّي"
 
 msgid "web.editor.session_takeover_confirm"
-msgstr "أفهم أن الجهاز الآخر سيتوقف عن الكتابة."
+msgstr "أفهم أن جلسة المتصفح الأخرى ستتوقف عن الكتابة."
 
 msgid "web.editor.session_discard"
 msgstr "تخلي"
@@ -2906,7 +2918,23 @@ msgid "web.editor.session_gone"
 msgstr "جلسة التحرير هذه لم تعد موجودة."
 
 msgid "web.editor.session_held"
-msgstr "جهاز آخر يحمل هذه الجلسة. تولَّها للمتابعة هنا."
+msgstr "هذه الجلسة محتفظ بها جلسة متصفح أخرى. تولَّها للمتابعة هنا."
 
 msgid "web.editor.session_conflict"
 msgstr "لهذا المستند جلسة تحرير مفتوحة؛ تولَّها أو تخلى عنها."
+
+msgid "web.editor.session_idle"
+msgstr "لا نشاط منذ %(hours)s س"
+
+msgid "web.editor.session_idle_hint"
+msgstr "المالك غير نشط منذ فترة طويلة. تولَّ الجلسة للمتابعة أو تخلَّ عن النسخة العاملة."
+
+msgid "web.editor.session_creator_you"
+msgstr "أنت"
+
+msgid "web.editor.session_creator_other"
+msgstr "مستخدم آخر"
+
+msgid "web.editor.session_back"
+msgstr "العودة إلى المستند"
+
