@@ -2922,3 +2922,21 @@ msgstr "Ein anderer Benutzer"
 msgid "web.editor.session_back"
 msgstr "Zurück zum Dokument"
 
+msgid "web.editor.session_preview"
+msgstr "Arbeitskopie ansehen"
+
+msgid "web.editor.session_preview_title"
+msgstr "Arbeitskopie ansehen · %(title)s"
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr "Arbeitskopie ansehen"
+
+msgid "web.editor.session_preview_hint"
+msgstr "Schreibgeschützte Vorschau: Diese Arbeitskopie wird von einer anderen Browsersitzung gehalten. Übernimm sie, um weiterzubearbeiten."
+
+msgid "web.editor.session_preview_empty"
+msgstr "Diese Sitzung hat noch keine Arbeitskopie automatisch gespeichert."
+
+msgid "web.editor.session_preview_back"
+msgstr "Zurück zu den Sitzungen"
+

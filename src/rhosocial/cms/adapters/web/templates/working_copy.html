@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/working_copy.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/content.css') }}">
+{%- if 'data-latex' in blocks_html %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/vendor/katex/katex.min.css') }}">
+<script type="module" src="{{ links.url('/web-assets/math-init.js') }}"></script>
+{%- endif %}
+{%- if 'data-mermaid-source' in blocks_html %}
+<script type="module" src="{{ links.url('/web-assets/mermaid-init.js') }}"></script>
+{%- endif %}
+{%- if 'data-smiles-source' in blocks_html %}
+<script type="module" src="{{ links.url('/web-assets/smiles-init.js') }}"></script>
+{%- endif %}
+{% endblock %}
+{% block body_class %}{{ ' cms-session-page' }}{% endblock %}
+{% block main_class %}{{ ' cms-main--session' }}{% endblock %}
+{% block content %}
+<section class="cms-session cms-working-copy">
+  <p class="doc-eyebrow small muted">{{ gettext("web.editor.session_preview_eyebrow") }}</p>
+  <h1 class="cms-session__title">{{ page.document.title }}</h1>
+  <p class="cms-notice" role="status">{{ gettext("web.editor.session_preview_hint") }}</p>
+  <p class="cms-session-item__meta small muted">
+    {{ gettext("web.editor.session_creator") }}: {{ creator }}
+    · {{ gettext("web.editor.session_last_active") }}: {{ format_datetime(session.holder.seen_at) }}
+    {% if session.holder.client.label %} · {{ session.holder.client.label }}{% endif %}
+    {% if session.holder.client.masked_ip %} · {{ session.holder.client.masked_ip }}{% endif %}
+    {% if idle %} · {{ idle }}{% endif %}
+  </p>
+  <article class="cms-document" lang="{{ page.document.language }}" dir="{{ article_direction }}">
+    {{ blocks_html }}
+  </article>
+  <p class="cms-session__back">
+    <a class="button button--ghost button--sm" href="{{ back_url }}">{{ gettext("web.editor.session_preview_back") }}</a>
+  </p>
+</section>
+{% endblock %}

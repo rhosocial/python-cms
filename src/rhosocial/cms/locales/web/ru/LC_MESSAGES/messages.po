@@ -2920,3 +2920,21 @@ msgstr "Другой пользователь"
 msgid "web.editor.session_back"
 msgstr "Вернуться к документу"
 
+msgid "web.editor.session_preview"
+msgstr "Предпросмотр рабочей копии"
+
+msgid "web.editor.session_preview_title"
+msgstr "Предпросмотр рабочей копии · %(title)s"
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr "Предпросмотр рабочей копии"
+
+msgid "web.editor.session_preview_hint"
+msgstr "Только чтение: эта рабочая копия удерживается другим сеансом браузера. Перехватите его, чтобы продолжить редактирование."
+
+msgid "web.editor.session_preview_empty"
+msgstr "В этом сеансе ещё нет автосохранённой рабочей копии."
+
+msgid "web.editor.session_preview_back"
+msgstr "Назад к сеансам"
+

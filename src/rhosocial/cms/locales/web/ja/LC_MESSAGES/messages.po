@@ -2914,3 +2914,21 @@ msgstr "別のユーザー"
 msgid "web.editor.session_back"
 msgstr "ドキュメントに戻る"
 
+msgid "web.editor.session_preview"
+msgstr "作業コピーをプレビュー"
+
+msgid "web.editor.session_preview_title"
+msgstr "作業コピーをプレビュー · %(title)s"
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr "作業コピーのプレビュー"
+
+msgid "web.editor.session_preview_hint"
+msgstr "読み取り専用のプレビュー：この作業コピーは別のブラウザーセッションが保持しています。引き継ぐと編集を続行できます。"
+
+msgid "web.editor.session_preview_empty"
+msgstr "このセッションにはまだ自動保存された作業コピーがありません。"
+
+msgid "web.editor.session_preview_back"
+msgstr "セッション一覧に戻る"
+

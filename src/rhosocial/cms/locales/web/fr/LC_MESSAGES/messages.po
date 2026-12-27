@@ -2921,3 +2921,21 @@ msgstr "Un autre utilisateur"
 msgid "web.editor.session_back"
 msgstr "Retour au document"
 
+msgid "web.editor.session_preview"
+msgstr "Aperçu de la copie de travail"
+
+msgid "web.editor.session_preview_title"
+msgstr "Aperçu de la copie de travail · %(title)s"
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr "Aperçu de la copie de travail"
+
+msgid "web.editor.session_preview_hint"
+msgstr "Aperçu en lecture seule : cette copie de travail est tenue par une autre session de navigateur. Reprenez-la pour continuer à modifier."
+
+msgid "web.editor.session_preview_empty"
+msgstr "Cette session n'a pas encore enregistré de copie de travail."
+
+msgid "web.editor.session_preview_back"
+msgstr "Retour aux sessions"
+

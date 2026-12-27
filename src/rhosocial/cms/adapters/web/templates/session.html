@@ -42,6 +42,7 @@
           {% if session.id in held_ids %}
           <a class="button button--sm" href="{{ links.url('/edit/' ~ page.document.id, query={'session': session.id | string}) }}">{{ gettext("web.editor.session_continue") }}</a>
           {% else %}
+          <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/preview') }}">{{ gettext("web.editor.session_preview") }}</a>
           <form class="cms-session-form" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/takeover') }}">
             {{ csrf_field(csrf_token) }}
             <label class="cms-session-confirm small">

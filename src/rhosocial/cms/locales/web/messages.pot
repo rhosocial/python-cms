@@ -2933,3 +2933,21 @@ msgstr ""
 msgid "web.editor.session_back"
 msgstr ""
 
+msgid "web.editor.session_preview"
+msgstr ""
+
+msgid "web.editor.session_preview_title"
+msgstr ""
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr ""
+
+msgid "web.editor.session_preview_hint"
+msgstr ""
+
+msgid "web.editor.session_preview_empty"
+msgstr ""
+
+msgid "web.editor.session_preview_back"
+msgstr ""
+

@@ -2938,3 +2938,21 @@ msgstr "مستخدم آخر"
 msgid "web.editor.session_back"
 msgstr "العودة إلى المستند"
 
+msgid "web.editor.session_preview"
+msgstr "معاينة النسخة العاملة"
+
+msgid "web.editor.session_preview_title"
+msgstr "معاينة النسخة العاملة · %(title)s"
+
+msgid "web.editor.session_preview_eyebrow"
+msgstr "معاينة النسخة العاملة"
+
+msgid "web.editor.session_preview_hint"
+msgstr "معاينة للقراءة فقط: هذه النسخة العاملة محتفظ بها جلسة متصفح أخرى. تولَّها لمتابعة التحرير."
+
+msgid "web.editor.session_preview_empty"
+msgstr "لم تحفظ هذه الجلسة نسخة عاملة بعد."
+
+msgid "web.editor.session_preview_back"
+msgstr "العودة إلى الجلسات"
+

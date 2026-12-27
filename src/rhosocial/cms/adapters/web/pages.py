@@ -1530,6 +1530,12 @@ class CmsWebSurface:
             name="cms_web_session_discard",
         )
         add(
+            "/edit/{document_id}/session/{session_id}/preview",
+            self._session_preview,
+            methods=["GET"],
+            name="cms_web_session_preview",
+        )
+        add(
             "/edit/{document_id}/session-state",
             self._session_state,
             methods=["GET"],
@@ -2311,6 +2317,29 @@ class CmsWebSurface:
             return language.gettext("web.editor.session_stale_hint")
         return language.gettext("web.editor.session_gone")
 
+    @staticmethod
+    def _creator_label(session: Any, identity: BrowserIdentity, language: i18n.WebLanguage) -> str:
+        """The creator as this page may name them: never a raw subject id."""
+        principal = identity.principal
+        if principal.subject == session.created_by:
+            return (principal.display_name or "").strip() or language.gettext(
+                "web.editor.session_creator_you"
+            )
+        return language.gettext("web.editor.session_creator_other")
+
+    @staticmethod
+    def _idle_label(
+        session: Any,
+        now: Any,
+        language: i18n.WebLanguage,
+    ) -> str | None:
+        """The idle badge for an open session, or nothing below the threshold."""
+        idle = session.idle_for(now)
+        if idle is None:
+            return None
+        hours = max(1, int(idle.total_seconds() // 3600))
+        return language.gettext("web.editor.session_idle") % {"hours": hours}
+
     def _session_cookie(self, request: Request) -> str | None:
         return request.cookies.get(EditorSessionsCookie.NAME)
 
@@ -2348,6 +2377,66 @@ class CmsWebSurface:
             ip=address,
         )
 
+    async def _session_preview(
+        self, request: Request, document_id: UUID, session_id: UUID
+    ) -> Response:
+        """A read-only view of another session's autosaved working copy."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        try:
+            page = await self._pages.editor(document_id, identity.principal, session_id=session_id)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity)
+        session = page.session
+        if session is None or not session.is_open:
+            notice = (
+                language.gettext("web.editor.session_gone")
+                if session is None
+                else self._session_status_notice(language, session)
+            )
+            return await self._editor_session_page(request, page, identity, language, notice=notice)
+        secret = EditorSessionsCookie.secret(self._session_cookie(request), session.id)
+        if secret:
+            try:
+                await self._pages.verify_editing(session.id, secret)
+            except CmsError:
+                pass
+            else:
+                return self.redirect(f"/edit/{document_id}", session=str(session.id))
+        if page.draft is None:
+            return await self._editor_session_page(
+                request,
+                page,
+                identity,
+                language,
+                notice=language.gettext("web.editor.session_preview_empty"),
+            )
+        listings = await self.listings_for(page.blocks, identity.principal)
+        blocks_html = self.numbered_renderer(
+            page.blocks,
+            page.media_urls,
+            page.document.language,
+            listings=listings,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        ).render_blocks(page.blocks)
+        return self.render(
+            "working_copy.html",
+            request,
+            title=language.gettext("web.editor.session_preview_title")
+            % {"title": page.document.title},
+            language=language,
+            identity=identity,
+            page=page,
+            session=session,
+            blocks_html=blocks_html,
+            article_direction=i18n.text_direction(page.document.language),
+            creator=self._creator_label(session, identity, language),
+            idle=self._idle_label(session, self._pages.session_now(), language),
+            back_url=self._links.url(f"/edit/{document_id}"),
+        )
+
     async def _editor_session_page(
         self,
         request: Request,
@@ -2370,19 +2459,11 @@ class CmsWebSurface:
         now = self._pages.session_now()
         idle: dict[UUID, str] = {}
         creators: dict[UUID, str] = {}
-        principal = identity.principal
         for session in page.sessions:
-            idle_for = session.idle_for(now)
-            if idle_for is not None:
-                hours = max(1, int(idle_for.total_seconds() // 3600))
-                idle[session.id] = language.gettext("web.editor.session_idle") % {"hours": hours}
-            if principal.subject == session.created_by:
-                name = (principal.display_name or "").strip() or language.gettext(
-                    "web.editor.session_creator_you"
-                )
-            else:
-                name = language.gettext("web.editor.session_creator_other")
-            creators[session.id] = name
+            label = self._idle_label(session, now, language)
+            if label is not None:
+                idle[session.id] = label
+            creators[session.id] = self._creator_label(session, identity, language)
         return self.render(
             "session.html",
             request,
