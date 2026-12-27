@@ -142,6 +142,7 @@ from ..domain.rendering import NumberingScope
 from ..domain.table_text import TableText
 from ..errors import (
     AutosaveConflictError,
+    CmsError,
     CollectionNotFoundError,
     DocumentNotFoundError,
     EditingSessionNotFoundError,
@@ -651,6 +652,7 @@ class WebCollectionPage(BaseModel):
     collection: Collection
     members: tuple[CollectionMemberPage, ...]
     roles: tuple[CollectionRole, ...]
+    landing: WebDocumentPage | None = None
     manifest: WebManifestPage | None = None
     refusal: tuple[str, ...] = ()
 
@@ -2504,10 +2506,17 @@ class WebPagesController:
                     for entry in compiled.entries
                 ),
             )
+        landing: WebDocumentPage | None = None
+        if aggregate.collection.landing_document_id is not None:
+            try:
+                landing = await self.read(aggregate.collection.landing_document_id, principal)
+            except CmsError:
+                landing = None
         return WebCollectionPage(
             collection=aggregate.collection,
             members=tuple(members),
             roles=tuple(CollectionRole),
+            landing=landing,
             manifest=manifest,
             refusal=refusal,
         )

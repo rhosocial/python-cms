@@ -7,6 +7,11 @@
 {% endblock %}
 {% block content %}
 <h1>{{ page.collection.title }}</h1>
+{% if landing_html %}
+<section class="cms-collection-landing" data-collection-landing>
+{{ landing_html | safe }}
+</section>
+{% endif %}
 {% if page.collection.description %}<p class="cms-meta">{{ page.collection.description }}</p>{% endif %}
 <p class="cms-meta">
   {{ page.collection.slug }} ·

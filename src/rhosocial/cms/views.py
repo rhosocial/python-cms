@@ -182,6 +182,7 @@ class CollectionView(BaseModel):
     slug: str
     name: str
     description: str | None
+    landing_document_id: UUID | None = None
     metadata_schema: dict[str, Any]
     schema_version: int
     visibility: Visibility
@@ -199,6 +200,7 @@ class CollectionView(BaseModel):
             slug=collection.slug,
             name=collection.name,
             description=collection.description,
+            landing_document_id=collection.landing_document_id,
             metadata_schema=collection.metadata_schema.definition,
             schema_version=collection.metadata_schema.version,
             visibility=collection.visibility,

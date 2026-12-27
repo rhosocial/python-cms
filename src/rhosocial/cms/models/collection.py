@@ -32,6 +32,7 @@ class CollectionModel(JsonbFieldsMixin, CmsRowModel):
     slug: str
     name: str
     description: str | None = None
+    landing_document_id: UUID | None = None
     metadata_schema: dict[str, Any] = Field(default_factory=dict)
     schema_version: int = 1
     visibility: dict[str, Any] = Field(default_factory=dict)

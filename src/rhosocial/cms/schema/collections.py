@@ -57,6 +57,7 @@ class CollectionsTable(TableDdl):
                 cls.column(dialect, "slug", VarCharType(dialect, 200), not_null=True),
                 cls.column(dialect, "name", VarCharType(dialect, 200), not_null=True),
                 cls.column(dialect, "description", TextType(dialect)),
+                cls.column(dialect, "landing_document_id", UUIDType(dialect)),
                 cls.column(
                     dialect,
                     "metadata_schema",

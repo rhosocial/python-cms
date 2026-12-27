@@ -313,6 +313,7 @@ class Collection(BaseModel):
     slug: Slug
     name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
     description: str | None = Field(default=None, max_length=MAX_DESCRIPTION_LENGTH)
+    landing_document_id: UUID | None = None
     metadata_schema: CollectionSchema = Field(default_factory=CollectionSchema)
     visibility: Visibility = Field(default_factory=Visibility)
     numbering_scope: NumberingScope = NumberingScope.COLLECTION

@@ -51,6 +51,7 @@ from ...controllers.web import (
     SearchPageQuery,
     WebAssistPage,
     WebCollectionPage,
+    WebDocumentPage,
     WebEditorPage,
     WebPagesController,
     WebSearchPage,
@@ -1929,6 +1930,16 @@ class CmsWebSurface:
             ).render_blocks(page.version.blocks),
         )
 
+    @classmethod
+    def landing_html(cls, page: WebDocumentPage, language: i18n.WebLanguage) -> str:
+        """Render a collection landing document's chosen version as blocks."""
+        return cls.numbered_renderer(
+            page.version.blocks,
+            page.media_urls,
+            page.document.language,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        ).render_blocks(page.version.blocks)
+
     @staticmethod
     def numbering(blocks: BlockList) -> tuple[NumberingPlan, ReferenceResolution]:
         """The two-pass numbering plan of a document and its reference map.
@@ -3740,6 +3751,7 @@ class CmsWebSurface:
             identity=identity,
             status=status,
             page=page,
+            landing_html=self.landing_html(page.landing, language) if page.landing else "",
             audiences=tuple(member.value for member in Audience),
             public=False,
             notice=notice,
@@ -3802,6 +3814,12 @@ class CmsWebSurface:
                 CollectionNotFoundError(collection_id),
                 language=language,
             )
+        landing = None
+        if aggregate.collection.landing_document_id is not None:
+            try:
+                landing = await self._pages.read(aggregate.collection.landing_document_id, None)
+            except CmsError:
+                landing = None
         return self.render(
             "collection.html",
             request,
@@ -3813,9 +3831,11 @@ class CmsWebSurface:
                 collection=aggregate.collection,
                 members=(),
                 roles=tuple(CollectionRole),
+                landing=landing,
                 manifest=None,
                 refusal=(),
             ),
+            landing_html=self.landing_html(landing, language) if landing else "",
             audiences=(),
             public=True,
             notice=None,

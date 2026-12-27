@@ -245,6 +245,10 @@ class CollectionCreateInput(CmsInput):
         default=None,
         max_length=Collection.MAX_DESCRIPTION_LENGTH,
     )
+    landing_document_id: UUID | None = Field(
+        default=None,
+        description="A page-type document whose published version heads the collection page.",
+    )
     metadata_schema: dict[str, Any] = Field(
         default_factory=dict,
         description="JSON Schema subset for article metadata.",

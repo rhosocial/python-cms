@@ -384,6 +384,69 @@ class TestManifest:
         assert "Digest " in compilation.text
 
 
+class TestLanding:
+    """A collection's page leads with its landing document."""
+
+    async def test_the_landing_head_renders_for_a_signed_in_reader(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Calls.create_document(
+                    shell, client, title="Landing", text="Landing copy."
+                )
+                response = await client.post(
+                    f"{shell.base}/api/v1/collections",
+                    json={
+                        "slug": "with-landing",
+                        "name": "With landing",
+                        "landing_document_id": document["document"]["id"],
+                    },
+                    headers=shell.bearer,
+                )
+                assert response.status_code == 201, response.text
+                collection = response.json()
+                page = await client.get(
+                    f"{shell.base}/collections/{collection['id']}",
+                    cookies=shell.cookies(),
+                )
+        assert page.status_code == 200
+        assert "data-collection-landing" in page.text
+        assert "Landing copy." in page.text
+
+    async def test_the_anonymous_page_reads_the_published_landing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Calls.create_document(
+                    shell,
+                    client,
+                    title="Open landing",
+                    visibility={"audience": "public"},
+                    text="Public landing copy.",
+                )
+                await Calls.publish(
+                    shell, client, document["document"]["id"], document["head"]["id"]
+                )
+                response = await client.post(
+                    f"{shell.base}/api/v1/collections",
+                    json={
+                        "slug": "open-landing",
+                        "name": "Open landing",
+                        "visibility": {"audience": "public"},
+                        "landing_document_id": document["document"]["id"],
+                    },
+                    headers=shell.bearer,
+                )
+                assert response.status_code == 201, response.text
+                collection = response.json()
+                page = await client.get(f"{shell.base}/collections/{collection['id']}")
+        assert page.status_code == 200
+        assert "data-collection-landing" in page.text
+        assert "Public landing copy." in page.text
+
+
 class TestAuthorization:
     """CSRF on writes, the collection scope, and identity from the session."""
 

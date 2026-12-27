@@ -60,6 +60,7 @@ class CollectionSettings(BaseModel):
         default=None,
         max_length=Collection.MAX_DESCRIPTION_LENGTH,
     )
+    landing_document_id: UUID | None = None
     numbering_scope: NumberingScope = NumberingScope.COLLECTION
     toc_depth: int = Field(default=0, ge=0, le=Collection.MAX_TOC_DEPTH)
     default_media_mode: MediaMode = MediaMode.LINKED
@@ -78,6 +79,7 @@ class CollectionChanges(BaseModel):
     slug: Slug | None = None
     title: str | None = Field(default=None, min_length=1, max_length=Collection.MAX_NAME_LENGTH)
     description: str | None = Field(default=None, max_length=Collection.MAX_DESCRIPTION_LENGTH)
+    landing_document_id: UUID | None = None
     numbering_scope: NumberingScope | None = None
     toc_depth: int | None = Field(default=None, ge=0, le=Collection.MAX_TOC_DEPTH)
     default_media_mode: MediaMode | None = None
@@ -98,6 +100,8 @@ class CollectionChanges(BaseModel):
             data["name"] = self.title
         if "description" in self.model_fields_set:
             data["description"] = self.description
+        if "landing_document_id" in self.model_fields_set:
+            data["landing_document_id"] = self.landing_document_id
         if self.numbering_scope is not None:
             data["numbering_scope"] = self.numbering_scope
         if self.toc_depth is not None:
@@ -186,6 +190,7 @@ class CollectionCompositionService:
             slug=settings.slug,
             name=settings.title,
             description=settings.description,
+            landing_document_id=settings.landing_document_id,
             numbering_scope=settings.numbering_scope,
             toc_depth=settings.toc_depth,
             default_media_mode=settings.default_media_mode,

@@ -46,6 +46,7 @@ class SqliteSchema:
             slug TEXT NOT NULL,
             name TEXT NOT NULL,
             description TEXT,
+            landing_document_id TEXT,
             metadata_schema TEXT NOT NULL,
             schema_version INTEGER NOT NULL,
             visibility TEXT NOT NULL,

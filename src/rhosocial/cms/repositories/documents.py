@@ -261,6 +261,7 @@ class DocumentRowMapper:
             slug=row.slug,
             name=row.name,
             description=row.description,
+            landing_document_id=row.landing_document_id,
             metadata_schema=CollectionSchema(
                 definition=dict(row.metadata_schema),
                 version=row.schema_version,
@@ -286,6 +287,7 @@ class DocumentRowMapper:
                 "slug": collection.slug,
                 "name": collection.name,
                 "description": collection.description,
+                "landing_document_id": collection.landing_document_id,
                 "metadata_schema": collection.metadata_schema.definition,
                 "schema_version": collection.metadata_schema.version,
                 "visibility": collection.visibility.model_dump(mode="json"),

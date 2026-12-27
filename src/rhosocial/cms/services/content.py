@@ -143,6 +143,7 @@ class CollectionService:
             slug=request.slug,
             name=request.name,
             description=request.description,
+            landing_document_id=request.landing_document_id,
             metadata_schema=CollectionSchema(
                 definition=request.metadata_schema,
                 version=request.schema_version,
