@@ -299,9 +299,7 @@ class LexicalSearchQuery:
 
     def to_sql(self) -> Any:
         """Render this query: the dialect is a property of the tree, no argument."""
-        return self.build(
-            self._request, self._viewer, self._dialect, self._schema
-        ).to_sql()
+        return self.build(self._request, self._viewer, self._dialect, self._schema).to_sql()
 
     @classmethod
     def build(
@@ -324,7 +322,9 @@ class LexicalSearchQuery:
             CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
         ]
         if cjk:
-            ctes.append(CTEClause(dialect, name="cjk", query=cls.cjk_query(request, dialect, schema)))
+            ctes.append(
+                CTEClause(dialect, name="cjk", query=cls.cjk_query(request, dialect, schema))
+            )
         ctes.append(CTEClause(dialect, name="scored", query=cls.scored_query(dialect, cjk=cjk)))
         return WithStatement(
             dialect,
@@ -519,9 +519,7 @@ class LexicalSearchQuery:
                     dialect, "=", Column(dialect, "lang", "q"), Column(dialect, "lang", "v")
                 ),
             ),
-            where=ts_matches(
-                dialect, Column(dialect, "tsv", "v"), Column(dialect, "ts", "q")
-            ),
+            where=ts_matches(dialect, Column(dialect, "tsv", "v"), Column(dialect, "ts", "q")),
             group_by_having=GroupByHavingClause(
                 dialect,
                 group_by=[
@@ -551,6 +549,10 @@ class LexicalSearchQuery:
             select=[
                 Column(dialect, "document_id", "v"),
                 Column(dialect, "version_id", "v"),
+                Column(dialect, "locale", "v"),
+                Column(dialect, "lang", "v"),
+                Column(dialect, "title", "v"),
+                Column(dialect, "body", "v"),
                 FunctionCall(
                     dialect,
                     "MAX",
@@ -594,6 +596,10 @@ class LexicalSearchQuery:
                 group_by=[
                     Column(dialect, "document_id", "v"),
                     Column(dialect, "version_id", "v"),
+                    Column(dialect, "locale", "v"),
+                    Column(dialect, "lang", "v"),
+                    Column(dialect, "title", "v"),
+                    Column(dialect, "body", "v"),
                 ],
             ),
         )
@@ -601,24 +607,68 @@ class LexicalSearchQuery:
     @classmethod
     def scored_query(cls, dialect: Any, *, cjk: bool) -> Any:
         """The rank of each version: lexical, or the greater of lexical and bigram."""
-        rank = Column(dialect, "lexical", "l")
-        joined = cls.source(dialect, "lex", None, "l")
         if cjk:
             joined = JoinClause(
                 dialect,
-                left_table=joined,
-                right_table=cls.source(dialect, "cjk", None, "c"),
-                join_type="LEFT JOIN",
+                left_table=cls.source(dialect, "cjk", None, "c"),
+                right_table=cls.source(dialect, "lex", None, "l"),
+                join_type="FULL OUTER JOIN",
                 condition=ComparisonPredicate(
-                    dialect, "=", Column(dialect, "version_id", "c"), Column(dialect, "version_id", "l")
+                    dialect,
+                    "=",
+                    Column(dialect, "version_id", "c"),
+                    Column(dialect, "version_id", "l"),
                 ),
             )
-            rank = FunctionCall(
-                dialect,
-                "GREATEST",
-                Column(dialect, "lexical", "l"),
-                FunctionCall(dialect, "COALESCE", Column(dialect, "cjk", "c"), Parameter(dialect, 0)),
-            )
+            select = [
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "document_id", "c"),
+                    Column(dialect, "document_id", "l"),
+                ).as_("document_id"),
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "version_id", "c"),
+                    Column(dialect, "version_id", "l"),
+                ).as_("version_id"),
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "title", "c"),
+                    Column(dialect, "title", "l"),
+                ).as_("title"),
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "body", "c"),
+                    Column(dialect, "body", "l"),
+                ).as_("body"),
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "locale", "c"),
+                    Column(dialect, "locale", "l"),
+                ).as_("locale"),
+                FunctionCall(
+                    dialect,
+                    "COALESCE",
+                    Column(dialect, "lang", "c"),
+                    Column(dialect, "lang", "l"),
+                ).as_("lang"),
+                FunctionCall(
+                    dialect,
+                    "GREATEST",
+                    FunctionCall(
+                        dialect, "COALESCE", Column(dialect, "lexical", "l"), Parameter(dialect, 0)
+                    ),
+                    FunctionCall(
+                        dialect, "COALESCE", Column(dialect, "cjk", "c"), Parameter(dialect, 0)
+                    ),
+                ).as_("rank_score"),
+            ]
+            return QueryStatement(dialect, select=select, from_=joined)
         return QueryStatement(
             dialect,
             select=[
@@ -628,9 +678,9 @@ class LexicalSearchQuery:
                 Column(dialect, "body", "l"),
                 Column(dialect, "locale", "l"),
                 Column(dialect, "lang", "l"),
-                rank.as_("rank_score"),
+                Column(dialect, "lexical", "l").as_("rank_score"),
             ],
-            from_=joined,
+            from_=cls.source(dialect, "lex", None, "l"),
         )
 
     @classmethod
@@ -830,6 +880,7 @@ class LexicalSearchQuery:
             ]
         return OrderByClause(dialect, expressions=expressions)
 
+
 class ProjectionQuery:
     """The one-statement backfill of a projection row.
 
@@ -897,9 +948,7 @@ class ProjectionQuery:
                 dialect,
                 QueryStatement(
                     dialect,
-                    select=cls.values(
-                        document, version, extractor_version, dialect, schema
-                    ),
+                    select=cls.values(document, version, extractor_version, dialect, schema),
                 ),
             ),
             on_conflict=OnConflictClause(dialect, ["version_id"], do_nothing=True),
@@ -964,6 +1013,7 @@ class ProjectionQuery:
             Parameter(dialect, extractor_version),
             FunctionCall(dialect, "now"),
         ]
+
 
 class SuggestionQuery:
     """Builds title/tag completion as an expression tree.
@@ -1052,9 +1102,7 @@ class SuggestionQuery:
                     (Column(dialect, "label"), "ASC"),
                 ],
             ),
-            limit_offset=LimitOffsetClause(
-                dialect, limit=Parameter(dialect, request.limit)
-            ),
+            limit_offset=LimitOffsetClause(dialect, limit=Parameter(dialect, request.limit)),
         )
 
     @classmethod
@@ -1090,7 +1138,9 @@ class SuggestionQuery:
                 label.as_("label"),
                 CastExpression(dialect, Parameter(dialect, kind), TextType(dialect)).as_("kind"),
                 score.as_("score"),
-                CastExpression(dialect, Parameter(dialect, bucket), IntegerType(dialect)).as_("bucket"),
+                CastExpression(dialect, Parameter(dialect, bucket), IntegerType(dialect)).as_(
+                    "bucket"
+                ),
             ],
             from_=source,
             where=where,
@@ -1176,9 +1226,7 @@ class SuggestionQuery:
         )
 
     @classmethod
-    def tag_prefix(
-        cls, request: SearchSuggestRequest, dialect: Any, schema: str | None
-    ) -> Any:
+    def tag_prefix(cls, request: SearchSuggestRequest, dialect: Any, schema: str | None) -> Any:
         """The btree range over ``lower(tags.name)``."""
         prefix = FunctionCall(dialect, "lower", Column(dialect, "name", "t"))
         return cls.branch(
@@ -1206,9 +1254,7 @@ class SuggestionQuery:
         )
 
     @classmethod
-    def tag_fuzzy(
-        cls, request: SearchSuggestRequest, dialect: Any, schema: str | None
-    ) -> Any:
+    def tag_fuzzy(cls, request: SearchSuggestRequest, dialect: Any, schema: str | None) -> Any:
         """Trigram similarity over ``lower(tags.name)``, capped at 20."""
         similarity = cls.lateral(
             dialect,
@@ -1251,9 +1297,8 @@ class SuggestionQuery:
     @classmethod
     def capped_limit(cls, dialect: Any, cap: int) -> Any:
         """``LEAST(%s, cap)``: the caller's limit never exceeds the cap."""
-        return FunctionCall(
-            dialect, "LEAST", Parameter(dialect, cap), Parameter(dialect, cap)
-        )
+        return FunctionCall(dialect, "LEAST", Parameter(dialect, cap), Parameter(dialect, cap))
+
 
 class SearchRepository(ABC):
     """Persistence port of the lexical index and the completion vocabulary."""
