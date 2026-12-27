@@ -40,6 +40,13 @@ class DocumentSearchModel(CmsRowModel):
     body: str
     tsv: str
     summary: str
+    tags: str = ""
+    headings: str = ""
+    diagram: str = ""
+    formula: str = ""
+    chemistry: str = ""
+    code: str = ""
+    code_languages: str = ""
     block_count: int = 0
     extractor_version: int = SEARCH_EXTRACTOR_VERSION
     created_at: datetime

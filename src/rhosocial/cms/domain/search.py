@@ -28,7 +28,7 @@ import base64
 import html
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import StrEnum
 from typing import ClassVar, Protocol
 from uuid import UUID
@@ -49,13 +49,17 @@ from .blocks import (
     BlockList,
     CardBlock,
     ChemistryBlock,
+    CodeBlock,
     DividerBlock,
     DocumentBlock,
     EmbedBlock,
     FileBlock,
     GroupBlock,
+    HeadingBlock,
     ImageBlock,
+    LatexBlock,
     ListBlock,
+    MermaidBlock,
     TableBlock,
     TextBlock,
     VideoBlock,
@@ -120,6 +124,8 @@ __all__ = [
     "SearchTextProjector",
     "SearchTerms",
     "TagLabels",
+    "TechnicalProjection",
+    "TechnicalProjector",
 ]
 
 
@@ -372,7 +378,7 @@ class SearchProjection(BaseModel):
 #: The version of the projection recipe: the text extracted from a block tree
 #: and the vectors built from it. It is row data, never schema identity; bump
 #: it when either half changes, and the backfill derives the rows again.
-SEARCH_EXTRACTOR_VERSION: int = 3
+SEARCH_EXTRACTOR_VERSION: int = 4
 
 
 class SearchTextProjector:
@@ -404,6 +410,8 @@ class SearchTextProjector:
         """The searchable text of one block, without its children's container."""
         if isinstance(block, GroupBlock):
             return cls.group_text(block)
+        if isinstance(block, MermaidBlock):
+            return MermaidText.index_text(block)
         if isinstance(block, TextBlock):
             return SearchInlineText.of(block.content).strip()
         if isinstance(block, ListBlock):
@@ -471,6 +479,303 @@ class SearchTextProjector:
     def joined(cls, *parts: str | None) -> str:
         """Non-empty parts joined by one space, in the order given."""
         return " ".join(part.strip() for part in parts if part and part.strip())
+
+
+class TechnicalProjection(BaseModel):
+    """The typed technical text of one version, for the search projection."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    headings: str = ""
+    diagram: str = ""
+    formula: str = ""
+    chemistry: str = ""
+    code: str = ""
+    code_languages: tuple[str, ...] = ()
+
+
+class LatexText:
+    """A deterministic, presentation-free form of one LaTeX formula.
+
+    This is not a CAS: it strips layout commands, folds the common command
+    spelling into its Unicode symbol, and drops braces/spacing. Two formulas
+    that differ only in presentation therefore share one canonical string;
+    formulas that differ mathematically do not.
+    """
+
+    SYMBOLS: ClassVar[dict[str, str]] = {
+        "\\alpha": "α",
+        "\\beta": "β",
+        "\\gamma": "γ",
+        "\\delta": "δ",
+        "\\epsilon": "ε",
+        "\\zeta": "ζ",
+        "\\eta": "η",
+        "\\theta": "θ",
+        "\\iota": "ι",
+        "\\kappa": "κ",
+        "\\lambda": "λ",
+        "\\mu": "μ",
+        "\\nu": "ν",
+        "\\xi": "ξ",
+        "\\pi": "π",
+        "\\rho": "ρ",
+        "\\sigma": "σ",
+        "\\tau": "τ",
+        "\\upsilon": "υ",
+        "\\phi": "φ",
+        "\\chi": "χ",
+        "\\psi": "ψ",
+        "\\omega": "ω",
+        "\\Gamma": "Γ",
+        "\\Delta": "Δ",
+        "\\Theta": "Θ",
+        "\\Lambda": "Λ",
+        "\\Xi": "Ξ",
+        "\\Pi": "Π",
+        "\\Sigma": "Σ",
+        "\\Phi": "Φ",
+        "\\Psi": "Ψ",
+        "\\Omega": "Ω",
+        "\\times": "×",
+        "\\cdot": "·",
+        "\\pm": "±",
+        "\\mp": "∓",
+        "\\le": "≤",
+        "\\leq": "≤",
+        "\\ge": "≥",
+        "\\geq": "≥",
+        "\\neq": "≠",
+        "\\ne": "≠",
+        "\\infty": "∞",
+        "\\sqrt": "√",
+        "\\sum": "∑",
+        "\\prod": "∏",
+        "\\int": "∫",
+        "\\partial": "∂",
+        "\\nabla": "∇",
+        "\\to": "→",
+        "\\rightarrow": "→",
+        "\\leftarrow": "←",
+        "\\mapsto": "↦",
+        "\\in": "∈",
+        "\\notin": "∉",
+        "\\subset": "⊂",
+        "\\supset": "⊃",
+        "\\cup": "∪",
+        "\\cap": "∩",
+        "\\forall": "∀",
+        "\\exists": "∃",
+        "\\land": "∧",
+        "\\lor": "∨",
+        "\\neg": "¬",
+        "\\frac": "/",
+        "\\div": "÷",
+    }
+
+    PRESENTATION = re.compile(
+        r"\\(?:left|right|big|Big|bigg|Bigg)(?=[.\[\]()])"
+        r"|\\[,;!]|\\quad|\\qquad|\\displaystyle|\\textstyle"
+    )
+
+    @classmethod
+    def canonical(cls, source: str) -> str:
+        """The canonical string of one formula source."""
+        text = source.strip()
+        text = text.replace("$$", "").replace("$", "")
+        text = cls.PRESENTATION.sub("", text)
+        text = re.sub(r"\\(?:mathrm|text|operatorname)\{([^{}]*)\}", r"\1", text)
+        for command, symbol in cls.SYMBOLS.items():
+            text = text.replace(command, symbol)
+        text = re.sub(r"\\[A-Za-z]+", " ", text)
+        text = text.replace("{", "").replace("}", "")
+        return " ".join(text.split())
+
+
+class ChemistryText:
+    """Canonical chemical text: mhchem wrappers, subscripts and arrows folded.
+
+    Element case is significant (``Co`` is cobalt, ``CO`` is carbon monoxide),
+    so the canonical string preserves it. Structures are kept as their source
+    notation: canonicalising SMILES/InChI without a chemistry toolkit is not
+    honest.
+    """
+
+    SUBSCRIPTS = str.maketrans("₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "01234567890123456789+-")
+
+    @classmethod
+    def canonical(cls, block: ChemistryBlock) -> str:
+        """The searchable text of one chemistry block, source first.
+
+        A structure is not formula text: SMILES/InChI/MOLFILE identity is the
+        raw source (or a toolkit-derived InChIKey), so the generic chemistry
+        field carries only its name and alt. Injecting a complex SMILES into
+        the prose vector adds punctuation noise without making it canonical;
+        structure search is a separate field and a separate decision.
+        """
+        if block.notation is not None:
+            parts = [
+                block.notation.value,
+                (block.compound_name or "").strip(),
+                (block.alt or "").strip(),
+            ]
+            return " ".join(part for part in parts if part)
+        source = block.source.translate(cls.SUBSCRIPTS)
+        source = re.sub(r"\\(?:ce|pu)\{([^{}]*)\}", r"\1", source)
+        source = (
+            source.replace("\\rightarrow", "->").replace("\\to", "->").replace("\\leftarrow", "<-")
+        )
+        source = re.sub(r"\\[A-Za-z]+", " ", source)
+        source = source.replace("{", "").replace("}", "").replace("$", "")
+        source = " ".join(source.split())
+        name = (block.compound_name or "").strip()
+        alt = (block.alt or "").strip()
+        parts = [source]
+        if name:
+            parts.append(name)
+        if alt and alt != name:
+            parts.append(alt)
+        return " ".join(part for part in parts if part)
+
+
+class MermaidText:
+    """The labels and prose of a Mermaid diagram, never its syntax.
+
+    Mermaid is a diagram DSL: the searchable meaning is in node labels, edge
+    labels, participants, messages, subgraph titles and the author's
+    description. Arrows, keywords and punctuation are noise in a prose vector.
+    Extraction is deliberately heuristic (there is no Mermaid parser in the
+    process); labels it cannot see are still covered by the description.
+    """
+
+    KIND = re.compile(
+        r"(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|"
+        r"erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|"
+        r"xychart-beta|sankey-beta|block-beta|packet-beta|architecture-beta|gitGraph)"
+    )
+    EDGE = re.compile(r"\|([^|\n]+)\|")
+    BRACKETS = (
+        re.compile(r'\["([^"\n]+)"\]'),
+        re.compile(r"\[([^\[\]\n]+)\]"),
+        re.compile(r'\("([^"\n]+)"\)'),
+        re.compile(r"\(\(([^()\n]+)\)\)"),
+        re.compile(r"\{([^{}\n]+)\}"),
+        re.compile(r'"([^"\n]+)"'),
+    )
+    MESSAGE = re.compile(r"(?m)^\s*[^\s:]+\s*(?:->>|-->>|-->|->|==>|--x|-x)\s*[^\s:]+:\s*(.+)$")
+    ALIAS = re.compile(r"(?m)^\s*(?:participant|actor)\s+[^\s]+\s+as\s+(.+)$")
+    SUBGRAPH = re.compile(r"(?m)^\s*subgraph\s+([^\n]+)")
+
+    @classmethod
+    def index_text(cls, block: MermaidBlock) -> str:
+        """Description, diagram kind and visible labels as one text run."""
+        raw = SearchInlineText.of(block.content)
+        parts: list[str] = []
+        kind = cls.KIND.search(raw)
+        if kind:
+            parts.append(kind.group(0))
+        description = (block.description or "").strip()
+        if description:
+            parts.append(description)
+        parts.extend(label.strip() for label in cls.EDGE.findall(raw) if label.strip())
+        for pattern in cls.BRACKETS:
+            parts.extend(label.strip() for label in pattern.findall(raw) if label.strip())
+        parts.extend(label.strip() for label in cls.MESSAGE.findall(raw) if label.strip())
+        parts.extend(label.strip() for label in cls.ALIAS.findall(raw) if label.strip())
+        parts.extend(label.strip() for label in cls.SUBGRAPH.findall(raw) if label.strip())
+        return " ".join(dict.fromkeys(parts))
+
+
+class CodeText:
+    """Language-aware tokens of a code/config block, with secret values masked.
+
+    There is no SQL parser for source code: identifiers, flags and config keys
+    are extracted here, and a value whose key looks secret is replaced before
+    it can reach the projection -- the page never indexes a credential.
+    """
+
+    IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_.:$/-]*")
+    FLAG = re.compile(r"--?[A-Za-z0-9][A-Za-z0-9_-]*")
+    CONFIG_KEY = re.compile(r"^\s*[\"']?([A-Za-z_][A-Za-z0-9_.-]*)[\"']?\s*[:=]", re.MULTILINE)
+    SECRET = re.compile(
+        r"(?im)^(\s*[\"']?[A-Za-z0-9_.-]*(?:password|passwd|secret|token|"
+        r"api[_-]?key|private[_-]?key)[A-Za-z0-9_.-]*[\"']?\s*[:=]\s*)(.*)$"
+    )
+    CONFIG_LANGUAGES: ClassVar[frozenset[str]] = frozenset(
+        {"yaml", "yml", "json", "toml", "ini", "conf", "env", "properties", "hcl"}
+    )
+
+    @classmethod
+    def redact(cls, text: str) -> str:
+        """Mask a secret-looking assignment's value, keeping the key."""
+        return cls.SECRET.sub(lambda match: match.group(1) + "[redacted]", text)
+
+    @classmethod
+    def index_text(cls, text: str, language: str | None) -> str:
+        """Identifiers, flags and config keys as one space-separated token list."""
+        text = cls.redact(text)
+        tokens = cls.IDENTIFIER.findall(text) + cls.FLAG.findall(text)
+        if language and language.lower() in cls.CONFIG_LANGUAGES:
+            tokens.extend(cls.CONFIG_KEY.findall(text))
+        return " ".join(
+            sorted({token for token in tokens if len(token) > 1 and token != "[redacted]"})
+        )
+
+
+class TechnicalProjector:
+    """Projects a block tree into the typed technical fields the index stores."""
+
+    @classmethod
+    def project(cls, blocks: BlockList) -> TechnicalProjection:
+        """Headings, formulas, chemistry and code text of one version."""
+        headings: list[str] = []
+        diagrams: list[str] = []
+        formulas: list[str] = []
+        chemistry: list[str] = []
+        code: list[str] = []
+        languages: set[str] = set()
+        for block in blocks.walk():
+            if isinstance(block, HeadingBlock):
+                heading = SearchTextProjector.block_text(block).strip()
+                if heading:
+                    headings.append(heading)
+            if isinstance(block, MermaidBlock):
+                diagrams.append(MermaidText.index_text(block))
+            if isinstance(block, CodeBlock):
+                if block.language:
+                    languages.add(block.language.lower())
+                code.append(
+                    CodeText.index_text(SearchTextProjector.block_text(block), block.language)
+                )
+            elif isinstance(block, LatexBlock):
+                formula = LatexText.canonical(SearchTextProjector.block_text(block))
+                if formula:
+                    formulas.append(formula)
+            elif isinstance(block, ChemistryBlock):
+                chemistry.append(ChemistryText.canonical(block))
+            if isinstance(block, TextBlock):
+                for node in cls.math_nodes(block.content):
+                    formula = LatexText.canonical(node.source)
+                    if formula:
+                        formulas.append(formula)
+        return TechnicalProjection(
+            headings="\n".join(headings),
+            diagram="\n".join(diagrams),
+            formula="\n".join(formulas),
+            chemistry="\n".join(chemistry),
+            code="\n".join(code),
+            code_languages=tuple(sorted(languages)),
+        )
+
+    @classmethod
+    def math_nodes(cls, nodes: Iterable[InlineNode]) -> Iterable[MathNode]:
+        """Every inline math node of one inline tree."""
+        for node in nodes:
+            if isinstance(node, MathNode):
+                yield node
+            children = getattr(node, "child_nodes", None)
+            if children is not None:
+                yield from cls.math_nodes(children())
 
 
 class SearchPhrase(BaseModel):

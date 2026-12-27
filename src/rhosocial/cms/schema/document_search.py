@@ -226,16 +226,18 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
     BACKFILL = r"""
 INSERT INTO "document_search"
     ("version_id", "document_id", "locale", "lang", "title", "summary", "body",
+     "tags", "headings", "diagram", "formula", "chemistry", "code", "code_languages",
      "tsv", "block_count", "extractor_version")
 SELECT v."id", v."document_id", d."locale", "search_lang"(d."locale"),
        v."title", coalesce(v."summary", ''), t.body,
+       '', '', '', '', '', '', '',
        setweight(to_tsvector("search_lang"(d."locale"), v."title"), 'A')
     || setweight(to_tsvector("search_lang"(d."locale"), coalesce(v."summary", '')), 'B')
     || setweight(to_tsvector("search_lang"(d."locale"), t.body), 'C')
     || setweight("search_cjk"(v."title"), 'A')
     || setweight("search_cjk"(coalesce(v."summary", '')), 'B')
     || setweight("search_cjk"(t.body), 'C'),
-       coalesce(jsonb_array_length(v."blocks"), 0), 3
+       coalesce(jsonb_array_length(v."blocks"), 0), 4
   FROM "document_versions" v
   JOIN "documents" d ON d."id" = v."document_id"
   CROSS JOIN LATERAL (SELECT "search_text"(v."blocks") AS body) t
@@ -389,9 +391,7 @@ ON CONFLICT ("version_id") DO NOTHING
         superuser). The statement sits in the plan immediately before the index
         that needs it, rather than as a hidden prerequisite.
         """
-        return PostgresCreateExtensionStatement(
-            dialect, cls.PGROONGA_EXTENSION, schema="public"
-        )
+        return PostgresCreateExtensionStatement(dialect, cls.PGROONGA_EXTENSION, schema="public")
 
     @classmethod
     def trigram_indexes(
@@ -477,6 +477,13 @@ class DocumentSearchTable(TableDdl):
                 cls.column(dialect, "title", TextType(dialect), not_null=True),
                 cls.column(dialect, "summary", TextType(dialect), not_null=True),
                 cls.column(dialect, "body", TextType(dialect), not_null=True),
+                cls.column(dialect, "tags", TextType(dialect), not_null=True),
+                cls.column(dialect, "headings", TextType(dialect), not_null=True),
+                cls.column(dialect, "diagram", TextType(dialect), not_null=True),
+                cls.column(dialect, "formula", TextType(dialect), not_null=True),
+                cls.column(dialect, "chemistry", TextType(dialect), not_null=True),
+                cls.column(dialect, "code", TextType(dialect), not_null=True),
+                cls.column(dialect, "code_languages", TextType(dialect), not_null=True),
                 cls.column(dialect, "tsv", CustomType(dialect, raw="tsvector"), not_null=True),
                 cls.column(
                     dialect,
@@ -548,7 +555,17 @@ class DocumentSearchTable(TableDdl):
             dialect,
             index=Index(dialect, PGROONGA_DOCUMENT_SEARCH),
             table=cls.table(dialect, cls.NAME),
-            columns=["title", "summary", "body"],
+            columns=[
+                "title",
+                "tags",
+                "headings",
+                "diagram",
+                "summary",
+                "body",
+                "formula",
+                "chemistry",
+                "code",
+            ],
             if_not_exists=True,
             index_type=SearchDdl.PGROONGA_EXTENSION,
             with_options={"tokenizer": SearchDdl.PGROONGA_TOKENIZER},

@@ -1148,7 +1148,7 @@ class TestPgRoongaQuery:
         assert "pgroonga_score" in lowered
         assert "pgroonga_snippet_html" in lowered
         # The weights mirror the projection's A/B/C ratio, title first.
-        assert "ARRAY[5, 2, 1]" in statement_sql
+        assert "ARRAY[5, 4, 3, 3, 2, 1, 3, 3, 1]" in statement_sql
         # One engine: no per-configuration tsquery and no ts_headline.
         assert "TS_HEADLINE" not in statement_sql
         assert "TS_RANK_CD" not in statement_sql
@@ -1176,6 +1176,37 @@ class TestPgRoongaQuery:
             }
         )
         assert candidate.headline == "五次方程 <mark>伽罗瓦</mark> 与群论"
+
+
+class TestTechnicalText:
+    """The deterministic canonical forms the technical columns store."""
+
+    def test_latex_layout_folds_to_symbols(self) -> None:
+        from rhosocial.cms.domain import LatexText
+
+        canonical = LatexText.canonical(r"\left( \alpha + \beta \right)")
+        assert "α" in canonical and "β" in canonical
+        assert "\\left" not in canonical and "\\alpha" not in canonical
+
+    def test_chemistry_folds_mhchem_and_subscripts_but_keeps_case(self) -> None:
+        from rhosocial.cms.domain import ChemistryBlock, ChemistryKind, ChemistryText
+
+        water = ChemistryBlock(id="c1", kind=ChemistryKind.FORMULA, source=r"\ce{H2O}")
+        assert ChemistryText.canonical(water).split()[0] == "H2O"
+        subscript = ChemistryBlock(id="c2", kind=ChemistryKind.FORMULA, source="H₂O")
+        assert ChemistryText.canonical(subscript).split()[0] == "H2O"
+        cobalt = ChemistryBlock(id="c3", kind=ChemistryKind.FORMULA, source="Co")
+        monoxide = ChemistryBlock(id="c4", kind=ChemistryKind.FORMULA, source="CO")
+        assert ChemistryText.canonical(cobalt) != ChemistryText.canonical(monoxide)
+
+    def test_code_tokens_mask_secret_values_and_keep_keys(self) -> None:
+        from rhosocial.cms.domain import CodeText
+
+        tokens = CodeText.index_text("password: hunter2\nTimeoutError = 1\nretry.max: 3", "yaml")
+        assert "password" in tokens
+        assert "hunter2" not in tokens
+        assert "TimeoutError" in tokens
+        assert "retry.max" in tokens
 
 
 class TestProjectionInsert:
@@ -1228,6 +1259,13 @@ class TestProjectionDdl:
         assert '"document_id" UUID NOT NULL REFERENCES "documents"("id")' in table
         assert '"lang" regconfig NOT NULL' in table
         assert '"summary" TEXT NOT NULL' in table
+        assert '"tags" TEXT NOT NULL' in table
+        assert '"headings" TEXT NOT NULL' in table
+        assert '"diagram" TEXT NOT NULL' in table
+        assert '"formula" TEXT NOT NULL' in table
+        assert '"chemistry" TEXT NOT NULL' in table
+        assert '"code" TEXT NOT NULL' in table
+        assert '"code_languages" TEXT NOT NULL' in table
         assert '"tsv" tsvector NOT NULL' in table
         assert '"tsv_cjk" tsvector' not in table
         assert '"block_count" INTEGER NOT NULL DEFAULT 0 CHECK ("block_count" >= 0)' in table
@@ -1247,7 +1285,8 @@ class TestProjectionDdl:
         assert "CREATE EXTENSION IF NOT EXISTS pgroonga SCHEMA public" in joined
         assert (
             'CREATE INDEX IF NOT EXISTS "pgroonga_document_search" ON "document_search" '
-            'USING pgroonga ("title", "summary", "body") WITH (tokenizer = \'TokenBigram\')'
+            'USING pgroonga ("title", "tags", "headings", "diagram", "summary", "body", '
+            '"formula", "chemistry", "code") WITH (tokenizer = \'TokenBigram\')'
         ) in joined
 
     def test_the_search_functions_are_emitted(self, statements: tuple[str, ...]) -> None:

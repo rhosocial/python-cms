@@ -108,6 +108,7 @@ from ..domain import (
     SearchSuggestionKind,
     SearchSuggestRequest,
     SearchTextProjector,
+    TechnicalProjector,
     Viewer,
 )
 from ..models import DocumentSearchModel
@@ -484,9 +485,21 @@ class LexicalSearchQuery:
             where=LogicalPredicate(dialect, "AND", *conditions),
         )
 
-    #: Field weights of the pgroonga condition, in index column order
-    #: (title, summary, body); the projection's A/B/C ratio.
-    PGROONGA_WEIGHTS = (5, 2, 1)
+    #: The indexed text columns, in the order the pgroonga index declares.
+    PGROONGA_COLUMNS = (
+        "title",
+        "tags",
+        "headings",
+        "diagram",
+        "summary",
+        "body",
+        "formula",
+        "chemistry",
+        "code",
+    )
+
+    #: Field weights of the pgroonga condition, in index column order.
+    PGROONGA_WEIGHTS = (5, 4, 3, 3, 2, 1, 3, 3, 1)
 
     #: Characters the snippet keeps; ``pgroonga_snippet_html``'s default window.
     PGROONGA_SNIPPET_WIDTH = 200
@@ -522,7 +535,7 @@ class LexicalSearchQuery:
 
     @classmethod
     def pgroonga_predicate(cls, request: SearchRequest, dialect: Any) -> Any:
-        """The one query over the three weighted columns.
+        """The one query over the typed weighted columns.
 
         The weights array is a literal from the class constant, and only the
         caller's text is bound; ``pgroonga_condition`` binds one condition per
@@ -538,7 +551,7 @@ class LexicalSearchQuery:
                     f'"s"."{column}" &@~ pgroonga_condition(%s, weights => ARRAY[{weights}])',
                     (request.text,),
                 )
-                for column in ("title", "summary", "body")
+                for column in cls.PGROONGA_COLUMNS
             ],
         )
 
@@ -925,6 +938,13 @@ class ProjectionQuery:
         "title",
         "summary",
         "body",
+        "tags",
+        "headings",
+        "diagram",
+        "formula",
+        "chemistry",
+        "code",
+        "code_languages",
         "tsv",
         "block_count",
         "extractor_version",
@@ -990,8 +1010,9 @@ class ProjectionQuery:
         dialect: Any,
         schema: str | None,
     ) -> list[Any]:
-        """The eleven projected values, in column order."""
+        """The projected values, in column order."""
         projection = SearchTextProjector.project(version.blocks)
+        technical = TechnicalProjector.project(version.blocks)
         locale = document.locale.root
 
         def lang() -> Any:
@@ -1047,6 +1068,13 @@ class ProjectionQuery:
             Parameter(dialect, version.title),
             Parameter(dialect, version.summary or ""),
             Parameter(dialect, projection.body),
+            Parameter(dialect, " ".join(document.tags)),
+            Parameter(dialect, technical.headings),
+            Parameter(dialect, technical.diagram),
+            Parameter(dialect, technical.formula),
+            Parameter(dialect, technical.chemistry),
+            Parameter(dialect, technical.code),
+            Parameter(dialect, " ".join(technical.code_languages)),
             tsv,
             Parameter(dialect, projection.block_count),
             Parameter(dialect, extractor_version),
