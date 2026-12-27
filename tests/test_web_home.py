@@ -8,8 +8,34 @@ from pathlib import Path
 import pytest
 from test_web_surface import Calls, sqlite_shell
 
+from rhosocial.cms.domain import RoutePurpose
+
 
 class TestHomeRoute:
+    async def test_underscore_and_hyphen_locales_share_the_same_slot(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Calls.create_document(
+                    shell, client, title="Locale home", kind="page"
+                )
+                bound = await client.put(
+                    f"{shell.base}/api/v1/site-routes",
+                    json={
+                        "purpose": "home",
+                        "locale": "zh-CN",
+                        "document_id": document["document"]["id"],
+                    },
+                    headers=shell.bearer,
+                )
+                assert bound.status_code == 200, bound.text
+                route = await shell.container.services.site_routes.route_for(
+                    RoutePurpose.HOME, "zh_CN"
+                )
+        assert route is not None
+        assert route.locale.root == "zh-CN"
+
     async def test_the_root_serves_a_bound_public_page(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
