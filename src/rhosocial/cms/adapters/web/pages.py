@@ -2075,9 +2075,7 @@ class CmsWebSurface:
         elif spec.source is ListingSource.COLLECTIONS:
             listing = await self._container.services.collections.list_items(
                 CollectionListInput(limit=spec.limit),
-                actor=(
-                    principal.subject if principal is not None else WebPagesController.PUBLIC_READER
-                ),
+                viewer=viewer,
             )
             entries = [
                 ListingEntry(
@@ -2086,7 +2084,6 @@ class CmsWebSurface:
                     summary=item.description,
                 )
                 for item in listing.items
-                if item.visibility.grants(viewer, owner=item.created_by)
             ]
         else:
             listing = await self._container.services.tags.list(

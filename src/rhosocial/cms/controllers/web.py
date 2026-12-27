@@ -2499,12 +2499,10 @@ class WebPagesController:
         viewer = self.viewer(principal)
         listing = await self._services.collections.list_items(
             CollectionListInput(limit=self.COLLECTION_SCAN_LIMIT),
-            actor=principal.subject,
+            viewer=viewer,
         )
         summaries = []
         for item in listing.items:
-            if not item.visibility.grants(viewer, owner=item.created_by):
-                continue
             aggregate = await self._services.collection_composition.get(item.id)
             summaries.append(
                 WebCollectionSummary(

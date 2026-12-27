@@ -37,9 +37,8 @@ class ListCollections(AsyncAction):
         self._service = service
 
     async def run(self, ctx: ActionContext) -> V:
-        actor = ctx.require_identity().subject
         request = CollectionListInput.coerce(ctx.input)
-        return await self._service.list_items(request, actor=actor)
+        return await self._service.list_items(request, viewer=CmsController.viewer(ctx))
 
 
 class CollectionsController(CmsController):

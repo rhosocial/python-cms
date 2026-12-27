@@ -157,11 +157,16 @@ class CollectionService:
         stored = await self._collections.add(collection)
         return CollectionView.from_collection(stored)
 
-    async def list_items(self, request: CollectionListInput, *, actor: str) -> CollectionListView:
-        """List the collections under one parent, bounded by ``limit``."""
+    async def list_items(
+        self, request: CollectionListInput, *, viewer: Viewer
+    ) -> CollectionListView:
+        """List the collections under one parent the viewer's audience admits."""
         collections = await self._collections.list_all()
         if request.parent_id is not None:
             collections = tuple(item for item in collections if item.parent_id == request.parent_id)
+        collections = tuple(
+            item for item in collections if item.visibility.grants(viewer, owner=item.created_by)
+        )
         ordered = tuple(sorted(collections, key=lambda item: (item.slug, item.id)))
         page = ordered[: request.limit]
         return CollectionListView(
