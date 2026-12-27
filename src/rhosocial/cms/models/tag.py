@@ -30,6 +30,13 @@ class TagModel(CmsRowModel):
     id: UUID
     name: str
     normalized_name: str
+    slug: str
+    description: str | None = None
+    cover_media_id: UUID | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+    noindex: bool = False
+    is_internal: bool = False
     merged_into_id: UUID | None = None
     created_by: str
     created_at: datetime

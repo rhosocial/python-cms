@@ -107,6 +107,11 @@ class TestDocumentGetSpec:
             "document.create_draft",
             "search.query",
             "search.suggest",
+            "tag.cleanup",
+            "tag.list",
+            "tag.merge",
+            "tag.rename",
+            "tag.update",
         }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:

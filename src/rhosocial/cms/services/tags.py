@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..domain import Document, Tag, TagRules, Viewer
+from ..domain import Document, Tag, TagRules, TagSlugRules, Viewer
 from ..errors import (
     DocumentNotFoundError,
     TagLimitError,
@@ -33,6 +33,7 @@ from ..inputs import (
     TagListInput,
     TagMergeInput,
     TagRenameInput,
+    TagUpdateInput,
 )
 from ..repositories import DocumentRepository, TagRepository
 from ..views import DocumentTagsView, DocumentView, TagListView, TagView
@@ -87,9 +88,11 @@ class TagService:
             key = TagRules.normalize_key(name)
             tag = await self._tags.get_by_key(key)
             if tag is None:
+                tag_id = uuid4()
                 tag = Tag(
-                    id=uuid4(),
+                    id=tag_id,
                     name=name,
+                    slug=await self._unique_slug(name, tag_id),
                     created_by=actor,
                     created_at=now,
                 )
@@ -104,6 +107,28 @@ class TagService:
                 resolved.append(tag)
                 seen.add(tag.id)
         return tuple(resolved)
+
+    async def _unique_slug(self, name: str, tag_id: UUID) -> str:
+        """The first slug candidate no other tag owns."""
+        base = TagSlugRules.from_name(name, fallback=f"tag-{str(tag_id)[:8]}")
+        candidate = base
+        for attempt in range(2, 52):
+            owner = await self._tags.get_by_slug(candidate)
+            if owner is None or owner.id == tag_id:
+                return candidate
+            candidate = f"{base[:150]}-{attempt}"
+        raise TagStateError(tag_id, "derive a unique slug")
+
+    @staticmethod
+    def _primary_of(request: DocumentTagsInput, ensured: Sequence[Tag]) -> UUID | None:
+        """The ensured tag the request names as primary, if any."""
+        if request.primary is None:
+            return None
+        key = TagRules.normalize_key(request.primary)
+        for tag in ensured:
+            if tag.normalized_name == key:
+                return tag.id
+        return None
 
     async def assign(
         self,
@@ -120,11 +145,13 @@ class TagService:
             detail.document.check_revision(request.expected_revision)
         now = self._clock.now()
         ensured = await self.ensure(request.tags, actor=actor)
+        primary_tag_id = self._primary_of(request, ensured)
         stored = await self._tags.replace(
             request.document_id,
             ensured,
             actor=actor,
             at=now,
+            primary_tag_id=primary_tag_id,
         )
         refreshed = await self._documents.get(request.document_id)
         if refreshed is None:
@@ -146,6 +173,37 @@ class TagService:
         now = self._clock.now()
         renamed = tag.renamed(canonical, actor=actor, at=now)
         stored = await self._tags.rename(renamed, actor=actor, at=now)
+        return TagView.from_tag(stored)
+
+    async def update(self, request: TagUpdateInput, *, actor: str) -> TagView:
+        """Replace one tag's archive and SEO fields; the name and key stay."""
+        tag = await self._tags.get(request.tag_id)
+        if tag is None:
+            raise TagNotFoundError(request.tag_id)
+        if tag.is_tombstone:
+            raise TagStateError(tag.id, "edit a merged tag")
+        slug = tag.slug
+        if request.slug is not None and request.slug != tag.slug:
+            owner = await self._tags.get_by_slug(request.slug)
+            if owner is not None and owner.id != tag.id:
+                raise TagStateError(tag.id, f"slug {request.slug!r} is taken")
+            slug = request.slug
+        now = self._clock.now()
+        updated = Tag.model_validate(
+            {
+                **tag.model_dump(),
+                "slug": slug,
+                "description": request.description,
+                "cover_media_id": request.cover_media_id,
+                "seo_title": request.seo_title,
+                "seo_description": request.seo_description,
+                "noindex": request.noindex,
+                "is_internal": request.is_internal,
+                "updated_by": actor,
+                "updated_at": now,
+            }
+        )
+        stored = await self._tags.update(updated, actor=actor, at=now)
         return TagView.from_tag(stored)
 
     async def merge(self, request: TagMergeInput, *, actor: str) -> TagView:
@@ -216,6 +274,15 @@ class TagService:
         except ValueError:
             return None
         tag = await self._tags.get_by_key(key)
+        if tag is None:
+            return None
+        if tag.is_tombstone:
+            return await self._tags.resolve(tag.id)
+        return tag
+
+    async def resolve_slug(self, slug: str) -> Tag | None:
+        """The tag one archive slug addresses, following a tombstone once."""
+        tag = await self._tags.get_by_slug(slug)
         if tag is None:
             return None
         if tag.is_tombstone:

@@ -9,7 +9,7 @@
 <ul class="cms-tag-list" data-tag-index>
   {% for tag in tags.items %}
   <li class="cms-tag-list-item">
-    <a class="cms-chip cms-tag-chip" href="{{ links.url('/tags/' ~ tag.id) }}" data-tag-id="{{ tag.id }}">{{ tag.name }}</a>
+    <a class="cms-chip cms-tag-chip" href="{{ links.url('/tags/' ~ tag.slug) }}" data-tag-id="{{ tag.id }}">{{ tag.name }}</a>
     <span class="cms-meta">{{ ngettext("web.tags.count", "web.tags.count.plural", tag.count) % {"count": format_number(tag.count)} }}</span>
   </li>
   {% endfor %}

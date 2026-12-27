@@ -118,8 +118,10 @@ IX_SUGGESTIONS_DOCUMENT_STATUS = "ix_suggestions_document_status"
 IX_SUGGESTIONS_BASE_VERSION = "ix_suggestions_base_version"
 
 UX_TAGS_NORMALIZED_NAME = "ux_tags_normalized_name"
+UX_TAGS_SLUG = "ux_tags_slug"
 
 IX_DOCUMENT_TAGS_TAG = "ix_document_tags_tag"
+UX_DOCUMENT_TAGS_PRIMARY = "ux_document_tags_primary"
 
 IX_DRAFTS_UPDATED_AT = "ix_drafts_updated_at"
 

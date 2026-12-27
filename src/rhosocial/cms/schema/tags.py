@@ -22,13 +22,15 @@ from rhosocial.activerecord.backend.expression import (
 )
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import (
+    BooleanType,
+    TextType,
     TimestampTzType,
     UUIDType,
     VarCharType,
 )
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from ..tables import TAGS, UX_TAGS_NORMALIZED_NAME
+from ..tables import TAGS, UX_TAGS_NORMALIZED_NAME, UX_TAGS_SLUG
 from ._ddl import TableDdl
 
 
@@ -45,6 +47,25 @@ class TagsTable(TableDdl):
                 cls.column(dialect, "id", UUIDType(dialect), primary_key=True),
                 cls.column(dialect, "name", VarCharType(dialect, 50), not_null=True),
                 cls.column(dialect, "normalized_name", VarCharType(dialect, 100), not_null=True),
+                cls.column(dialect, "slug", VarCharType(dialect, 160), not_null=True),
+                cls.column(dialect, "description", TextType(dialect)),
+                cls.column(dialect, "cover_media_id", UUIDType(dialect)),
+                cls.column(dialect, "seo_title", VarCharType(dialect, 200)),
+                cls.column(dialect, "seo_description", VarCharType(dialect, 300)),
+                cls.column(
+                    dialect,
+                    "noindex",
+                    BooleanType(dialect),
+                    not_null=True,
+                    default=False,
+                ),
+                cls.column(
+                    dialect,
+                    "is_internal",
+                    BooleanType(dialect),
+                    not_null=True,
+                    default=False,
+                ),
                 cls.column(
                     dialect,
                     "merged_into_id",
@@ -65,7 +86,10 @@ class TagsTable(TableDdl):
         dialect: PostgresDialect,
     ) -> tuple[CreateIndexStatement, ...]:
         """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
-        return (cls.ux_tags_normalized_name(dialect),)
+        return (
+            cls.ux_tags_normalized_name(dialect),
+            cls.ux_tags_slug(dialect),
+        )
 
     @classmethod
     def ux_tags_normalized_name(cls, dialect: PostgresDialect) -> CreateIndexStatement:
@@ -73,3 +97,8 @@ class TagsTable(TableDdl):
         return cls.index(
             dialect, UX_TAGS_NORMALIZED_NAME, cls.NAME, ["normalized_name"], unique=True
         )
+
+    @classmethod
+    def ux_tags_slug(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """The ``ux_tags_slug`` index: one archive URL per tag."""
+        return cls.index(dialect, UX_TAGS_SLUG, cls.NAME, ["slug"], unique=True)

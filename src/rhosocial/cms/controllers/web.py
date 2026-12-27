@@ -145,6 +145,7 @@ from ..errors import (
     DocumentNotFoundError,
     EditingSessionNotFoundError,
     EditingSessionSupersededError,
+    TagNotFoundError,
     TurnNotFoundError,
     VersionNotFoundError,
 )
@@ -264,6 +265,7 @@ class WebTagSummary(BaseModel):
 
     id: UUID
     name: str
+    slug: str = ""
     count: int = Field(ge=0)
 
 
@@ -1402,9 +1404,11 @@ class WebPagesController:
                 WebTagSummary(
                     id=item.id,
                     name=item.name,
+                    slug=item.slug,
                     count=item.count or 0,
                 )
                 for item in listing.items
+                if not item.is_internal
             ),
             truncated=listing.truncated,
         )
@@ -1435,6 +1439,33 @@ class WebPagesController:
             has_next=data.has_next,
             has_previous=data.has_previous,
         )
+
+    async def tag_by_slug(
+        self,
+        slug: str,
+        principal: Principal | None,
+        *,
+        page: int = 1,
+    ) -> WebTagPage:
+        """One tag addressed by its archive slug, with the same fields."""
+        tag = await self._services.tags.resolve_slug(slug)
+        if tag is None:
+            raise TagNotFoundError(slug)
+        return await self.tag_page(tag.id, principal, page=page)
+
+    async def tag_page_by_ref(
+        self,
+        reference: str,
+        principal: Principal | None,
+        *,
+        page: int = 1,
+    ) -> WebTagPage:
+        """One tag addressed by its id or its archive slug."""
+        try:
+            tag_id = UUID(reference)
+        except ValueError:
+            return await self.tag_by_slug(reference, principal, page=page)
+        return await self.tag_page(tag_id, principal, page=page)
 
     async def autocomplete(
         self,

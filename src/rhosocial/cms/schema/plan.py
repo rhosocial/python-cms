@@ -80,6 +80,7 @@ CREATE_QUERIES: tuple[str, ...] = (
     "rhosocial.cms.schema.queries.suggestions.ix_suggestions_base_version",
     "rhosocial.cms.schema.queries.tags.tags_table",
     "rhosocial.cms.schema.queries.tags.ux_tags_normalized_name",
+    "rhosocial.cms.schema.queries.tags.ux_tags_slug",
     # The trigram indexes name ``documents`` and ``tags``, so the extension and
     # both indexes follow the last table they depend on. The extension comes
     # first: the indexes bind its ``gin_trgm_ops`` operator class.
@@ -88,6 +89,7 @@ CREATE_QUERIES: tuple[str, ...] = (
     "rhosocial.cms.schema.queries.document_search.gin_tags_name_trgm",
     "rhosocial.cms.schema.queries.tags.document_tags_table",
     "rhosocial.cms.schema.queries.tags.ix_document_tags_tag",
+    "rhosocial.cms.schema.queries.tags.ux_document_tags_primary",
     "rhosocial.cms.schema.queries.sessions.editing_sessions_table",
     "rhosocial.cms.schema.queries.sessions.ux_editing_sessions_open_document",
     "rhosocial.cms.schema.queries.sessions.ix_editing_sessions_document_status",

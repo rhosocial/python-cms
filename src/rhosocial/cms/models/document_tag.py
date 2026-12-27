@@ -30,6 +30,8 @@ class DocumentTagModel(CompositePKMixin, CmsRowModel):  # type: ignore[misc]
     tag_id: UUID
     assigned_by: str
     assigned_at: datetime
+    position: int = 0
+    is_primary: bool = False
 
     @classmethod
     def table_name(cls) -> str:

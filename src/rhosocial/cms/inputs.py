@@ -34,8 +34,10 @@ from .domain import (
     Slug,
     SuggestionAction,
     SuggestionOrigin,
+    Tag,
     TagName,
     TagRules,
+    TagSlugRules,
     Visibility,
 )
 
@@ -157,6 +159,9 @@ class TagNames:
 
 
 type TagNameList = Annotated[tuple[str, ...], AfterValidator(TagNames.validate)]
+
+#: One archive slug, validated by the same alphabet the tag table enforces.
+type TagSlug = Annotated[str, AfterValidator(TagSlugRules.validate)]
 
 
 class DocumentGetInput(CmsInput):
@@ -497,11 +502,22 @@ class DocumentTagsInput(CmsInput):
 
     document_id: UUID
     tags: TagNameList = ()
+    primary: TagName | None = None
     expected_revision: int | None = Field(
         default=None,
         ge=0,
         description="Document revision the caller last saw; a mismatch is refused.",
     )
+
+    @model_validator(mode="after")
+    def primary_is_member(self) -> Self:
+        """The primary tag must be one of the names the same request sets."""
+        if self.primary is None:
+            return self
+        keys = {TagRules.normalize_key(name) for name in self.tags}
+        if TagRules.normalize_key(self.primary) not in keys:
+            raise ValueError("the primary tag must be one of the document's tags")
+        return self
 
 
 class TagRenameInput(CmsInput):
@@ -509,6 +525,24 @@ class TagRenameInput(CmsInput):
 
     tag_id: UUID
     name: TagName
+
+
+class TagUpdateInput(CmsInput):
+    """Input of ``tag.update``: replace a tag's archive and SEO fields.
+
+    ``slug`` is the one field ``None`` leaves untouched: renaming a tag keeps
+    its archive URL, and a caller that wants a new address sends one. The other
+    fields follow replace semantics, like a document's visibility policy.
+    """
+
+    tag_id: UUID
+    slug: TagSlug | None = None
+    description: str | None = Field(default=None, max_length=Tag.MAX_DESCRIPTION_LENGTH)
+    cover_media_id: UUID | None = None
+    seo_title: str | None = Field(default=None, max_length=200)
+    seo_description: str | None = Field(default=None, max_length=300)
+    noindex: bool = False
+    is_internal: bool = False
 
 
 class TagMergeInput(CmsInput):

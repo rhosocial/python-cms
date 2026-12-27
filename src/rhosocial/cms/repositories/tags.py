@@ -107,6 +107,10 @@ class TagRepository(ABC):
         """The tag whose folded key is ``normalized_name``, or ``None``."""
 
     @abstractmethod
+    async def get_by_slug(self, slug: str) -> Tag | None:
+        """The tag whose archive slug is ``slug``, or ``None``."""
+
+    @abstractmethod
     async def list(
         self,
         *,
@@ -146,8 +150,18 @@ class TagRepository(ABC):
         *,
         actor: str,
         at: AwareDatetime,
+        primary_tag_id: UUID | None = None,
     ) -> tuple[Tag, ...]:
-        """Rewrite one document's memberships and its mirror in one transaction."""
+        """Rewrite one document's memberships and its mirror in one transaction.
+
+        ``tags`` also carries the presentation order: each membership stores its
+        index, and ``primary_tag_id`` marks the one tag the document presents
+        first (at most one per document).
+        """
+
+    @abstractmethod
+    async def update(self, tag: Tag, *, actor: str, at: AwareDatetime) -> Tag:
+        """Persist a tag's archive and SEO fields without touching its name."""
 
     @abstractmethod
     async def for_document(self, document_id: UUID) -> tuple[Tag, ...]:
@@ -252,6 +266,14 @@ class ActiveRecordTagRepository(TagRepository):
             )
         return None if not rows else DocumentRowMapper.to_tag(rows[0])
 
+    async def get_by_slug(self, slug: str) -> Tag | None:
+        async with self._scope():
+            rows = cast(
+                list[TagModel],
+                await TagModel.find_all(TagModel.c.slug == slug),
+            )
+        return None if not rows else DocumentRowMapper.to_tag(rows[0])
+
     async def list(
         self,
         *,
@@ -268,6 +290,24 @@ class ActiveRecordTagRepository(TagRepository):
         async with self._scope(write=True):
             await DocumentRowMapper.from_tag(tag).save()
         return tag
+
+    async def update(self, tag: Tag, *, actor: str, at: AwareDatetime) -> Tag:
+        """Write the archive and SEO fields; the name and key stay untouched."""
+        async with self._scope(write=True):
+            row = cast(TagModel | None, await TagModel.find_one(tag.id))
+            if row is None:
+                raise TagNotFoundError(tag.id)
+            row.slug = tag.slug
+            row.description = tag.description
+            row.cover_media_id = tag.cover_media_id
+            row.seo_title = tag.seo_title
+            row.seo_description = tag.seo_description
+            row.noindex = tag.noindex
+            row.is_internal = tag.is_internal
+            row.updated_by = actor
+            row.updated_at = at
+            await row.save()
+        return DocumentRowMapper.to_tag(row)
 
     async def rename(self, tag: Tag, *, actor: str, at: AwareDatetime) -> Tag:
         """Write the new name and rewrite every affected document's mirror."""
@@ -325,19 +365,33 @@ class ActiveRecordTagRepository(TagRepository):
                 await DocumentTagModel.find_all(DocumentTagModel.c.tag_id == target_id),
             )
             existing = {row.document_id for row in target_rows}
+            by_document = {row.document_id: row for row in target_rows}
+            primary = {row.document_id for row in target_rows if row.is_primary}
             affected: set[UUID] = set()
             for row in source_rows:
                 affected.add(row.document_id)
                 if row.document_id not in existing:
+                    new_primary = row.is_primary and row.document_id not in primary
                     await DocumentTagModel.model_validate(
                         {
                             "document_id": row.document_id,
                             "tag_id": target_id,
                             "assigned_by": row.assigned_by,
                             "assigned_at": row.assigned_at,
+                            "position": row.position,
+                            "is_primary": new_primary,
                         }
                     ).save()
                     existing.add(row.document_id)
+                    if new_primary:
+                        primary.add(row.document_id)
+                else:
+                    existing_member = by_document[row.document_id]
+                    if row.is_primary and row.document_id not in primary:
+                        existing_member.position = row.position
+                        existing_member.is_primary = True
+                        await existing_member.save()
+                        primary.add(row.document_id)
                 await row.delete()
             source = DocumentRowMapper.to_tag(source_row).merged_into(
                 target_id,
@@ -359,6 +413,7 @@ class ActiveRecordTagRepository(TagRepository):
         *,
         actor: str,
         at: AwareDatetime,
+        primary_tag_id: UUID | None = None,
     ) -> tuple[Tag, ...]:
         """Rewrite the memberships, then stamp the document and its mirror."""
         async with self._scope(write=True):
@@ -369,22 +424,29 @@ class ActiveRecordTagRepository(TagRepository):
                 list[DocumentTagModel],
                 await DocumentTagModel.find_all(DocumentTagModel.c.document_id == document_id),
             )
+            by_tag = {row.tag_id: row for row in current}
             wanted = {tag.id for tag in tags}
             for row in current:
                 if row.tag_id not in wanted:
                     await row.delete()
-            known = {row.tag_id for row in current}
-            for tag in tags:
-                if tag.id in known:
-                    continue
-                await DocumentTagModel.model_validate(
-                    {
-                        "document_id": document_id,
-                        "tag_id": tag.id,
-                        "assigned_by": actor,
-                        "assigned_at": at,
-                    }
-                ).save()
+            for index, tag in enumerate(tags):
+                is_primary = tag.id == primary_tag_id
+                member = by_tag.get(tag.id)
+                if member is None:
+                    await DocumentTagModel.model_validate(
+                        {
+                            "document_id": document_id,
+                            "tag_id": tag.id,
+                            "assigned_by": actor,
+                            "assigned_at": at,
+                            "position": index,
+                            "is_primary": is_primary,
+                        }
+                    ).save()
+                elif member.position != index or member.is_primary != is_primary:
+                    member.position = index
+                    member.is_primary = is_primary
+                    await member.save()
             ordered = self._tag_order(tags)
             await self._write_mirror(document_row, ordered, actor=actor, at=at)
         return ordered

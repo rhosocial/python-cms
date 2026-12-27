@@ -1484,7 +1484,7 @@ class CmsWebSurface:
             methods=["GET"],
             name="cms_web_tag_autocomplete",
         )
-        add("/tags/{tag_id}", self._tag_detail, methods=["GET"], name="cms_web_tag")
+        add("/tags/{tag_ref}", self._tag_detail, methods=["GET"], name="cms_web_tag")
         add("/edit/{document_id}", self._editor, methods=["GET"], name="cms_web_editor")
         add(
             "/edit/{document_id}/session/begin",
@@ -1830,14 +1830,14 @@ class CmsWebSurface:
             tags=tags,
         )
 
-    async def _tag_detail(self, request: Request, tag_id: UUID) -> Response:
+    async def _tag_detail(self, request: Request, tag_ref: str) -> Response:
         """One tag page: admitted documents, newest first, paginated."""
         language = self.language(request)
         identity = await self.identity(request)
         page_number = self.page_number(request)
         try:
-            page = await self._pages.tag_page(
-                tag_id,
+            page = await self._pages.tag_page_by_ref(
+                tag_ref,
                 identity.principal if identity is not None else None,
                 page=page_number,
             )
@@ -1850,6 +1850,7 @@ class CmsWebSurface:
             language=language,
             identity=identity,
             page=page,
+            canonical=self._container.site.url(f"tags/{page.tag.slug}"),
         )
 
     async def _tag_autocomplete(self, request: Request) -> Response:

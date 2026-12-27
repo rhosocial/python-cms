@@ -298,6 +298,11 @@ class TestAssembly:
             "suggestion.create",
             "suggestion.list",
             "suggestion.reject",
+            "tag.cleanup",
+            "tag.list",
+            "tag.merge",
+            "tag.rename",
+            "tag.update",
         }
         assert mcp_ids == {
             "collection.create",
@@ -316,6 +321,11 @@ class TestAssembly:
             "search.query",
             "search.suggest",
             "suggestion.create",
+            "tag.cleanup",
+            "tag.list",
+            "tag.merge",
+            "tag.rename",
+            "tag.update",
         }
 
     async def test_every_declared_surface_has_its_binding(self, tmp_path: Path) -> None:

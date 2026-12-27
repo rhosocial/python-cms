@@ -2,10 +2,20 @@
 {# src/rhosocial/cms/adapters/web/templates/tag.html #}
 {% block head %}
 <link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
+<link rel="canonical" href="{{ canonical }}">
+{% if page.tag.noindex %}<meta name="robots" content="noindex">{% endif %}
+<meta name="description" content="{{ page.tag.seo_description or page.tag.description or '' }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page.tag.seo_title or page.tag.name }}">
+<meta property="og:description" content="{{ page.tag.seo_description or page.tag.description or '' }}">
+<meta property="og:url" content="{{ canonical }}">
 {% endblock %}
 {% block content %}
 <p class="cms-meta"><a class="cms-action" href="{{ links.url('/tags') }}">{{ gettext("web.tags.title") }}</a></p>
 <h1 class="cms-tag-page-title" data-tag-name="{{ page.tag.name }}">{{ page.tag.name }}</h1>
+{% if page.tag.description %}
+<p class="cms-tag-description">{{ page.tag.description }}</p>
+{% endif %}
 <p class="cms-meta">{{ ngettext("web.tags.count", "web.tags.count.plural", page.total) % {"count": format_number(page.total)} }}</p>
 {% if page.documents %}
 <ul class="cms-doc-list" data-tag-documents>
@@ -22,10 +32,10 @@
 {% if page.has_previous or page.has_next %}
 <nav class="cms-tag-pages">
   {% if page.has_previous %}
-  <a class="cms-chip" href="{{ links.url('/tags/' ~ page.tag.id) }}?page={{ page.page - 1 }}" rel="prev">{{ gettext("web.tags.page_previous") }}</a>
+  <a class="cms-chip" href="{{ links.url('/tags/' ~ page.tag.slug) }}?page={{ page.page - 1 }}" rel="prev">{{ gettext("web.tags.page_previous") }}</a>
   {% endif %}
   {% if page.has_next %}
-  <a class="cms-chip" href="{{ links.url('/tags/' ~ page.tag.id) }}?page={{ page.page + 1 }}" rel="next">{{ gettext("web.tags.page_next") }}</a>
+  <a class="cms-chip" href="{{ links.url('/tags/' ~ page.tag.slug) }}?page={{ page.page + 1 }}" rel="next">{{ gettext("web.tags.page_next") }}</a>
   {% endif %}
 </nav>
 {% endif %}

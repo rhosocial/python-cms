@@ -238,7 +238,7 @@ from .suggestions import (
     SuggestionStatus,
 )
 from .table_text import TableFormat, TableText
-from .tags import Tag, TagAssignment, TagName, TagRules
+from .tags import Tag, TagAssignment, TagName, TagRules, TagSlugRules
 from .versions import DocumentVersion, VersionHistory, VersionSource
 from .visibility import Audience, Viewer, Visibility
 
@@ -438,6 +438,7 @@ __all__ = [
     "TagAssignment",
     "TagName",
     "TagRules",
+    "TagSlugRules",
     "TextBlock",
     "TextNode",
     "TextRules",

@@ -336,6 +336,12 @@ class InMemoryTagRepository(TagRepository):
                 return tag
         return None
 
+    async def get_by_slug(self, slug: str) -> Tag | None:
+        for tag in self._tags.values():
+            if tag.slug == slug:
+                return tag
+        return None
+
     async def list(
         self,
         *,
@@ -407,22 +413,33 @@ class InMemoryTagRepository(TagRepository):
         *,
         actor: str,
         at: AwareDatetime,
+        primary_tag_id: UUID | None = None,
     ) -> tuple[Tag, ...]:
         wanted = {tag.id for tag in tags}
         for key in [key for key in self._memberships if key[0] == document_id]:
             if key[1] not in wanted:
                 del self._memberships[key]
-        for tag in tags:
+        for index, tag in enumerate(tags):
             key = (document_id, tag.id)
-            if key in self._memberships:
+            is_primary = tag.id == primary_tag_id
+            current = self._memberships.get(key)
+            if current is not None:
+                self._memberships[key] = current.model_copy(
+                    update={"position": index, "is_primary": is_primary}
+                )
                 continue
             self._memberships[key] = TagAssignment(
                 document_id=document_id,
                 tag_id=tag.id,
                 assigned_by=actor,
                 assigned_at=at,
+                position=index,
+                is_primary=is_primary,
             )
         return self._by_key(tags)
+
+    async def update(self, tag: Tag, *, actor: str, at: AwareDatetime) -> Tag:
+        return await self.save(tag)
 
     async def for_document(self, document_id: UUID) -> tuple[Tag, ...]:
         known = {

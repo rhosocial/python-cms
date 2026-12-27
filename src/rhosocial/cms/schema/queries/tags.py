@@ -27,6 +27,11 @@ def ux_tags_normalized_name(dialect: PostgresDialect) -> CreateIndexStatement:
     return TagsTable.ux_tags_normalized_name(dialect)
 
 
+def ux_tags_slug(dialect: PostgresDialect) -> CreateIndexStatement:
+    """The ``ux_tags_slug`` index."""
+    return TagsTable.ux_tags_slug(dialect)
+
+
 def document_tags_table(dialect: PostgresDialect) -> CreateTableStatement:
     """The ``cms.document_tags`` table."""
     return DocumentTagsTable.create_table(dialect)
@@ -35,3 +40,8 @@ def document_tags_table(dialect: PostgresDialect) -> CreateTableStatement:
 def ix_document_tags_tag(dialect: PostgresDialect) -> CreateIndexStatement:
     """The ``ix_document_tags_tag`` index."""
     return DocumentTagsTable.ix_document_tags_tag(dialect)
+
+
+def ux_document_tags_primary(dialect: PostgresDialect) -> CreateIndexStatement:
+    """The ``ux_document_tags_primary`` index."""
+    return DocumentTagsTable.ux_document_tags_primary(dialect)

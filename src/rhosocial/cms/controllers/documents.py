@@ -29,6 +29,11 @@ from ..inputs import (
     DocumentVersionListInput,
     SearchQueryInput,
     SearchSuggestInput,
+    TagCleanupInput,
+    TagListInput,
+    TagMergeInput,
+    TagRenameInput,
+    TagUpdateInput,
 )
 from ..services import DocumentService, SearchService, TagService
 from ..site import SiteConfig
@@ -41,6 +46,9 @@ from ..views import (
     SearchResultListView,
     SearchSuggestionListView,
     SectionView,
+    TagCleanupView,
+    TagListView,
+    TagView,
     VersionDiffView,
     VersionTimelineView,
     VersionView,
@@ -190,6 +198,66 @@ class SetDocumentTags(AsyncAction):
         actor = ctx.require_identity().subject
         request = DocumentTagsInput.coerce(ctx.input)
         return await self._service.assign(request, viewer=viewer, actor=actor)
+
+
+class ListTags(AsyncAction):
+    """List the vocabulary with viewer-admitted usage counts."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        viewer = CmsController.viewer(ctx)
+        request = TagListInput.coerce(ctx.input)
+        return await self._service.list(request, viewer=viewer)
+
+
+class UpdateTag(AsyncAction):
+    """Replace one tag's archive and SEO fields."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        actor = ctx.require_identity().subject
+        request = TagUpdateInput.coerce(ctx.input)
+        return await self._service.update(request, actor=actor)
+
+
+class RenameTag(AsyncAction):
+    """Rename one tag in place."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        actor = ctx.require_identity().subject
+        request = TagRenameInput.coerce(ctx.input)
+        return await self._service.rename(request, actor=actor)
+
+
+class MergeTags(AsyncAction):
+    """Fold one tag into another and leave a tombstone."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        actor = ctx.require_identity().subject
+        request = TagMergeInput.coerce(ctx.input)
+        return await self._service.merge(request, actor=actor)
+
+
+class CleanupTags(AsyncAction):
+    """Delete tags nothing references, or report how many would go."""
+
+    def __init__(self, service: TagService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        request = TagCleanupInput.coerce(ctx.input)
+        removed = await self._service.cleanup(dry_run=request.dry_run)
+        return TagCleanupView(removed=removed, dry_run=request.dry_run)
 
 
 class CreateDraft(AsyncAction):
@@ -420,6 +488,109 @@ class DocumentsController(CmsController):
                         "missing vocabulary entries are created. No version is created."
                     ),
                     destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="tag.list",
+                action=ListTags(tags),
+                track="async",
+                summary="List the tag vocabulary with admitted usage counts",
+                input=TagListInput,
+                output=TagListView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/tags", method="GET"),
+                mcp=McpBinding(
+                    tool="cms_tags_list",
+                    title="List tags",
+                    description="List the tag vocabulary, optionally by prefix.",
+                    destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="tag.update",
+                action=UpdateTag(tags),
+                track="async",
+                summary="Replace the archive and SEO fields of one tag",
+                input=TagUpdateInput,
+                output=TagView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/tags/{tag_id}", method="PUT"),
+                mcp=McpBinding(
+                    tool="cms_tags_update",
+                    title="Update tag",
+                    description=(
+                        "Replace a tag's slug, description, cover image, SEO fields and "
+                        "visibility flags. Its name and memberships are untouched."
+                    ),
+                    destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="tag.rename",
+                action=RenameTag(tags),
+                track="async",
+                summary="Rename one tag without changing its memberships",
+                input=TagRenameInput,
+                output=TagView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=False,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/tags/{tag_id}/rename", method="POST"),
+                mcp=McpBinding(
+                    tool="cms_tags_rename",
+                    title="Rename tag",
+                    description="Change a tag's display name; the archive slug stays.",
+                    destructive_hint=False,
+                    idempotent_hint=False,
+                ),
+            ),
+            ActionSpec(
+                id="tag.merge",
+                action=MergeTags(tags),
+                track="async",
+                summary="Fold one tag into another and leave a tombstone",
+                input=TagMergeInput,
+                output=TagView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=False,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/tags/{tag_id}/merge", method="POST"),
+                mcp=McpBinding(
+                    tool="cms_tags_merge",
+                    title="Merge tags",
+                    description="Re-point every membership of the source tag at the target.",
+                    destructive_hint=True,
+                    idempotent_hint=False,
+                ),
+            ),
+            ActionSpec(
+                id="tag.cleanup",
+                action=CleanupTags(tags),
+                track="async",
+                summary="Delete tags no document references",
+                input=TagCleanupInput,
+                output=TagCleanupView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/tags/cleanup", method="POST"),
+                mcp=McpBinding(
+                    tool="cms_tags_cleanup",
+                    title="Clean up tags",
+                    description="Delete zero-membership tags; dry_run reports the count.",
+                    destructive_hint=True,
                     idempotent_hint=True,
                 ),
             ),

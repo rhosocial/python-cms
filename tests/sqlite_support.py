@@ -184,12 +184,20 @@ class SqliteSchema:
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             normalized_name TEXT NOT NULL,
+            slug TEXT NOT NULL,
+            description TEXT,
+            cover_media_id TEXT,
+            seo_title TEXT,
+            seo_description TEXT,
+            noindex INTEGER NOT NULL DEFAULT 0,
+            is_internal INTEGER NOT NULL DEFAULT 0,
             merged_into_id TEXT,
             created_by TEXT NOT NULL,
             created_at TEXT NOT NULL,
             updated_by TEXT,
             updated_at TEXT,
-            UNIQUE (normalized_name)
+            UNIQUE (normalized_name),
+            UNIQUE (slug)
         )
         """,
         """
@@ -198,8 +206,14 @@ class SqliteSchema:
             tag_id TEXT NOT NULL,
             assigned_by TEXT NOT NULL,
             assigned_at TEXT NOT NULL,
+            position INTEGER NOT NULL DEFAULT 0,
+            is_primary INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (document_id, tag_id)
         )
+        """,
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_document_tags_primary
+            ON document_tags (document_id) WHERE is_primary = 1
         """,
         """
         CREATE TABLE IF NOT EXISTS editing_sessions (

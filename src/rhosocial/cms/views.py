@@ -773,12 +773,30 @@ class TagView(BaseModel):
 
     id: UUID
     name: str
+    slug: str = ""
+    description: str | None = None
+    cover_media_id: UUID | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+    noindex: bool = False
+    is_internal: bool = False
     count: int | None = None
 
     @classmethod
     def from_tag(cls, tag: Tag, *, count: int | None = None) -> TagView:
         """Project a domain tag, optionally carrying an admitted count."""
-        return cls(id=tag.id, name=tag.name, count=count)
+        return cls(
+            id=tag.id,
+            name=tag.name,
+            slug=tag.slug,
+            description=tag.description,
+            cover_media_id=tag.cover_media_id,
+            seo_title=tag.seo_title,
+            seo_description=tag.seo_description,
+            noindex=tag.noindex,
+            is_internal=tag.is_internal,
+            count=count,
+        )
 
 
 class TagListView(BaseModel):
@@ -788,6 +806,15 @@ class TagListView(BaseModel):
 
     items: tuple[TagView, ...]
     truncated: bool
+
+
+class TagCleanupView(BaseModel):
+    """How many tags a cleanup removed (or would remove)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    removed: int = Field(ge=0)
+    dry_run: bool = False
 
 
 class DocumentTagsView(BaseModel):

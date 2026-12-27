@@ -333,6 +333,13 @@ class DocumentRowMapper:
             id=row.id,
             name=row.name,
             normalized_name=row.normalized_name,
+            slug=row.slug,
+            description=row.description,
+            cover_media_id=row.cover_media_id,
+            seo_title=row.seo_title,
+            seo_description=row.seo_description,
+            noindex=row.noindex,
+            is_internal=row.is_internal,
             merged_into_id=row.merged_into_id,
             created_by=row.created_by,
             created_at=row.created_at,
@@ -348,6 +355,13 @@ class DocumentRowMapper:
                 "id": tag.id,
                 "name": tag.name,
                 "normalized_name": tag.normalized_name,
+                "slug": tag.slug,
+                "description": tag.description,
+                "cover_media_id": tag.cover_media_id,
+                "seo_title": tag.seo_title,
+                "seo_description": tag.seo_description,
+                "noindex": tag.noindex,
+                "is_internal": tag.is_internal,
                 "merged_into_id": tag.merged_into_id,
                 "created_by": tag.created_by,
                 "created_at": tag.created_at,
@@ -364,6 +378,8 @@ class DocumentRowMapper:
             tag_id=row.tag_id,
             assigned_by=row.assigned_by,
             assigned_at=row.assigned_at,
+            position=row.position,
+            is_primary=row.is_primary,
         )
 
     @staticmethod
@@ -375,6 +391,8 @@ class DocumentRowMapper:
                 "tag_id": assignment.tag_id,
                 "assigned_by": assignment.assigned_by,
                 "assigned_at": assignment.assigned_at,
+                "position": assignment.position,
+                "is_primary": assignment.is_primary,
             }
         )
 

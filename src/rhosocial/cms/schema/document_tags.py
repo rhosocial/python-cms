@@ -24,13 +24,15 @@ from rhosocial.activerecord.backend.expression import (
 )
 from rhosocial.activerecord.backend.expression.statements import ReferentialAction
 from rhosocial.activerecord.backend.expression.types import (
+    BooleanType,
+    IntegerType,
     TimestampTzType,
     UUIDType,
     VarCharType,
 )
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from ..tables import DOCUMENT_TAGS, DOCUMENTS, IX_DOCUMENT_TAGS_TAG, TAGS
+from ..tables import DOCUMENT_TAGS, DOCUMENTS, IX_DOCUMENT_TAGS_TAG, TAGS, UX_DOCUMENT_TAGS_PRIMARY
 from ._ddl import TableDdl
 
 
@@ -62,6 +64,21 @@ class DocumentTagsTable(TableDdl):
                 ),
                 cls.column(dialect, "assigned_by", VarCharType(dialect, 255), not_null=True),
                 cls.column(dialect, "assigned_at", TimestampTzType(dialect), not_null=True),
+                cls.column(
+                    dialect,
+                    "position",
+                    IntegerType(dialect),
+                    not_null=True,
+                    default=0,
+                    check=cls.at_least(dialect, "position", 0),
+                ),
+                cls.column(
+                    dialect,
+                    "is_primary",
+                    BooleanType(dialect),
+                    not_null=True,
+                    default=False,
+                ),
             ],
             table_constraints=[cls.primary_key(dialect, "document_id", "tag_id")],
         )
@@ -72,9 +89,24 @@ class DocumentTagsTable(TableDdl):
         dialect: PostgresDialect,
     ) -> tuple[CreateIndexStatement, ...]:
         """The ``CREATE INDEX IF NOT EXISTS`` statements of this table."""
-        return (cls.ix_document_tags_tag(dialect),)
+        return (
+            cls.ix_document_tags_tag(dialect),
+            cls.ux_document_tags_primary(dialect),
+        )
 
     @classmethod
     def ix_document_tags_tag(cls, dialect: PostgresDialect) -> CreateIndexStatement:
         """The ``ix_document_tags_tag`` index."""
         return cls.index(dialect, IX_DOCUMENT_TAGS_TAG, cls.NAME, ["tag_id", "document_id"])
+
+    @classmethod
+    def ux_document_tags_primary(cls, dialect: PostgresDialect) -> CreateIndexStatement:
+        """At most one primary tag per document, and only where it is primary."""
+        return cls.index(
+            dialect,
+            UX_DOCUMENT_TAGS_PRIMARY,
+            cls.NAME,
+            ["document_id"],
+            unique=True,
+            where=cls.equals(dialect, "is_primary", True),
+        )
