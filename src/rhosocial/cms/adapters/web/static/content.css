@@ -803,3 +803,8 @@
   --cms-style-angle: to right;
 }
 
+
+.cms-listing { margin: 1.5rem 0; }
+.cms-listing-item { margin: 0.6rem 0; }
+.cms-listing-summary { margin: 0.25rem 0 0; }
+

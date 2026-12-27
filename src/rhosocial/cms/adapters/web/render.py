@@ -3114,7 +3114,7 @@ class BlockRenderer:
             f'<li class="cms-listing-item"><a class="cms-listing-link" '
             f'href="{html.escape(entry.url, quote=True)}">{html.escape(entry.title)}</a>'
             + (
-                f'<span class="cms-listing-summary">{html.escape(entry.summary)}</span>'
+                f'<p class="cms-listing-summary">{html.escape(entry.summary)}</p>'
                 if entry.summary
                 else ""
             )
