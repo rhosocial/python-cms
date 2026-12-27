@@ -1494,6 +1494,7 @@ class CmsWebSurface:
             name="cms_web_manifest",
         )
         add("/documents", self._document_list, methods=["GET"], name="cms_web_documents")
+        add("/sitemap.xml", self._sitemap, methods=["GET"], name="cms_web_sitemap")
         add("/search", self._search, methods=["GET"], name="cms_web_search")
         add(
             "/documents/{document_id}",
@@ -1781,6 +1782,12 @@ class CmsWebSurface:
             ),
             blocks_html=blocks_html,
         )
+
+    async def _sitemap(self, request: Request) -> Response:
+        """The public sitemap: published articles and public tag archives."""
+        identity = await self.identity(request)
+        body = await self._pages.sitemap(identity.principal if identity is not None else None)
+        return Response(content=body, media_type="application/xml")
 
     async def _locale(self, request: Request) -> Response:
         """Remember the chosen language and return to a safe local page."""

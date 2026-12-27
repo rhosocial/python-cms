@@ -180,7 +180,7 @@ from ..inputs import (
 )
 from ..media import BlockMedia, MediaRegistry, MediaUnavailableError
 from ..services import MemberAddition
-from ..site import SiteConfig
+from ..site import SiteConfig, SitemapEntry, SitemapUrlset
 from ..views import (
     CommandResultView,
     DocumentDetailView,
@@ -2335,6 +2335,36 @@ class WebPagesController:
             entries=entries,
             language=self._site.language,
         )
+
+    async def sitemap(self, principal: Principal | None) -> bytes:
+        """The public URL set: published articles and public tag archives."""
+        viewer = (
+            self.viewer(principal) if principal is not None else Viewer(subject=self.FEED_READER)
+        )
+        listing = await self._services.documents.list_items(
+            DocumentListInput(limit=self.FEED_SCAN_LIMIT),
+            viewer=viewer,
+        )
+        entries: list[SitemapEntry] = []
+        for item in listing.items:
+            article = await self._services.publications.public_article(item.id, self.CHANNEL)
+            if article is None:
+                continue
+            entries.append(
+                SitemapEntry(
+                    loc=self._site.url(f"documents/{article.document.id}"),
+                    lastmod=article.document.updated_at,
+                )
+            )
+        tags = await self._services.tags.list(
+            TagListInput(limit=100, include_empty=False),
+            viewer=viewer,
+        )
+        for tag in tags.items:
+            if tag.is_internal:
+                continue
+            entries.append(SitemapEntry(loc=self._site.url(f"tags/{tag.slug}")))
+        return SitemapUrlset(entries=tuple(entries)).render()
 
     async def feed_document(
         self,

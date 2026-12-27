@@ -66,6 +66,32 @@ class TestHomeRoute:
         assert article["document"]["title"] in titles
         assert page["document"]["title"] not in titles
 
+    async def test_the_sitemap_carries_public_articles_and_tag_archives(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Calls.create_document(
+                    shell,
+                    client,
+                    title="Indexed",
+                    visibility={"audience": "public"},
+                )
+                await Calls.publish(
+                    shell, client, document["document"]["id"], document["head"]["id"]
+                )
+                tagged = await client.put(
+                    f"{shell.base}/api/v1/documents/{document['document']['id']}/tags",
+                    json={"tags": ["Rust"], "expected_revision": document["document"]["revision"]},
+                    headers=shell.bearer,
+                )
+                assert tagged.status_code == 200, tagged.text
+                sitemap = await client.get(f"{shell.base}/sitemap.xml")
+        assert sitemap.status_code == 200
+        assert sitemap.headers["content-type"].startswith("application/xml")
+        assert "/tags/rust" in sitemap.text
+        assert f"/documents/{document['document']['id']}" in sitemap.text
+
     async def test_a_listing_block_lists_the_admitted_articles(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
