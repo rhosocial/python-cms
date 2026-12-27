@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{# src/rhosocial/cms/adapters/web/templates/admin_tags.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
+{% endblock %}
+{% block content %}
+<p class="cms-meta"><a class="cms-action" href="{{ links.url('/tags') }}">{{ gettext("web.tags.title") }}</a></p>
+<h1>{{ gettext("web.tags.admin.title") }}</h1>
+<p class="cms-meta">{{ gettext("web.tags.admin.intro") }}</p>
+{% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="cms-notice" role="status">{{ gettext("web.tags.admin.saved") }}</p>{% endif %}
+{% if cleaned is not none %}
+<p class="cms-notice" role="status">
+  {% if dry %}{{ gettext("web.tags.admin.cleaned_dry") }}{% else %}{{ gettext("web.tags.admin.cleaned") }}{% endif %}
+  {{ format_number(cleaned) }}
+</p>
+{% endif %}
+
+{% if tags.items %}
+<div class="cms-tag-admin-list" data-tag-admin>
+  {% for tag in tags.items %}
+  <article class="cms-tag-admin" data-tag-id="{{ tag.id }}">
+    <h2>{{ tag.name }} <code class="cms-meta">{{ links.url('/tags/' ~ tag.slug) }}</code></h2>
+    <p class="cms-meta">{{ ngettext("web.tags.count", "web.tags.count.plural", tag.count) % {"count": format_number(tag.count)} }}</p>
+
+    <form method="post" action="{{ links.url('/admin/tags') }}" class="cms-admin-form">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="operation" value="update">
+      <input type="hidden" name="tag_id" value="{{ tag.id }}">
+      <label class="field">{{ gettext("web.tags.admin.slug") }}
+        <input class="input" type="text" name="slug" maxlength="160" value="{{ tag.slug }}">
+      </label>
+      <label class="field">{{ gettext("web.tags.admin.description") }}
+        <textarea class="textarea" name="description" rows="3">{{ tag.description or '' }}</textarea>
+      </label>
+      <label class="field">{{ gettext("web.tags.admin.cover") }}
+        <input class="input" type="text" name="cover_media_id" value="{{ tag.cover_media_id or '' }}">
+      </label>
+      <label class="field">{{ gettext("web.tags.admin.seo_title") }}
+        <input class="input" type="text" name="seo_title" maxlength="200" value="{{ tag.seo_title or '' }}">
+      </label>
+      <label class="field">{{ gettext("web.tags.admin.seo_description") }}
+        <textarea class="textarea" name="seo_description" rows="2" maxlength="300">{{ tag.seo_description or '' }}</textarea>
+      </label>
+      <label class="field field--inline"><input type="checkbox" name="noindex" value="1" {% if tag.noindex %}checked{% endif %}> {{ gettext("web.tags.admin.noindex") }}</label>
+      <label class="field field--inline"><input type="checkbox" name="is_internal" value="1" {% if tag.is_internal %}checked{% endif %}> {{ gettext("web.tags.admin.internal") }}</label>
+      <button class="button button--sm" type="submit">{{ gettext("web.tags.admin.save") }}</button>
+    </form>
+
+    <form method="post" action="{{ links.url('/admin/tags') }}" class="cms-admin-form">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="operation" value="rename">
+      <input type="hidden" name="tag_id" value="{{ tag.id }}">
+      <label class="field">{{ gettext("web.tags.admin.rename_label") }}
+        <input class="input" type="text" name="name" maxlength="50" value="{{ tag.name }}">
+      </label>
+      <button class="button button--ghost button--sm" type="submit">{{ gettext("web.tags.admin.rename") }}</button>
+    </form>
+
+    <form method="post" action="{{ links.url('/admin/tags') }}" class="cms-admin-form">
+      {{ csrf_field(csrf_token) }}
+      <input type="hidden" name="operation" value="merge">
+      <input type="hidden" name="tag_id" value="{{ tag.id }}">
+      <label class="field">{{ gettext("web.tags.admin.merge_target") }}
+        <select class="select" name="target_id">
+          {% for other in tags.items if other.id != tag.id %}
+          <option value="{{ other.id }}">{{ other.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="button button--ghost button--sm" type="submit">{{ gettext("web.tags.admin.merge") }}</button>
+    </form>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p class="cms-empty">{{ gettext("web.tags.admin.empty") }}</p>
+{% endif %}
+
+<form method="post" action="{{ links.url('/admin/tags') }}" class="cms-admin-form">
+  {{ csrf_field(csrf_token) }}
+  <input type="hidden" name="operation" value="cleanup">
+  <p class="cms-meta">{{ gettext("web.tags.admin.cleanup_hint") }}</p>
+  <label class="field field--inline"><input type="checkbox" name="dry_run" value="1"> {{ gettext("web.tags.admin.dry_run") }}</label>
+  <button class="button button--ghost button--sm" type="submit">{{ gettext("web.tags.admin.cleanup") }}</button>
+</form>
+{% endblock %}

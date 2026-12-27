@@ -1837,6 +1837,72 @@ msgstr "태그"
 msgid "web.tags.title"
 msgstr "태그"
 
+msgid "web.tags.admin.title"
+msgstr "태그 관리"
+
+msgid "web.tags.admin.intro"
+msgstr "태그의 아카이브와 SEO를 편집하고, 이름을 바꾸고, 다른 태그로 병합하거나 사용하지 않는 태그를 삭제합니다."
+
+msgid "web.tags.admin.saved"
+msgstr "저장했습니다."
+
+msgid "web.tags.admin.cleaned"
+msgstr "삭제한 태그:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "삭제될 태그:"
+
+msgid "web.tags.admin.invalid"
+msgstr "태그 변경이 올바르지 않습니다."
+
+msgid "web.tags.admin.slug"
+msgstr "아카이브 slug"
+
+msgid "web.tags.admin.description"
+msgstr "설명"
+
+msgid "web.tags.admin.cover"
+msgstr "표지 미디어 ID"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO 제목"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO 설명"
+
+msgid "web.tags.admin.noindex"
+msgstr "검색 엔진에서 숨기기"
+
+msgid "web.tags.admin.internal"
+msgstr "내부 태그(공개 인덱스에 표시하지 않음)"
+
+msgid "web.tags.admin.save"
+msgstr "저장"
+
+msgid "web.tags.admin.rename_label"
+msgstr "표시 이름"
+
+msgid "web.tags.admin.rename"
+msgstr "이름 바꾸기"
+
+msgid "web.tags.admin.merge_target"
+msgstr "병합 대상"
+
+msgid "web.tags.admin.merge"
+msgstr "병합"
+
+msgid "web.tags.admin.cleanup"
+msgstr "사용하지 않는 태그 삭제"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "태그를 삭제해도 문서에서 내용이 빠지지 않습니다. 구성원이 없는 태그만 삭제됩니다."
+
+msgid "web.tags.admin.dry_run"
+msgstr "보고만"
+
+msgid "web.tags.admin.empty"
+msgstr "아직 태그가 없습니다."
+
 #. English: 모든 태그
 msgid "web.tags.index_title"
 msgstr "모든 태그"

@@ -13,7 +13,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -46,7 +46,7 @@ from ...domain import (
 )
 from ...domain.blocks import ContainerRules, GroupLayout
 from ...domain.table_text import TableFormat, TableText
-from ...inputs import AcknowledgementInput
+from ...inputs import AcknowledgementInput, TagSlug
 
 __all__ = [
     "AssistForm",
@@ -63,6 +63,7 @@ __all__ = [
     "SaveForm",
     "ShareForm",
     "SuggestionDecisionForm",
+    "TagAdminForm",
     "TagsForm",
     "UnpublishForm",
 ]
@@ -1250,6 +1251,76 @@ class TagsForm(BaseModel):
                 raise ValueError(f"tag names {folded[key]!r} and {name!r} are the same tag")
             folded[key] = name
         return canonical
+
+
+class TagAdminForm(BaseModel):
+    """The vocabulary management POST: one operation per submission."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    operation: Literal["update", "rename", "merge", "cleanup"]
+    tag_id: UUID | None = None
+    target_id: UUID | None = None
+    name: str | None = None
+    slug: TagSlug | None = None
+    description: str | None = None
+    cover_media_id: UUID | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+    noindex: bool = False
+    is_internal: bool = False
+    dry_run: bool = False
+
+    @classmethod
+    def from_values(cls, values: Mapping[str, Any]) -> TagAdminForm:
+        """Read one submission; blank fields are absent, checkboxes are flags."""
+        return cls.model_validate(
+            {
+                "operation": FormValues.one(values, "operation", "update"),
+                "tag_id": FormValues.one(values, "tag_id").strip() or None,
+                "target_id": FormValues.one(values, "target_id").strip() or None,
+                "name": FormValues.one(values, "name").strip() or None,
+                "slug": FormValues.one(values, "slug").strip() or None,
+                "description": FormValues.one(values, "description").strip() or None,
+                "cover_media_id": FormValues.one(values, "cover_media_id").strip() or None,
+                "seo_title": FormValues.one(values, "seo_title").strip() or None,
+                "seo_description": FormValues.one(values, "seo_description").strip() or None,
+                "noindex": FormValues.flag(FormValues.one(values, "noindex")),
+                "is_internal": FormValues.flag(FormValues.one(values, "is_internal")),
+                "dry_run": FormValues.flag(FormValues.one(values, "dry_run")),
+            }
+        )
+
+    @field_validator("name")
+    @classmethod
+    def canonical_name(cls, value: str | None) -> str | None:
+        """A rename target is canonical before the controller sees it."""
+        return None if value is None else TagRules.validate(value)
+
+    @field_validator("description", "seo_title", "seo_description")
+    @classmethod
+    def bounded_text(cls, value: str | None) -> str | None:
+        """Optional prose is trimmed and empty means absent."""
+        if value is None:
+            return None
+        trimmed = value.strip()
+        return trimmed or None
+
+    @model_validator(mode="after")
+    def fields_by_operation(self) -> Self:
+        """Each operation carries exactly the fields it needs."""
+        required = {
+            "update": ("tag_id",),
+            "rename": ("tag_id", "name"),
+            "merge": ("tag_id", "target_id"),
+            "cleanup": (),
+        }[self.operation]
+        for field in required:
+            if getattr(self, field) in (None, ""):
+                raise ValueError(f"{field} is required for the {self.operation} operation")
+        if self.operation == "merge" and self.tag_id == self.target_id:
+            raise ValueError("a tag cannot be merged into itself")
+        return self
 
 
 class DiffSelection(BaseModel):

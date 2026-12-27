@@ -1837,6 +1837,72 @@ msgstr "Tags"
 msgid "web.tags.title"
 msgstr "Tags"
 
+msgid "web.tags.admin.title"
+msgstr "Manage tags"
+
+msgid "web.tags.admin.intro"
+msgstr "Edit the archive and SEO of a tag, rename it, merge it into another, or remove unused tags."
+
+msgid "web.tags.admin.saved"
+msgstr "Saved."
+
+msgid "web.tags.admin.cleaned"
+msgstr "Removed tags:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "Tags that would be removed:"
+
+msgid "web.tags.admin.invalid"
+msgstr "That tag change was not valid."
+
+msgid "web.tags.admin.slug"
+msgstr "Archive slug"
+
+msgid "web.tags.admin.description"
+msgstr "Description"
+
+msgid "web.tags.admin.cover"
+msgstr "Cover media id"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO title"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO description"
+
+msgid "web.tags.admin.noindex"
+msgstr "Hide from search engines"
+
+msgid "web.tags.admin.internal"
+msgstr "Internal tag (not in the public index)"
+
+msgid "web.tags.admin.save"
+msgstr "Save"
+
+msgid "web.tags.admin.rename_label"
+msgstr "Display name"
+
+msgid "web.tags.admin.rename"
+msgstr "Rename"
+
+msgid "web.tags.admin.merge_target"
+msgstr "Merge into"
+
+msgid "web.tags.admin.merge"
+msgstr "Merge"
+
+msgid "web.tags.admin.cleanup"
+msgstr "Remove unused tags"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "Deleting a tag removes nothing from documents; only zero-membership tags are dropped."
+
+msgid "web.tags.admin.dry_run"
+msgstr "Report only"
+
+msgid "web.tags.admin.empty"
+msgstr "No tags yet."
+
 #. English: All tags
 msgid "web.tags.index_title"
 msgstr "All tags"

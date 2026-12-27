@@ -163,6 +163,7 @@ from .forms import (
     SaveForm,
     ShareForm,
     SuggestionDecisionForm,
+    TagAdminForm,
     TagsForm,
     UnpublishForm,
 )
@@ -1462,6 +1463,18 @@ class CmsWebSurface:
             self._permission_declaration,
             methods=["GET"],
             name="cms_web_permissions",
+        )
+        add(
+            "/admin/tags",
+            self._admin_tags,
+            methods=["GET"],
+            name="cms_web_admin_tags",
+        )
+        add(
+            "/admin/tags",
+            self._admin_tags_post,
+            methods=["POST"],
+            name="cms_web_admin_tags_post",
         )
         add(
             PermissionsCatalogue.MANIFEST_PATH,
@@ -4078,6 +4091,66 @@ class CmsWebSurface:
             related=self._catalogue.related_systems(language, settings),
             other_apps=None,
         )
+
+    async def _admin_tags(self, request: Request) -> Response:
+        """The vocabulary management page: edit, rename, merge and clean up."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        page = await self._pages.admin_tags(identity.principal)
+        cleaned = request.query_params.get("cleaned")
+        return self.render(
+            "admin_tags.html",
+            request,
+            title=language.gettext("web.tags.admin.title"),
+            language=language,
+            identity=identity,
+            tags=page,
+            saved=bool(request.query_params.get("saved")),
+            cleaned=int(cleaned) if cleaned and cleaned.isdigit() else None,
+            dry=bool(request.query_params.get("dry")),
+        )
+
+    async def _admin_tags_post(self, request: Request) -> Response:
+        """Run one management operation: update, rename, merge or clean up."""
+        language = self.language(request)
+        identity = await self.identity(request)
+        if identity is None:
+            return self.login_redirect(request)
+        values = await self.form_values(request)
+        if not self.csrf_ok(request, identity, values):
+            return self.csrf_page(request, language, identity)
+        try:
+            form = TagAdminForm.from_values(values)
+            removed = await self._pages.apply_tag_admin(form, identity.principal)
+        except (ValidationError, ValueError):
+            page = await self._pages.admin_tags(identity.principal)
+            return self.render(
+                "admin_tags.html",
+                request,
+                title=language.gettext("web.tags.admin.title"),
+                language=language,
+                identity=identity,
+                tags=page,
+                error=language.gettext("web.tags.admin.invalid"),
+                status=422,
+            )
+        except CmsError as exc:
+            page = await self._pages.admin_tags(identity.principal)
+            return self.render(
+                "admin_tags.html",
+                request,
+                title=language.gettext("web.tags.admin.title"),
+                language=language,
+                identity=identity,
+                tags=page,
+                error=self.error_message(language, WebErrorStatus.code(exc)),
+                status=WebErrorStatus.of(exc),
+            )
+        if removed is not None:
+            return self.redirect("/admin/tags", cleaned=removed, dry=int(form.dry_run))
+        return self.redirect("/admin/tags", saved="1")
 
     async def _app_manifest(self, request: Request) -> Response:
         """The machine-readable half: the framework's ``AppManifest`` document.

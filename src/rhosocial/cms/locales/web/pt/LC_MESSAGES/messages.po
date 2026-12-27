@@ -1857,6 +1857,72 @@ msgstr "Etiquetas"
 msgid "web.tags.title"
 msgstr "Etiquetas"
 
+msgid "web.tags.admin.title"
+msgstr "Gerenciar etiquetas"
+
+msgid "web.tags.admin.intro"
+msgstr "Edite o arquivo e o SEO de uma etiqueta, renomeie-a, mescle-a em outra ou remova as etiquetas sem uso."
+
+msgid "web.tags.admin.saved"
+msgstr "Salvo."
+
+msgid "web.tags.admin.cleaned"
+msgstr "Etiquetas removidas:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "Etiquetas que seriam removidas:"
+
+msgid "web.tags.admin.invalid"
+msgstr "Essa alteração de etiqueta é inválida."
+
+msgid "web.tags.admin.slug"
+msgstr "Slug do arquivo"
+
+msgid "web.tags.admin.description"
+msgstr "Descrição"
+
+msgid "web.tags.admin.cover"
+msgstr "ID da mídia de capa"
+
+msgid "web.tags.admin.seo_title"
+msgstr "Título SEO"
+
+msgid "web.tags.admin.seo_description"
+msgstr "Descrição SEO"
+
+msgid "web.tags.admin.noindex"
+msgstr "Ocultar dos mecanismos de busca"
+
+msgid "web.tags.admin.internal"
+msgstr "Etiqueta interna (fora do índice público)"
+
+msgid "web.tags.admin.save"
+msgstr "Salvar"
+
+msgid "web.tags.admin.rename_label"
+msgstr "Nome exibido"
+
+msgid "web.tags.admin.rename"
+msgstr "Renomear"
+
+msgid "web.tags.admin.merge_target"
+msgstr "Mesclar em"
+
+msgid "web.tags.admin.merge"
+msgstr "Mesclar"
+
+msgid "web.tags.admin.cleanup"
+msgstr "Remover etiquetas sem uso"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "Remover uma etiqueta não retira nada dos artigos; apenas etiquetas sem membros são removidas."
+
+msgid "web.tags.admin.dry_run"
+msgstr "Somente relatório"
+
+msgid "web.tags.admin.empty"
+msgstr "Ainda não há etiquetas."
+
 #. English: Todas as etiquetas
 msgid "web.tags.index_title"
 msgstr "Todas as etiquetas"

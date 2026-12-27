@@ -1856,6 +1856,72 @@ msgstr "Schlagwörter"
 msgid "web.tags.title"
 msgstr "Schlagwörter"
 
+msgid "web.tags.admin.title"
+msgstr "Tags verwalten"
+
+msgid "web.tags.admin.intro"
+msgstr "Archiv- und SEO-Felder eines Tags bearbeiten, umbenennen, in ein anderes zusammenführen oder ungenutzte Tags löschen."
+
+msgid "web.tags.admin.saved"
+msgstr "Gespeichert."
+
+msgid "web.tags.admin.cleaned"
+msgstr "Gelöschte Tags:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "Tags, die gelöscht würden:"
+
+msgid "web.tags.admin.invalid"
+msgstr "Diese Tag-Änderung ist ungültig."
+
+msgid "web.tags.admin.slug"
+msgstr "Archiv-Slug"
+
+msgid "web.tags.admin.description"
+msgstr "Beschreibung"
+
+msgid "web.tags.admin.cover"
+msgstr "Cover-Medien-ID"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO-Titel"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO-Beschreibung"
+
+msgid "web.tags.admin.noindex"
+msgstr "Vor Suchmaschinen verbergen"
+
+msgid "web.tags.admin.internal"
+msgstr "Interner Tag (nicht im öffentlichen Index)"
+
+msgid "web.tags.admin.save"
+msgstr "Speichern"
+
+msgid "web.tags.admin.rename_label"
+msgstr "Anzeigename"
+
+msgid "web.tags.admin.rename"
+msgstr "Umbenennen"
+
+msgid "web.tags.admin.merge_target"
+msgstr "Zusammenführen in"
+
+msgid "web.tags.admin.merge"
+msgstr "Zusammenführen"
+
+msgid "web.tags.admin.cleanup"
+msgstr "Ungenutzte Tags löschen"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "Das Löschen eines Tags entfernt nichts aus Artikeln; nur Tags ohne Mitglieder werden gelöscht."
+
+msgid "web.tags.admin.dry_run"
+msgstr "Nur Bericht"
+
+msgid "web.tags.admin.empty"
+msgstr "Noch keine Tags."
+
 #. English: Alle Schlagwörter
 msgid "web.tags.index_title"
 msgstr "Alle Schlagwörter"

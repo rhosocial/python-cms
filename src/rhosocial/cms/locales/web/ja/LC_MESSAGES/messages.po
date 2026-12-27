@@ -1837,6 +1837,72 @@ msgstr "タグ"
 msgid "web.tags.title"
 msgstr "タグ"
 
+msgid "web.tags.admin.title"
+msgstr "タグの管理"
+
+msgid "web.tags.admin.intro"
+msgstr "タグのアーカイブと SEO を編集し、名前の変更、別タグへの統合、未使用タグの削除を行えます。"
+
+msgid "web.tags.admin.saved"
+msgstr "保存しました。"
+
+msgid "web.tags.admin.cleaned"
+msgstr "削除したタグ:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "削除されるタグ:"
+
+msgid "web.tags.admin.invalid"
+msgstr "タグの変更は無効です。"
+
+msgid "web.tags.admin.slug"
+msgstr "アーカイブ slug"
+
+msgid "web.tags.admin.description"
+msgstr "説明"
+
+msgid "web.tags.admin.cover"
+msgstr "カバー画像 ID"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO タイトル"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO 説明"
+
+msgid "web.tags.admin.noindex"
+msgstr "検索エンジンから隠す"
+
+msgid "web.tags.admin.internal"
+msgstr "内部タグ（公開インデックスに出さない）"
+
+msgid "web.tags.admin.save"
+msgstr "保存"
+
+msgid "web.tags.admin.rename_label"
+msgstr "表示名"
+
+msgid "web.tags.admin.rename"
+msgstr "名前を変更"
+
+msgid "web.tags.admin.merge_target"
+msgstr "統合先"
+
+msgid "web.tags.admin.merge"
+msgstr "統合"
+
+msgid "web.tags.admin.cleanup"
+msgstr "未使用タグを削除"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "タグを削除しても記事からは何も除かれません。メンバーのないタグだけが削除されます。"
+
+msgid "web.tags.admin.dry_run"
+msgstr "レポートのみ"
+
+msgid "web.tags.admin.empty"
+msgstr "タグはまだありません。"
+
 #. English: すべてのタグ
 msgid "web.tags.index_title"
 msgstr "すべてのタグ"

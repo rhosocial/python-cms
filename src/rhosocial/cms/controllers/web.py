@@ -49,6 +49,7 @@ from ..adapters.web.forms import (
     RestoreForm,
     ShareForm,
     SuggestionDecisionForm,
+    TagAdminForm,
     TagsForm,
 )
 from ..container import Services
@@ -168,6 +169,9 @@ from ..inputs import (
     SuggestionListInput,
     SuggestionRejectInput,
     TagListInput,
+    TagMergeInput,
+    TagRenameInput,
+    TagUpdateInput,
     UnpublishInput,
 )
 from ..media import BlockMedia, MediaRegistry, MediaUnavailableError
@@ -276,6 +280,14 @@ class WebTagsPage(BaseModel):
 
     items: tuple[WebTagSummary, ...]
     truncated: bool = False
+
+
+class WebAdminTagsPage(BaseModel):
+    """The vocabulary management page: every live tag, editable in place."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
+
+    items: tuple[TagView, ...]
 
 
 class WebTagPage(BaseModel):
@@ -1466,6 +1478,61 @@ class WebPagesController:
         except ValueError:
             return await self.tag_by_slug(reference, principal, page=page)
         return await self.tag_page(tag_id, principal, page=page)
+
+    async def admin_tags(self, principal: Principal | None) -> WebAdminTagsPage:
+        """Every live tag, with the viewer-admitted count, for management."""
+        viewer = (
+            self.viewer(principal) if principal is not None else Viewer(subject=self.PUBLIC_READER)
+        )
+        listing = await self._services.tags.list(
+            TagListInput(limit=100, include_empty=True),
+            viewer=viewer,
+        )
+        return WebAdminTagsPage(items=listing.items)
+
+    async def apply_tag_admin(self, form: TagAdminForm, principal: Principal | None) -> int | None:
+        """Run one vocabulary management operation the page submitted.
+
+        Returns the number of tags a cleanup removed (or would remove), and
+        ``None`` for the operations that do not report a count.
+        """
+        if principal is None:
+            raise ValueError("managing the vocabulary needs a signed-in user")
+        actor = principal.subject
+        if form.operation == "update":
+            if form.tag_id is None:
+                raise ValueError("the update operation needs a tag id")
+            await self._services.tags.update(
+                TagUpdateInput(
+                    tag_id=form.tag_id,
+                    slug=form.slug,
+                    description=form.description,
+                    cover_media_id=form.cover_media_id,
+                    seo_title=form.seo_title,
+                    seo_description=form.seo_description,
+                    noindex=form.noindex,
+                    is_internal=form.is_internal,
+                ),
+                actor=actor,
+            )
+            return None
+        if form.operation == "rename":
+            if form.tag_id is None or form.name is None:
+                raise ValueError("the rename operation needs a tag id and a name")
+            await self._services.tags.rename(
+                TagRenameInput(tag_id=form.tag_id, name=form.name),
+                actor=actor,
+            )
+            return None
+        if form.operation == "merge":
+            if form.tag_id is None or form.target_id is None:
+                raise ValueError("the merge operation needs a source and a target")
+            await self._services.tags.merge(
+                TagMergeInput(source_tag_id=form.tag_id, target_tag_id=form.target_id),
+                actor=actor,
+            )
+            return None
+        return await self._services.tags.cleanup(dry_run=form.dry_run)
 
     async def autocomplete(
         self,

@@ -9,6 +9,7 @@ Keycloak, like every other Web shell test.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -454,3 +455,115 @@ class TestRightToLeft:
         for physical in ("left:", "right:", "margin-left", "margin-right"):
             assert physical not in css
         assert "margin-inline" in css or "margin-block" in css
+
+
+class TestAdminTags:
+    """The management page edits, renames and merges the vocabulary."""
+
+    async def test_anonymous_management_is_a_login_redirect(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                page = await client.get(f"{shell.base}/admin/tags")
+        assert page.status_code == 303
+        assert "/auth/login" in page.headers["location"]
+
+    async def test_the_page_lists_every_tag_with_its_archive_fields(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                await Tagged.create(shell, client, tags=("Rust", "cms"))
+                page = await client.get(f"{shell.base}/admin/tags", cookies=shell.cookies())
+        assert page.status_code == 200
+        assert "data-tag-admin" in page.text
+        assert "Rust" in page.text and "cms" in page.text
+        assert 'name="slug"' in page.text
+        assert 'name="operation" value="rename"' in page.text
+        assert 'name="operation" value="merge"' in page.text
+        assert 'name="operation" value="cleanup"' in page.text
+        assert CSRF_ALICE in page.text
+
+    async def test_an_update_sets_the_archive_and_the_slug_answers(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                await Tagged.create(shell, client, tags=("Rust",))
+                management = await client.get(f"{shell.base}/admin/tags", cookies=shell.cookies())
+                found = re.search(r'data-tag-id="([^"]+)">\s*<h2>Rust', management.text)
+                assert found is not None
+                submitted = await client.post(
+                    f"{shell.base}/admin/tags",
+                    data={
+                        "csrf_token": CSRF_ALICE,
+                        "operation": "update",
+                        "tag_id": found.group(1),
+                        "slug": "rust-lang",
+                        "description": "Systems language",
+                        "seo_title": "Rust notes",
+                        "seo_description": "Everything about Rust",
+                        "noindex": "1",
+                    },
+                    cookies=shell.cookies(),
+                )
+                archive = await client.get(f"{shell.base}/tags/rust-lang", cookies=shell.cookies())
+        assert submitted.status_code == 303
+        assert "saved=1" in submitted.headers["location"]
+        assert archive.status_code == 200
+        assert "Systems language" in archive.text
+        assert 'name="robots" content="noindex"' in archive.text
+        assert 'property="og:title" content="Rust notes"' in archive.text
+        assert 'rel="canonical" href="https://cms.example.com/tags/rust-lang"' in archive.text
+
+    async def test_a_rename_changes_the_display_name_but_not_the_slug(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                await Tagged.create(shell, client, tags=("Rust",))
+                management = await client.get(f"{shell.base}/admin/tags", cookies=shell.cookies())
+                found = re.search(r'data-tag-id="([^"]+)">\s*<h2>Rust', management.text)
+                assert found is not None
+                submitted = await client.post(
+                    f"{shell.base}/admin/tags",
+                    data={
+                        "csrf_token": CSRF_ALICE,
+                        "operation": "rename",
+                        "tag_id": found.group(1),
+                        "name": "Rustlang",
+                    },
+                    cookies=shell.cookies(),
+                )
+                index = await client.get(f"{shell.base}/tags", cookies=shell.cookies())
+                archive = await client.get(f"{shell.base}/tags/rust", cookies=shell.cookies())
+        assert submitted.status_code == 303
+        assert "Rustlang" in index.text
+        assert archive.status_code == 200
+        assert "Rustlang" in archive.text
+
+    async def test_a_merge_leaves_the_source_out_of_the_index(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                await Tagged.create(shell, client, tags=("old", "new"))
+                management = await client.get(f"{shell.base}/admin/tags", cookies=shell.cookies())
+                source = re.search(r'data-tag-id="([^"]+)">\s*<h2>old', management.text)
+                target = re.search(r'data-tag-id="([^"]+)">\s*<h2>new', management.text)
+                assert source is not None and target is not None
+                submitted = await client.post(
+                    f"{shell.base}/admin/tags",
+                    data={
+                        "csrf_token": CSRF_ALICE,
+                        "operation": "merge",
+                        "tag_id": source.group(1),
+                        "target_id": target.group(1),
+                    },
+                    cookies=shell.cookies(),
+                )
+                index = await client.get(f"{shell.base}/tags", cookies=shell.cookies())
+        assert submitted.status_code == 303
+        assert "new" in index.text
+        assert ">old<" not in index.text

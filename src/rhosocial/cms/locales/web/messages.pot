@@ -1831,6 +1831,72 @@ msgstr ""
 msgid "web.tags.title"
 msgstr ""
 
+msgid "web.tags.admin.title"
+msgstr ""
+
+msgid "web.tags.admin.intro"
+msgstr ""
+
+msgid "web.tags.admin.saved"
+msgstr ""
+
+msgid "web.tags.admin.cleaned"
+msgstr ""
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr ""
+
+msgid "web.tags.admin.invalid"
+msgstr ""
+
+msgid "web.tags.admin.slug"
+msgstr ""
+
+msgid "web.tags.admin.description"
+msgstr ""
+
+msgid "web.tags.admin.cover"
+msgstr ""
+
+msgid "web.tags.admin.seo_title"
+msgstr ""
+
+msgid "web.tags.admin.seo_description"
+msgstr ""
+
+msgid "web.tags.admin.noindex"
+msgstr ""
+
+msgid "web.tags.admin.internal"
+msgstr ""
+
+msgid "web.tags.admin.save"
+msgstr ""
+
+msgid "web.tags.admin.rename_label"
+msgstr ""
+
+msgid "web.tags.admin.rename"
+msgstr ""
+
+msgid "web.tags.admin.merge_target"
+msgstr ""
+
+msgid "web.tags.admin.merge"
+msgstr ""
+
+msgid "web.tags.admin.cleanup"
+msgstr ""
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr ""
+
+msgid "web.tags.admin.dry_run"
+msgstr ""
+
+msgid "web.tags.admin.empty"
+msgstr ""
+
 #. English: All tags
 msgid "web.tags.index_title"
 msgstr ""

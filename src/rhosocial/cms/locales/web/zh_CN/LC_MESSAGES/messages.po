@@ -1830,6 +1830,72 @@ msgstr "标签"
 msgid "web.tags.title"
 msgstr "标签"
 
+msgid "web.tags.admin.title"
+msgstr "管理标签"
+
+msgid "web.tags.admin.intro"
+msgstr "编辑标签的归档与 SEO 信息、重命名、合并到另一个标签，或删除未使用的标签。"
+
+msgid "web.tags.admin.saved"
+msgstr "已保存。"
+
+msgid "web.tags.admin.cleaned"
+msgstr "已删除的标签："
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "将删除的标签："
+
+msgid "web.tags.admin.invalid"
+msgstr "该标签修改无效。"
+
+msgid "web.tags.admin.slug"
+msgstr "归档 slug"
+
+msgid "web.tags.admin.description"
+msgstr "描述"
+
+msgid "web.tags.admin.cover"
+msgstr "封面媒体 ID"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO 标题"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO 描述"
+
+msgid "web.tags.admin.noindex"
+msgstr "不参与搜索引擎收录"
+
+msgid "web.tags.admin.internal"
+msgstr "内部标签（不出现在公开索引）"
+
+msgid "web.tags.admin.save"
+msgstr "保存"
+
+msgid "web.tags.admin.rename_label"
+msgstr "显示名称"
+
+msgid "web.tags.admin.rename"
+msgstr "重命名"
+
+msgid "web.tags.admin.merge_target"
+msgstr "合并到"
+
+msgid "web.tags.admin.merge"
+msgstr "合并"
+
+msgid "web.tags.admin.cleanup"
+msgstr "删除未使用的标签"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "删除标签不会改动文章；只删除没有成员的标签。"
+
+msgid "web.tags.admin.dry_run"
+msgstr "仅报告"
+
+msgid "web.tags.admin.empty"
+msgstr "暂无标签。"
+
 #. English: 全部标签
 msgid "web.tags.index_title"
 msgstr "全部标签"

@@ -1845,6 +1845,72 @@ msgstr "Теги"
 msgid "web.tags.title"
 msgstr "Теги"
 
+msgid "web.tags.admin.title"
+msgstr "Управление тегами"
+
+msgid "web.tags.admin.intro"
+msgstr "Изменяйте архив и SEO тега, переименовывайте его, объединяйте с другим или удаляйте неиспользуемые теги."
+
+msgid "web.tags.admin.saved"
+msgstr "Сохранено."
+
+msgid "web.tags.admin.cleaned"
+msgstr "Удалённые теги:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "Теги, которые будут удалены:"
+
+msgid "web.tags.admin.invalid"
+msgstr "Недопустимое изменение тега."
+
+msgid "web.tags.admin.slug"
+msgstr "Слаг архива"
+
+msgid "web.tags.admin.description"
+msgstr "Описание"
+
+msgid "web.tags.admin.cover"
+msgstr "Идентификатор обложки"
+
+msgid "web.tags.admin.seo_title"
+msgstr "SEO-заголовок"
+
+msgid "web.tags.admin.seo_description"
+msgstr "SEO-описание"
+
+msgid "web.tags.admin.noindex"
+msgstr "Скрыть от поисковых систем"
+
+msgid "web.tags.admin.internal"
+msgstr "Внутренний тег (не в публичном индексе)"
+
+msgid "web.tags.admin.save"
+msgstr "Сохранить"
+
+msgid "web.tags.admin.rename_label"
+msgstr "Отображаемое имя"
+
+msgid "web.tags.admin.rename"
+msgstr "Переименовать"
+
+msgid "web.tags.admin.merge_target"
+msgstr "Объединить с"
+
+msgid "web.tags.admin.merge"
+msgstr "Объединить"
+
+msgid "web.tags.admin.cleanup"
+msgstr "Удалить неиспользуемые теги"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "Удаление тега не затрагивает статьи; удаляются только теги без членов."
+
+msgid "web.tags.admin.dry_run"
+msgstr "Только отчёт"
+
+msgid "web.tags.admin.empty"
+msgstr "Тегов пока нет."
+
 #. English: Все теги
 msgid "web.tags.index_title"
 msgstr "Все теги"

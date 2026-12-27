@@ -1856,6 +1856,72 @@ msgstr "الوسوم"
 msgid "web.tags.title"
 msgstr "الوسوم"
 
+msgid "web.tags.admin.title"
+msgstr "إدارة الوسوم"
+
+msgid "web.tags.admin.intro"
+msgstr "عدّل أرشيف الوسم وبيانات SEO، أو أعد تسميته، أو ادمجه في وسم آخر، أو احذف الوسوم غير المستخدمة."
+
+msgid "web.tags.admin.saved"
+msgstr "تم الحفظ."
+
+msgid "web.tags.admin.cleaned"
+msgstr "الوسوم المحذوفة:"
+
+msgid "web.tags.admin.cleaned_dry"
+msgstr "الوسوم التي ستُحذف:"
+
+msgid "web.tags.admin.invalid"
+msgstr "تعديل الوسم غير صالح."
+
+msgid "web.tags.admin.slug"
+msgstr "مسار الأرشيف"
+
+msgid "web.tags.admin.description"
+msgstr "الوصف"
+
+msgid "web.tags.admin.cover"
+msgstr "معرّف وسائط الغلاف"
+
+msgid "web.tags.admin.seo_title"
+msgstr "عنوان SEO"
+
+msgid "web.tags.admin.seo_description"
+msgstr "وصف SEO"
+
+msgid "web.tags.admin.noindex"
+msgstr "إخفاء عن محركات البحث"
+
+msgid "web.tags.admin.internal"
+msgstr "وسم داخلي (لا يظهر في الفهرس العام)"
+
+msgid "web.tags.admin.save"
+msgstr "حفظ"
+
+msgid "web.tags.admin.rename_label"
+msgstr "الاسم المعروض"
+
+msgid "web.tags.admin.rename"
+msgstr "إعادة تسمية"
+
+msgid "web.tags.admin.merge_target"
+msgstr "الدمج في"
+
+msgid "web.tags.admin.merge"
+msgstr "دمج"
+
+msgid "web.tags.admin.cleanup"
+msgstr "حذف الوسوم غير المستخدمة"
+
+msgid "web.tags.admin.cleanup_hint"
+msgstr "حذف وسم لا يزيل شيئًا من المقالات؛ تُحذف الوسوم بلا أعضاء فقط."
+
+msgid "web.tags.admin.dry_run"
+msgstr "تقرير فقط"
+
+msgid "web.tags.admin.empty"
+msgstr "لا توجد وسوم بعد."
+
 #. English: كل الوسوم
 msgid "web.tags.index_title"
 msgstr "كل الوسوم"
