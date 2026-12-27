@@ -487,6 +487,10 @@ class BlockEditorForm(BaseModel):
     new_url: str | None = None
     new_embed_title: str | None = None
     new_layout: GroupLayout = GroupLayout.STACK
+    new_listing_source: str = "articles"
+    new_listing_sort: str = "newest"
+    new_listing_limit: int = 10
+    new_listing_layout: str = "list"
     new_title: str = ""
     new_display_name: str = ""
     new_transcript: str | None = None
@@ -593,6 +597,23 @@ class BlockEditorForm(BaseModel):
         level = self.new_level
         if level is None and self.new_type == "heading":
             level = 2
+        extra = self.carry_extra(
+            {},
+            row_type=self.new_type,
+            lang=self.new_lang,
+            table_caption=self.new_table_caption,
+            transcript=self.new_transcript,
+            speech=self.new_speech,
+            description=self.new_description,
+            alternative_id=self.new_alternative_id,
+        )
+        if self.new_type == "listing":
+            extra["spec"] = {
+                "source": self.new_listing_source,
+                "sort": self.new_listing_sort,
+                "limit": self.new_listing_limit,
+                "layout": self.new_listing_layout,
+            }
         return BlockRow(
             id=block_id,
             type=self.new_type,
@@ -601,16 +622,7 @@ class BlockEditorForm(BaseModel):
                 if self.new_type in (*self.TEXT_TYPES, "card")
                 else ""
             ),
-            extra=self.carry_extra(
-                {},
-                row_type=self.new_type,
-                lang=self.new_lang,
-                table_caption=self.new_table_caption,
-                transcript=self.new_transcript,
-                speech=self.new_speech,
-                description=self.new_description,
-                alternative_id=self.new_alternative_id,
-            ),
+            extra=extra,
             level=level,
             language=self.new_language,
             lang=self.new_lang,
@@ -838,6 +850,10 @@ class BlockEditorForm(BaseModel):
             new_url=cls.parse_optional(FormValues.one(values, "new_url")),
             new_embed_title=cls.parse_optional(FormValues.one(values, "new_embed_title")),
             new_layout=GroupLayout(FormValues.one(values, "new_layout") or GroupLayout.STACK),
+            new_listing_source=FormValues.one(values, "new_listing_source", "articles"),
+            new_listing_sort=FormValues.one(values, "new_listing_sort", "newest"),
+            new_listing_limit=cls.parse_int(FormValues.one(values, "new_listing_limit")) or 10,
+            new_listing_layout=FormValues.one(values, "new_listing_layout", "list"),
             new_title=FormValues.one(values, "new_title"),
             new_display_name=FormValues.one(values, "new_display_name"),
             new_transcript=cls.parse_optional(FormValues.one(values, "new_transcript")),

@@ -1743,6 +1743,24 @@ class CmsWebSurface:
             return self.error_page(request, exc, language=language, identity=identity, status=404)
         listings = await self.listings_for(page.version.blocks, principal)
         canonical = self._container.site.url(f"documents/{page.document.id}")
+        blocks_html = self.numbered_renderer(
+            page.version.blocks,
+            page.media_urls,
+            page.document.language,
+            listings=listings,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        ).render_blocks(page.version.blocks)
+        if page.document.kind == "page":
+            return self.render(
+                "page.html",
+                request,
+                title=page.document.title,
+                language=language,
+                identity=identity,
+                page=page,
+                canonical=canonical,
+                blocks_html=blocks_html,
+            )
         return self.render(
             "document.html",
             request,
@@ -1761,13 +1779,7 @@ class CmsWebSurface:
                 subject=page.version.created_by,
                 identity=identity,
             ),
-            blocks_html=self.numbered_renderer(
-                page.version.blocks,
-                page.media_urls,
-                page.document.language,
-                listings=listings,
-                transcript_label=language.gettext("web.blocks.transcript"),
-            ).render_blocks(page.version.blocks),
+            blocks_html=blocks_html,
         )
 
     async def _locale(self, request: Request) -> Response:
@@ -1958,6 +1970,24 @@ class CmsWebSurface:
             identity.principal if identity is not None else None,
         )
         canonical = self._container.site.url(f"documents/{page.document.id}")
+        blocks_html = self.numbered_renderer(
+            page.version.blocks,
+            page.media_urls,
+            page.document.language,
+            listings=listings,
+            transcript_label=language.gettext("web.blocks.transcript"),
+        ).render_blocks(page.version.blocks)
+        if page.document.kind == "page":
+            return self.render(
+                "page.html",
+                request,
+                title=page.document.title,
+                language=language,
+                identity=identity,
+                page=page,
+                canonical=canonical,
+                blocks_html=blocks_html,
+            )
         return self.render(
             "document.html",
             request,
@@ -1976,13 +2006,7 @@ class CmsWebSurface:
                 subject=page.version.created_by,
                 identity=identity,
             ),
-            blocks_html=self.numbered_renderer(
-                page.version.blocks,
-                page.media_urls,
-                page.document.language,
-                listings=listings,
-                transcript_label=language.gettext("web.blocks.transcript"),
-            ).render_blocks(page.version.blocks),
+            blocks_html=blocks_html,
         )
 
     async def listings_for(

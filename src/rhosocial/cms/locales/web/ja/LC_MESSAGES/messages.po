@@ -201,6 +201,42 @@ msgstr "箇条書き"
 msgid "web.blocks.list_items"
 msgstr "リスト項目（1 行に 1 項目）"
 
+msgid "web.blocks.listing_source"
+msgstr "リストのソース"
+
+msgid "web.blocks.listing_articles"
+msgstr "記事"
+
+msgid "web.blocks.listing_collections"
+msgstr "コレクション"
+
+msgid "web.blocks.listing_tags"
+msgstr "タグ"
+
+msgid "web.blocks.listing_sort"
+msgstr "並び順"
+
+msgid "web.blocks.listing_newest"
+msgstr "新しい順"
+
+msgid "web.blocks.listing_title"
+msgstr "タイトル順"
+
+msgid "web.blocks.listing_limit"
+msgstr "件数"
+
+msgid "web.blocks.listing_layout"
+msgstr "レイアウト"
+
+msgid "web.blocks.listing_list"
+msgstr "リスト"
+
+msgid "web.blocks.listing_cards"
+msgstr "カード"
+
+msgid "web.blocks.listing_grid"
+msgstr "グリッド"
+
 #. English: Numbered
 msgid "web.blocks.list_numbered"
 msgstr "番号付き"

@@ -578,6 +578,42 @@ msgstr "编号"
 msgid "web.blocks.list_items"
 msgstr "列表项（每行一项）"
 
+msgid "web.blocks.listing_source"
+msgstr "列表来源"
+
+msgid "web.blocks.listing_articles"
+msgstr "文章"
+
+msgid "web.blocks.listing_collections"
+msgstr "集合"
+
+msgid "web.blocks.listing_tags"
+msgstr "标签"
+
+msgid "web.blocks.listing_sort"
+msgstr "排序"
+
+msgid "web.blocks.listing_newest"
+msgstr "最新"
+
+msgid "web.blocks.listing_title"
+msgstr "按标题"
+
+msgid "web.blocks.listing_limit"
+msgstr "数量"
+
+msgid "web.blocks.listing_layout"
+msgstr "布局"
+
+msgid "web.blocks.listing_list"
+msgstr "列表"
+
+msgid "web.blocks.listing_cards"
+msgstr "卡片"
+
+msgid "web.blocks.listing_grid"
+msgstr "网格"
+
 #. English: Header cells (separated by |)
 msgid "web.blocks.table_header"
 msgstr "表头单元格（以 | 分隔）"

@@ -203,6 +203,42 @@ msgstr "Com marcadores"
 msgid "web.blocks.list_items"
 msgstr "Itens da lista (um por linha)"
 
+msgid "web.blocks.listing_source"
+msgstr "Origem da lista"
+
+msgid "web.blocks.listing_articles"
+msgstr "Artigos"
+
+msgid "web.blocks.listing_collections"
+msgstr "Coleções"
+
+msgid "web.blocks.listing_tags"
+msgstr "Etiquetas"
+
+msgid "web.blocks.listing_sort"
+msgstr "Ordem"
+
+msgid "web.blocks.listing_newest"
+msgstr "Mais recentes"
+
+msgid "web.blocks.listing_title"
+msgstr "Por título"
+
+msgid "web.blocks.listing_limit"
+msgstr "Quantidade"
+
+msgid "web.blocks.listing_layout"
+msgstr "Layout"
+
+msgid "web.blocks.listing_list"
+msgstr "Lista"
+
+msgid "web.blocks.listing_cards"
+msgstr "Cartões"
+
+msgid "web.blocks.listing_grid"
+msgstr "Grelha"
+
 #. English: Numbered
 msgid "web.blocks.list_numbered"
 msgstr "Numerada"

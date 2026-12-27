@@ -325,6 +325,29 @@
             <label class="field" data-new-field="list"><span>{{ gettext("web.blocks.list_items") }}</span>
               <textarea class="textarea" name="new_items" rows="2"></textarea>
             </label>
+            <label class="field" data-new-field="listing"><span>{{ gettext("web.blocks.listing_source") }}</span>
+              <select class="select" name="new_listing_source">
+                <option value="articles">{{ gettext("web.blocks.listing_articles") }}</option>
+                <option value="collections">{{ gettext("web.blocks.listing_collections") }}</option>
+                <option value="tags">{{ gettext("web.blocks.listing_tags") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="listing"><span>{{ gettext("web.blocks.listing_sort") }}</span>
+              <select class="select" name="new_listing_sort">
+                <option value="newest">{{ gettext("web.blocks.listing_newest") }}</option>
+                <option value="title">{{ gettext("web.blocks.listing_title") }}</option>
+              </select>
+            </label>
+            <label class="field" data-new-field="listing"><span>{{ gettext("web.blocks.listing_limit") }}</span>
+              <input class="input" type="number" name="new_listing_limit" min="1" max="50" value="10">
+            </label>
+            <label class="field" data-new-field="listing"><span>{{ gettext("web.blocks.listing_layout") }}</span>
+              <select class="select" name="new_listing_layout">
+                <option value="list">{{ gettext("web.blocks.listing_list") }}</option>
+                <option value="cards">{{ gettext("web.blocks.listing_cards") }}</option>
+                <option value="grid">{{ gettext("web.blocks.listing_grid") }}</option>
+              </select>
+            </label>
             <label class="field" data-new-field="table"><span>{{ gettext("web.blocks.table_source") }}</span>
               <textarea class="textarea" name="new_table_source" rows="4" spellcheck="false" placeholder="{{ gettext("web.blocks.table_source_example_columns") }}&#10;{{ gettext("web.blocks.table_source_example_row") }}"></textarea>
             </label>

@@ -362,6 +362,36 @@ class TestBlockOperations:
         assert removed is not None
         assert [block.text for block in removed.blocks.root] == ["A", "A", "C"]
 
+    async def test_insert_a_listing_block_from_the_palette(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                created = await Editor.create(shell, client, BlockList.empty())
+                document_id = created["document"]["id"]
+                response = await Editor.submit(
+                    shell,
+                    client,
+                    document_id,
+                    BlockList.empty(),
+                    operation="insert",
+                    insert_position="0",
+                    new_type="listing",
+                    new_listing_source="articles",
+                    new_listing_sort="title",
+                    new_listing_limit="3",
+                    new_listing_layout="cards",
+                )
+                draft = await Editor.draft(shell, document_id)
+        assert response.status_code == 303
+        assert draft is not None
+        block = tuple(draft.blocks.blocks())[0]
+        assert block.type == "listing"
+        assert block.spec.source.value == "articles"
+        assert block.spec.sort.value == "title"
+        assert block.spec.limit == 3
+        assert block.spec.layout.value == "cards"
+
     async def test_insert_every_palette_type_without_duplicates(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

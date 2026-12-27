@@ -98,6 +98,7 @@ from ..domain import (
     IssuedSession,
     LatexBlock,
     ListBlock,
+    ListingBlock,
     Locale,
     MarkdownBlock,
     MermaidBlock,
@@ -809,6 +810,7 @@ class BlockEditor:
         "document": DocumentBlock,
         "chemistry": ChemistryBlock,
         "card": CardBlock,
+        "listing": ListingBlock,
         "divider": DividerBlock,
         "embed": EmbedBlock,
         "group": GroupBlock,
@@ -851,6 +853,8 @@ class BlockEditor:
         if block_class is None:
             raise ValueError(f"unsupported block type {row.type!r}")
         payload: dict[str, object] = {"id": row.id, "type": row.type, **row.extra}
+        if row.type == "listing" and "spec" not in payload:
+            payload["spec"] = {"source": "articles", "limit": 10}
         cls._place(payload, row)
         cls._style(payload, row)
         if row.type in BlockEditorForm.TEXT_TYPES:

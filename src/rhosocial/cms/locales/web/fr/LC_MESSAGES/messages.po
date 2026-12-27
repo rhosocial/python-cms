@@ -586,6 +586,42 @@ msgstr "Numérotée"
 msgid "web.blocks.list_items"
 msgstr "Éléments de liste (un par ligne)"
 
+msgid "web.blocks.listing_source"
+msgstr "Source de la liste"
+
+msgid "web.blocks.listing_articles"
+msgstr "Articles"
+
+msgid "web.blocks.listing_collections"
+msgstr "Collections"
+
+msgid "web.blocks.listing_tags"
+msgstr "Étiquettes"
+
+msgid "web.blocks.listing_sort"
+msgstr "Tri"
+
+msgid "web.blocks.listing_newest"
+msgstr "Plus récents"
+
+msgid "web.blocks.listing_title"
+msgstr "Par titre"
+
+msgid "web.blocks.listing_limit"
+msgstr "Nombre"
+
+msgid "web.blocks.listing_layout"
+msgstr "Disposition"
+
+msgid "web.blocks.listing_list"
+msgstr "Liste"
+
+msgid "web.blocks.listing_cards"
+msgstr "Cartes"
+
+msgid "web.blocks.listing_grid"
+msgstr "Grille"
+
 #. English: Header cells (separated by |)
 msgid "web.blocks.table_header"
 msgstr "Cellules d'en-tête (séparées par |)"

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# src/rhosocial/cms/adapters/web/templates/page.html #}
+{% block head %}
+<link rel="stylesheet" href="{{ links.url('/web-assets/content.css') }}">
+<link rel="stylesheet" href="{{ links.url('/web-assets/tags.css') }}">
+<link rel="canonical" href="{{ canonical }}">
+{% endblock %}
+{% block content %}
+<main class="cms-page" data-page-kind="page" data-page-layout="{{ page.document.layout }}">
+{{ blocks_html | safe }}
+</main>
+{% endblock %}

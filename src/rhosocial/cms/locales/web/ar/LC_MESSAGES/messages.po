@@ -589,6 +589,42 @@ msgstr "مرقّم"
 msgid "web.blocks.list_items"
 msgstr "عناصر القائمة (عنصر في كل سطر)"
 
+msgid "web.blocks.listing_source"
+msgstr "مصدر القائمة"
+
+msgid "web.blocks.listing_articles"
+msgstr "المقالات"
+
+msgid "web.blocks.listing_collections"
+msgstr "المجموعات"
+
+msgid "web.blocks.listing_tags"
+msgstr "الوسوم"
+
+msgid "web.blocks.listing_sort"
+msgstr "الترتيب"
+
+msgid "web.blocks.listing_newest"
+msgstr "الأحدث"
+
+msgid "web.blocks.listing_title"
+msgstr "حسب العنوان"
+
+msgid "web.blocks.listing_limit"
+msgstr "العدد"
+
+msgid "web.blocks.listing_layout"
+msgstr "التخطيط"
+
+msgid "web.blocks.listing_list"
+msgstr "قائمة"
+
+msgid "web.blocks.listing_cards"
+msgstr "بطاقات"
+
+msgid "web.blocks.listing_grid"
+msgstr "شبكة"
+
 #. English: Header cells (separated by |)
 msgid "web.blocks.table_header"
 msgstr "خلايا الرأس (مفصولة بـ |)"
