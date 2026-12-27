@@ -1449,10 +1449,12 @@ class ActiveRecordSearchRepository(SearchRepository):
     def candidate(cls, row: Mapping[str, Any]) -> SearchCandidate:
         """Map one SQL row into the domain candidate."""
         score = float(row.get("rank_score") or 0.0)
+        raw = row.get("headline")
+        # pgroonga's snippet function returns text[]; the page shows one fragment.
+        if isinstance(raw, (list, tuple)):
+            raw = raw[0] if raw else ""
         headline = (
-            str(row.get("headline") or "")
-            .replace('<span class="keyword">', "<mark>")
-            .replace("</span>", "</mark>")
+            str(raw or "").replace('<span class="keyword">', "<mark>").replace("</span>", "</mark>")
         )
         return SearchCandidate(
             document=SearchDocument(

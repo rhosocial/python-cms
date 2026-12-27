@@ -1172,7 +1172,7 @@ class TestPgRoongaQuery:
                 "title": "五次方程",
                 "updated_at": Times.EDIT,
                 "rank_score": 70.0,
-                "headline": '五次方程 <span class="keyword">伽罗瓦</span> 与群论',
+                "headline": ['五次方程 <span class="keyword">伽罗瓦</span> 与群论'],
             }
         )
         assert candidate.headline == "五次方程 <mark>伽罗瓦</mark> 与群论"
