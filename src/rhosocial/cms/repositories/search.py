@@ -532,7 +532,11 @@ class LexicalSearchQuery:
 
     @classmethod
     def pgroonga_headline(cls, dialect: Any, request: SearchRequest) -> Any:
-        """The bounded snippet with pgroonga's own keyword marks."""
+        """The bounded snippet with pgroonga's own keyword marks.
+
+        The width is the third server parameter; the factory states it by name
+        (``width => 200``), so the call does not rely on positional order.
+        """
         return pgroonga_snippet_html(
             dialect,
             ConcatenationOperation(
@@ -543,6 +547,7 @@ class LexicalSearchQuery:
                 Column(dialect, "body", "s"),
             ),
             [request.text],
+            width=200,
         )
 
     @classmethod

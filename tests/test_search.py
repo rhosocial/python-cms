@@ -1149,6 +1149,9 @@ class TestPgRoongaQuery:
         assert '"s"."index_text" &@~' in statement_sql
         assert "pgroonga_score" in lowered
         assert "pgroonga_snippet_html" in lowered
+        # The optional width is stated by name, not by position.
+        assert "width => %s" in statement_sql
+        assert 200 in statement_params
         # The weights live in the projected text, not in a SQL literal.
         assert "weights =>" not in statement_sql
         assert "伽罗瓦" in statement_params
