@@ -160,6 +160,10 @@ class EditingSession(BaseModel):
     #: session stays open, so a later browser may still take it over.
     IDLE_AFTER: ClassVar[timedelta] = timedelta(minutes=30)
 
+    #: An open or stale session untouched this long is abandoned on the next
+    #: read: its draft is dropped and the row becomes history.
+    EXPIRE_AFTER: ClassVar[timedelta] = timedelta(days=7)
+
     id: UUID
     document_id: UUID
     base_version_id: UUID | None = None

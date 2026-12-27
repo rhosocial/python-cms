@@ -2940,9 +2940,9 @@ msgstr "Pré-visualização da cópia de trabalho"
 msgid "web.editor.session_preview_hint"
 msgstr "Pré-visualização somente leitura: esta cópia de trabalho está retida por outra sessão de navegador. Assuma-a para continuar editando."
 
-msgid "web.editor.session_preview_empty"
-msgstr "Esta sessão ainda não salvou automaticamente uma cópia de trabalho."
-
 msgid "web.editor.session_preview_back"
 msgstr "Voltar às sessões"
+
+msgid "web.editor.session_history"
+msgstr "Sessões anteriores (%(count)s)"
 

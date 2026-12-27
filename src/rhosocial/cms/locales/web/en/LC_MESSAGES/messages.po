@@ -2926,9 +2926,9 @@ msgstr "Working copy preview"
 msgid "web.editor.session_preview_hint"
 msgstr "Read-only preview: this working copy is held by another browser session. Take it over to continue editing."
 
-msgid "web.editor.session_preview_empty"
-msgstr "This session has not autosaved a working copy yet."
-
 msgid "web.editor.session_preview_back"
 msgstr "Back to sessions"
+
+msgid "web.editor.session_history"
+msgstr "Earlier sessions (%(count)s)"
 

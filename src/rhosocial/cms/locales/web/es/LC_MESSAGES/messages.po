@@ -2933,9 +2933,9 @@ msgstr "Vista previa de la copia de trabajo"
 msgid "web.editor.session_preview_hint"
 msgstr "Vista previa de solo lectura: esta copia de trabajo la mantiene otra sesión de navegador. Tómala para seguir editando."
 
-msgid "web.editor.session_preview_empty"
-msgstr "Esta sesión aún no ha guardado automáticamente una copia de trabajo."
-
 msgid "web.editor.session_preview_back"
 msgstr "Volver a las sesiones"
+
+msgid "web.editor.session_history"
+msgstr "Sesiones anteriores (%(count)s)"
 

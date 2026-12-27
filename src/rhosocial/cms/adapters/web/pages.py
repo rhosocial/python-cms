@@ -2207,7 +2207,8 @@ class CmsWebSurface:
         notice = self.notice(language, request)
         if session_id is None:
             open_sessions = [item for item in page.sessions if item.is_open]
-            if not open_sessions:
+            stale_sessions = [item for item in page.sessions if item.status.value == "stale"]
+            if not open_sessions and not stale_sessions:
                 # The first browser on a document starts its session here. The
                 # page is rendered directly (a GET must not redirect a client
                 # that does not follow redirects), and the cookie carries the
@@ -2234,6 +2235,16 @@ class CmsWebSurface:
                     selected_id=request.query_params.get("block") or None,
                 )
                 return self._set_session_cookie(response, entries, request)
+            if not open_sessions:
+                # A stale copy is still worth showing: it can be previewed and
+                # discarded, and the page offers a new session from the new head.
+                return await self._editor_session_page(
+                    request,
+                    page,
+                    identity,
+                    language,
+                    notice=language.gettext("web.editor.session_stale_hint"),
+                )
             open_session = open_sessions[0]
             secret = EditorSessionsCookie.secret(self._session_cookie(request), open_session.id)
             if secret:
@@ -2308,6 +2319,9 @@ class CmsWebSurface:
         )
 
     EDITOR_TABS: tuple[str, ...] = ("chat", "inspector", "meta", "a11y", "history")
+
+    #: Sessions the picker lists before collapsing the rest into history.
+    SESSION_HISTORY_LIMIT = 10
 
     @staticmethod
     def _session_status_notice(language: i18n.WebLanguage, session: object) -> str:
@@ -2386,54 +2400,55 @@ class CmsWebSurface:
         if identity is None:
             return self.login_redirect(request)
         try:
-            page = await self._pages.editor(document_id, identity.principal, session_id=session_id)
+            copy = await self._pages.working_copy(document_id, identity.principal, session_id)
         except CmsError as exc:
             return self.error_page(request, exc, language=language, identity=identity)
-        session = page.session
-        if session is None or not session.is_open:
-            notice = (
-                language.gettext("web.editor.session_gone")
-                if session is None
-                else self._session_status_notice(language, session)
-            )
-            return await self._editor_session_page(request, page, identity, language, notice=notice)
-        secret = EditorSessionsCookie.secret(self._session_cookie(request), session.id)
-        if secret:
-            try:
-                await self._pages.verify_editing(session.id, secret)
-            except CmsError:
-                pass
-            else:
-                return self.redirect(f"/edit/{document_id}", session=str(session.id))
-        if page.draft is None:
+        if copy is None:
+            fallback = await self._pages.editor(document_id, identity.principal)
             return await self._editor_session_page(
                 request,
-                page,
+                fallback,
                 identity,
                 language,
-                notice=language.gettext("web.editor.session_preview_empty"),
+                notice=language.gettext("web.editor.session_gone"),
             )
-        listings = await self.listings_for(page.blocks, identity.principal)
+        session = copy.session
+        if session.is_open:
+            secret = EditorSessionsCookie.secret(self._session_cookie(request), session.id)
+            if secret:
+                try:
+                    await self._pages.verify_editing(session.id, secret)
+                except CmsError:
+                    pass
+                else:
+                    return self.redirect(f"/edit/{document_id}", session=str(session.id))
+        listings = await self.listings_for(copy.blocks, identity.principal)
         blocks_html = self.numbered_renderer(
-            page.blocks,
-            page.media_urls,
-            page.document.language,
+            copy.blocks,
+            copy.media_urls,
+            copy.document.language,
             listings=listings,
             transcript_label=language.gettext("web.blocks.transcript"),
-        ).render_blocks(page.blocks)
+        ).render_blocks(copy.blocks)
         return self.render(
             "working_copy.html",
             request,
             title=language.gettext("web.editor.session_preview_title")
-            % {"title": page.document.title},
+            % {"title": copy.document.title},
             language=language,
             identity=identity,
-            page=page,
+            csrf=self.csrf_token(identity),
+            page=copy,
             session=session,
+            stale=not session.is_open,
             blocks_html=blocks_html,
-            article_direction=i18n.text_direction(page.document.language),
+            article_direction=i18n.text_direction(copy.document.language),
             creator=self._creator_label(session, identity, language),
-            idle=self._idle_label(session, self._pages.session_now(), language),
+            idle=(
+                self._idle_label(session, self._pages.session_now(), language)
+                if session.is_open
+                else None
+            ),
             back_url=self._links.url(f"/edit/{document_id}"),
         )
 
@@ -2474,6 +2489,8 @@ class CmsWebSurface:
             csrf=self.csrf_token(identity),
             page=page,
             sessions=page.sessions,
+            recent_sessions=page.sessions[: self.SESSION_HISTORY_LIMIT],
+            older_sessions=page.sessions[self.SESSION_HISTORY_LIMIT :],
             held_ids=held,
             idle_labels=idle,
             creators=creators,

@@ -2926,9 +2926,9 @@ msgstr "작업 사본 미리보기"
 msgid "web.editor.session_preview_hint"
 msgstr "읽기 전용 미리보기: 이 작업 사본은 다른 브라우저 세션이 보유 중입니다. 인계하면 편집을 계속할 수 있습니다."
 
-msgid "web.editor.session_preview_empty"
-msgstr "이 세션에는 아직 자동 저장된 작업 사본이 없습니다."
-
 msgid "web.editor.session_preview_back"
 msgstr "세션 목록으로 돌아가기"
+
+msgid "web.editor.session_history"
+msgstr "이전 세션 (%(count)s)"
 

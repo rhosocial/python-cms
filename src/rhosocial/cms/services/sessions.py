@@ -139,8 +139,12 @@ class EditingSessionService:
         *,
         client: SessionClient | None = None,
     ) -> EditingSession:
-        """Abandon the working copy; the session stays as history."""
-        session = await self._require_open(session_id)
+        """Abandon the working copy; the session stays as history.
+
+        A stale copy is discardable: its head has moved, so it can neither be
+        saved nor taken over, and keeping it forever would only bloat history.
+        """
+        session = await self._require_discardable(session_id)
         now = self._clock.now()
         successor = session.discarded(now)
         await self._sessions.update(successor)
@@ -165,6 +169,20 @@ class EditingSessionService:
                 await self._record(
                     successor,
                     SessionEventKind.STALE,
+                    "system",
+                    successor.holder.client,
+                    now,
+                )
+                sessions[index] = successor
+            elif session.status in (SessionStatus.OPEN, SessionStatus.STALE) and (
+                now - session.updated_at >= EditingSession.EXPIRE_AFTER
+            ):
+                successor = session.discarded(now)
+                await self._sessions.update(successor)
+                await self._drafts.delete(successor.document_id)
+                await self._record(
+                    successor,
+                    SessionEventKind.DISCARD,
                     "system",
                     successor.holder.client,
                     now,
@@ -233,6 +251,15 @@ class EditingSessionService:
         if session is None:
             raise EditingSessionNotFoundError(session_id)
         if not session.is_open:
+            raise EditingSessionClosedError(session_id, session.status.value)
+        return session
+
+    async def _require_discardable(self, session_id: UUID) -> EditingSession:
+        """A session that may be abandoned: open, or stale because the head moved."""
+        session = await self._sessions.get(session_id)
+        if session is None:
+            raise EditingSessionNotFoundError(session_id)
+        if session.status not in (SessionStatus.OPEN, SessionStatus.STALE):
             raise EditingSessionClosedError(session_id, session.status.value)
         return session
 

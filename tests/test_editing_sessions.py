@@ -163,6 +163,74 @@ async def test_a_written_version_marks_the_older_session_stale() -> None:
     assert kinds[-1] is SessionEventKind.STALE
 
 
+async def test_a_stale_session_can_be_discarded() -> None:
+    harness = Harness()
+    await harness.sessions.begin(harness.editor.document.id, "author")
+    editor = harness.editor
+    result = editor.save(
+        expected_revision=editor.document.revision,
+        blocks=Blocks.single("New head"),
+        title=editor.document.title,
+        actor="author",
+        at=Times.EDIT_3,
+    )
+    await harness.documents.commit(result)
+    stale = (await harness.sessions.for_document(harness.editor.document.id))[0]
+    assert stale.status is SessionStatus.STALE
+
+    discarded = await harness.sessions.discard(stale.id, "author")
+
+    assert discarded.status is SessionStatus.DISCARDED
+    assert await harness.drafts.get(harness.editor.document.id) is None
+    kinds = [event.kind for event in await harness.events.for_session(stale.id)]
+    assert kinds[-2:] == [SessionEventKind.STALE, SessionEventKind.DISCARD]
+
+
+async def test_an_abandoned_open_session_expires_on_read() -> None:
+    from datetime import timedelta
+
+    from rhosocial.cms.domain import EditingSession
+
+    harness = Harness()
+    issued = await harness.sessions.begin(harness.editor.document.id, "author")
+    harness.clock._instant = Times.EDIT_3 + EditingSession.EXPIRE_AFTER + timedelta(hours=1)
+
+    sessions = await harness.sessions.for_document(harness.editor.document.id)
+
+    assert sessions[0].status is SessionStatus.DISCARDED
+    assert await harness.drafts.get(harness.editor.document.id) is None
+    kinds = [event.kind for event in await harness.events.for_session(issued.session.id)]
+    assert kinds[-1] is SessionEventKind.DISCARD
+
+
+async def test_an_abandoned_stale_session_expires_on_read() -> None:
+    from datetime import timedelta
+
+    from rhosocial.cms.domain import EditingSession
+
+    harness = Harness()
+    issued = await harness.sessions.begin(harness.editor.document.id, "author")
+    editor = harness.editor
+    result = editor.save(
+        expected_revision=editor.document.revision,
+        blocks=Blocks.single("New head"),
+        title=editor.document.title,
+        actor="author",
+        at=Times.EDIT_3,
+    )
+    await harness.documents.commit(result)
+    stale = (await harness.sessions.for_document(harness.editor.document.id))[0]
+    assert stale.status is SessionStatus.STALE
+    harness.clock._instant = Times.EDIT_3 + EditingSession.EXPIRE_AFTER + timedelta(hours=1)
+
+    sessions = await harness.sessions.for_document(harness.editor.document.id)
+
+    assert sessions[0].status is SessionStatus.DISCARDED
+    assert await harness.drafts.get(harness.editor.document.id) is None
+    kinds = [event.kind for event in await harness.events.for_session(issued.session.id)]
+    assert kinds[-2:] == [SessionEventKind.STALE, SessionEventKind.DISCARD]
+
+
 async def test_a_session_cannot_be_written_after_it_closes() -> None:
     harness = Harness()
     issued = await harness.sessions.begin(harness.editor.document.id, "author")

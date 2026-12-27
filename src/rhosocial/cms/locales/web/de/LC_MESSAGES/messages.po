@@ -2934,9 +2934,9 @@ msgstr "Arbeitskopie ansehen"
 msgid "web.editor.session_preview_hint"
 msgstr "Schreibgeschützte Vorschau: Diese Arbeitskopie wird von einer anderen Browsersitzung gehalten. Übernimm sie, um weiterzubearbeiten."
 
-msgid "web.editor.session_preview_empty"
-msgstr "Diese Sitzung hat noch keine Arbeitskopie automatisch gespeichert."
-
 msgid "web.editor.session_preview_back"
 msgstr "Zurück zu den Sitzungen"
+
+msgid "web.editor.session_history"
+msgstr "Frühere Sitzungen (%(count)s)"
 

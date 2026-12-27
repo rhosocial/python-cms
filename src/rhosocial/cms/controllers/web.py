@@ -123,6 +123,7 @@ from ..domain import (
     SearchPlanner,
     SearchSort,
     SessionClient,
+    SessionStatus,
     SetDocumentMeta,
     SiteRoute,
     TableBlock,
@@ -237,6 +238,7 @@ __all__ = [
     "WebTagPage",
     "WebTagsPage",
     "WebTagSummary",
+    "WebWorkingCopyPage",
 ]
 
 
@@ -273,6 +275,18 @@ class WebEditorPage(BaseModel):
     a11y_gate: AccessibilityGate = AccessibilityGate.WARN
     session: EditingSession | None = None
     sessions: tuple[EditingSession, ...] = ()
+
+
+class WebWorkingCopyPage(BaseModel):
+    """The autosaved working copy of one session, for a read-only preview."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
+
+    document: Document
+    session: EditingSession
+    draft: Draft
+    blocks: BlockList
+    media_urls: dict[str, str] = Field(default_factory=dict)
 
 
 class WebTagSummary(BaseModel):
@@ -1325,6 +1339,30 @@ class WebPagesController:
             a11y_gate=self._services.publications.gate,
             session=session,
             sessions=sessions,
+        )
+
+    async def working_copy(
+        self,
+        document_id: UUID,
+        principal: Principal,
+        session_id: UUID,
+    ) -> WebWorkingCopyPage | None:
+        """The autosaved copy of an open or stale session, for a read-only preview."""
+        editor = await self._services.documents.editor(document_id, viewer=self.viewer(principal))
+        sessions = await self._services.editing_sessions.for_document(document_id)
+        session = next((item for item in sessions if item.id == session_id), None)
+        if session is None or session.status not in (SessionStatus.OPEN, SessionStatus.STALE):
+            return None
+        stored = await self._services.drafts.current(document_id)
+        if stored is None or stored.session_id != session.id:
+            return None
+        blocks = stored.blocks
+        return WebWorkingCopyPage(
+            document=editor.document,
+            session=session,
+            draft=stored,
+            blocks=blocks,
+            media_urls=await self.media_urls(blocks),
         )
 
     async def begin_editing(

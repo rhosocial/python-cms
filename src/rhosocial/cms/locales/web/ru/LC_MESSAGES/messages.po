@@ -2932,9 +2932,9 @@ msgstr "Предпросмотр рабочей копии"
 msgid "web.editor.session_preview_hint"
 msgstr "Только чтение: эта рабочая копия удерживается другим сеансом браузера. Перехватите его, чтобы продолжить редактирование."
 
-msgid "web.editor.session_preview_empty"
-msgstr "В этом сеансе ещё нет автосохранённой рабочей копии."
-
 msgid "web.editor.session_preview_back"
 msgstr "Назад к сеансам"
+
+msgid "web.editor.session_history"
+msgstr "Предыдущие сеансы (%(count)s)"
 

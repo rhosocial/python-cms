@@ -2919,9 +2919,9 @@ msgstr "工作副本预览"
 msgid "web.editor.session_preview_hint"
 msgstr "只读预览：此工作副本由另一个浏览会话持有。接管后可继续编辑。"
 
-msgid "web.editor.session_preview_empty"
-msgstr "此会话尚未自动保存工作副本。"
-
 msgid "web.editor.session_preview_back"
 msgstr "返回会话列表"
+
+msgid "web.editor.session_history"
+msgstr "更早的会话（%(count)s）"
 

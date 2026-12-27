@@ -2945,9 +2945,9 @@ msgstr ""
 msgid "web.editor.session_preview_hint"
 msgstr ""
 
-msgid "web.editor.session_preview_empty"
+msgid "web.editor.session_preview_back"
 msgstr ""
 
-msgid "web.editor.session_preview_back"
+msgid "web.editor.session_history"
 msgstr ""
 

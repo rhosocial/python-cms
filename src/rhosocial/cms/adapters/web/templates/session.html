@@ -19,9 +19,7 @@
   {% if notice %}<p class="cms-notice" role="status">{{ notice }}</p>{% endif %}
   {% if error %}<p class="cms-error" role="alert">{{ error }}</p>{% endif %}
 
-  {% if sessions %}
-  <ol class="cms-session-list" data-session-list>
-    {% for session in sessions %}
+{% macro session_item(session) %}
     <li class="cms-session-item cms-session-item--{{ session.status.value }}" data-session-id="{{ session.id }}" data-session-status="{{ session.status.value }}">
       <div class="cms-session-item__main">
         <span class="badge badge--muted">{{ session_status(session) }}</span>
@@ -62,6 +60,7 @@
           </form>
         {% elif session.status.value == 'stale' %}
           <p class="small muted">{{ gettext("web.editor.session_stale_hint") }}</p>
+          <a class="button button--ghost button--sm" href="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/preview') }}">{{ gettext("web.editor.session_preview") }}</a>
           <form class="cms-session-form cms-session-form--danger" method="post" action="{{ links.url('/edit/' ~ page.document.id ~ '/session/' ~ session.id ~ '/discard') }}">
             {{ csrf_field(csrf_token) }}
             <label class="cms-session-confirm small">
@@ -73,8 +72,21 @@
         {% endif %}
       </div>
     </li>
-    {% endfor %}
+{% endmacro %}
+
+  {% if sessions %}
+  <ol class="cms-session-list" data-session-list>
+    {% for session in recent_sessions %}{{ session_item(session) }}{% endfor %}
   </ol>
+  {% if older_sessions %}
+  <details class="cms-session-history">
+    <summary>{{ gettext("web.editor.session_history") % {"count": older_sessions|length} }}</summary>
+    <ol class="cms-session-list">
+      {% for session in older_sessions %}{{ session_item(session) }}{% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+
   {% else %}
   <p class="cms-session__empty muted">{{ gettext("web.editor.session_empty") }}</p>
   {% endif %}

@@ -2926,9 +2926,9 @@ msgstr "作業コピーのプレビュー"
 msgid "web.editor.session_preview_hint"
 msgstr "読み取り専用のプレビュー：この作業コピーは別のブラウザーセッションが保持しています。引き継ぐと編集を続行できます。"
 
-msgid "web.editor.session_preview_empty"
-msgstr "このセッションにはまだ自動保存された作業コピーがありません。"
-
 msgid "web.editor.session_preview_back"
 msgstr "セッション一覧に戻る"
+
+msgid "web.editor.session_history"
+msgstr "以前のセッション（%(count)s）"
 

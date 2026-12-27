@@ -2,6 +2,7 @@
 """The editor's session picker, holder cookie, takeover and flushed save."""
 
 from test_web_editor import CSRF_ALICE, Editor, Rows, Samples
+from test_web_review import ReviewCalls
 from test_web_surface import sqlite_shell
 
 EDITOR_COOKIE = "cms_editor_sessions"
@@ -236,3 +237,116 @@ async def test_an_idle_session_is_labelled_and_still_takeoverable(tmp_path, monk
     assert "No activity for 1 h" in picker.text
     assert "Take over" in picker.text
     assert taken.status_code == 303
+
+
+async def test_a_stale_working_copy_can_be_previewed_and_discarded(tmp_path, monkeypatch) -> None:
+    blocks = Samples.texts("First.")
+    async with sqlite_shell(tmp_path, monkeypatch) as shell:
+        async with shell.client() as first:
+            created = await Editor.create(shell, first, blocks)
+            document_id = created["document"]["id"]
+            page = await first.get(f"{shell.base}/edit/{document_id}", cookies=shell.cookies())
+            session_id = page.text.split('name="session_id" value="')[1].split('"')[0]
+            await first.post(
+                f"{shell.base}/edit/{document_id}/autosave",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "title": "Notes",
+                    "session_id": session_id,
+                    "draft_revision": "0",
+                    **Rows.of(Samples.texts("Draft secret")),
+                },
+                cookies=shell.cookies(),
+                headers={"X-CMS-Views": "1"},
+            )
+            suggestion = await ReviewCalls.suggest(
+                shell,
+                first,
+                document_id,
+                base_version_id=created["head"]["id"],
+                text="Accepted text.",
+            )
+            accepted = await first.post(
+                f"{shell.base}/edit/{document_id}/suggestions/{suggestion['id']}/accept",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "expected_revision": str(created["document"]["revision"]),
+                },
+                cookies=shell.cookies(),
+                follow_redirects=False,
+            )
+            async with shell.client() as second:
+                picker = await second.get(
+                    f"{shell.base}/edit/{document_id}",
+                    cookies=shell.cookies(),
+                    headers={"Accept-Language": "en"},
+                )
+                preview = await second.get(
+                    f"{shell.base}/edit/{document_id}/session/{session_id}/preview",
+                    cookies=shell.cookies(),
+                    headers={"Accept-Language": "en"},
+                )
+                discarded = await second.post(
+                    f"{shell.base}/edit/{document_id}/session/{session_id}/discard",
+                    data={"csrf_token": CSRF_ALICE},
+                    cookies=shell.cookies(),
+                    follow_redirects=False,
+                )
+
+    assert accepted.status_code == 303
+    assert "Preview working copy" in picker.text
+    assert preview.status_code == 200
+    assert "Draft secret" in preview.text
+    assert "no longer saveable" in preview.text or "read-only" in preview.text.lower()
+    assert 'name="session_id"' not in preview.text
+    assert discarded.status_code == 303
+
+
+async def test_the_picker_collapses_older_sessions(tmp_path, monkeypatch) -> None:
+    from rhosocial.cms.adapters.web.pages import CmsWebSurface
+
+    monkeypatch.setattr(CmsWebSurface, "SESSION_HISTORY_LIMIT", 1)
+    blocks = Samples.texts("First.")
+    async with sqlite_shell(tmp_path, monkeypatch) as shell:
+        async with shell.client() as first:
+            created = await Editor.create(shell, first, blocks)
+            document_id = created["document"]["id"]
+            page = await first.get(f"{shell.base}/edit/{document_id}", cookies=shell.cookies())
+            session_id = page.text.split('name="session_id" value="')[1].split('"')[0]
+            autosaved = await first.post(
+                f"{shell.base}/edit/{document_id}/autosave",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "title": "Notes",
+                    "session_id": session_id,
+                    "draft_revision": "0",
+                    **Rows.of(Samples.texts("First save")),
+                },
+                cookies=shell.cookies(),
+                headers={"X-CMS-Views": "1"},
+            )
+            saved = await first.post(
+                f"{shell.base}/edit/{document_id}/save",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "session_id": session_id,
+                    "expected_revision": str(created["document"]["revision"]),
+                    "expected_draft_revision": str(autosaved.json()["draft_revision"]),
+                },
+                cookies=shell.cookies(),
+                follow_redirects=False,
+            )
+            opened_again = await first.get(
+                f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+            )
+            async with shell.client() as second:
+                picker = await second.get(
+                    f"{shell.base}/edit/{document_id}",
+                    cookies=shell.cookies(),
+                    headers={"Accept-Language": "en"},
+                )
+
+    assert saved.status_code == 303
+    assert opened_again.status_code == 200
+    assert "Earlier sessions (1)" in picker.text
+    assert "cms-session-history" in picker.text
