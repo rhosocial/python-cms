@@ -143,6 +143,7 @@ class SqliteSchema:
             locale TEXT NOT NULL,
             lang TEXT NOT NULL,
             title TEXT NOT NULL,
+            summary TEXT NOT NULL,
             body TEXT NOT NULL,
             tsv TEXT NOT NULL,
             block_count INTEGER NOT NULL DEFAULT 0,

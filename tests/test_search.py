@@ -1135,6 +1135,49 @@ class TestSqlPredicate:
         assert statement_sql.count("%s") == len(statement_params)
 
 
+class TestPgRoongaQuery:
+    """The tokenising path, selected when the extension is installed."""
+
+    def test_the_query_uses_the_pgroonga_operators(self) -> None:
+        statement_sql, statement_params = _lexical(
+            SearchRequest(text="伽罗瓦"), VIEWER, pgroonga=True
+        )
+        assert "&@~" in statement_sql
+        lowered = statement_sql.lower()
+        assert "pgroonga_condition" in lowered
+        assert "pgroonga_score" in lowered
+        assert "pgroonga_highlight_html" in lowered
+        # The weights mirror the projection's A/B/C ratio, title first.
+        assert "ARRAY[5, 2, 1]" in statement_sql
+        # One engine: no per-configuration tsquery and no ts_headline.
+        assert "TS_HEADLINE" not in statement_sql
+        assert "TS_RANK_CD" not in statement_sql
+        assert "UNNEST" not in statement_sql
+        assert statement_sql.count("%s") == len(statement_params)
+
+    def test_the_fallback_keeps_the_tsvector_path(self) -> None:
+        statement_sql, _ = _lexical(SearchRequest(text="gallery"), VIEWER)
+        assert "TS_HEADLINE" in statement_sql
+        assert "pgroonga" not in statement_sql.lower()
+
+    def test_the_headline_mark_is_the_page_mark(self) -> None:
+        from rhosocial.cms.repositories.search import ActiveRecordSearchRepository
+
+        candidate = ActiveRecordSearchRepository.candidate(
+            {
+                "document_id": Identifiers.DOCUMENT,
+                "version_id": Identifiers.VERSION_1,
+                "slug": "abel-ruffini-zh-cn",
+                "locale": "zh-CN",
+                "title": "五次方程",
+                "updated_at": Times.EDIT,
+                "rank_score": 70.0,
+                "headline": '五次方程 <span class="keyword">伽罗瓦</span> 与群论',
+            }
+        )
+        assert candidate.headline == "五次方程 <mark>伽罗瓦</mark> 与群论"
+
+
 class TestProjectionInsert:
     """The projection is one INSERT ... SELECT, and it must render as one."""
 
@@ -1184,6 +1227,7 @@ class TestProjectionDdl:
         assert '"version_id" UUID PRIMARY KEY REFERENCES "document_versions"("id")' in table
         assert '"document_id" UUID NOT NULL REFERENCES "documents"("id")' in table
         assert '"lang" regconfig NOT NULL' in table
+        assert '"summary" TEXT NOT NULL' in table
         assert '"tsv" tsvector NOT NULL' in table
         assert '"tsv_cjk" tsvector' not in table
         assert '"block_count" INTEGER NOT NULL DEFAULT 0 CHECK ("block_count" >= 0)' in table
@@ -1200,6 +1244,11 @@ class TestProjectionDdl:
             'ON "document_search" USING GIN ("tsv")'
         ) in joined
         assert '"gin_document_search_cjk"' not in joined
+        assert "CREATE EXTENSION IF NOT EXISTS pgroonga" in joined
+        assert (
+            'CREATE INDEX IF NOT EXISTS "pgroonga_document_search" ON "document_search" '
+            'USING pgroonga ("title", "summary", "body") WITH (tokenizer = \'TokenBigram\')'
+        ) in joined
 
     def test_the_search_functions_are_emitted(self, statements: tuple[str, ...]) -> None:
         joined = "\n".join(statements)

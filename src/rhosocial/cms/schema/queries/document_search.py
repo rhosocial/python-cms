@@ -40,6 +40,16 @@ def gin_document_search_tsv(dialect: PostgresDialect) -> CreateIndexStatement:
     return DocumentSearchTable.gin_document_search_tsv(dialect)
 
 
+def pgroonga_extension(dialect: PostgresDialect) -> PostgresCreateExtensionStatement:
+    """The ``pgroonga`` extension the tokenising index needs."""
+    return SearchDdl.pgroonga_extension(dialect)
+
+
+def pgroonga_document_search(dialect: PostgresDialect) -> PostgresCreateIndexExpression:
+    """The ``pgroonga_document_search`` tokenising index."""
+    return DocumentSearchTable.pgroonga_document_search(dialect)
+
+
 def search_lang(
     dialect: PostgresDialect,
     schema: str,

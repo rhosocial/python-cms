@@ -58,6 +58,7 @@ from ..tables import (
     GIN_DOCUMENTS_TITLE_TRGM,
     GIN_TAGS_NAME_TRGM,
     IX_DOCUMENT_SEARCH_DOCUMENT,
+    PGROONGA_DOCUMENT_SEARCH,
     TAGS,
 )
 from ._ddl import TableDdl
@@ -79,6 +80,13 @@ class SearchDdl:
 
     #: The fuzzy-matching extension; its indexes are declared right after it.
     TRIGRAM_EXTENSION = "pg_trgm"
+
+    #: The tokenising search extension (PostgreSQL 19 deployment prerequisite).
+    PGROONGA_EXTENSION = "pgroonga"
+
+    #: The tokenizer the pgroonga index names; the option value is SQL text and
+    #: carries its own quotes, because ``with_options`` renders values verbatim.
+    PGROONGA_TOKENIZER = "'TokenBigram'"
 
     #: The operator class a trigram index puts on its expression.
     TRIGRAM_OPCLASS = "gin_trgm_ops"
@@ -217,17 +225,17 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
     #: never as part of schema creation. Duplicates are no-ops.
     BACKFILL = r"""
 INSERT INTO "document_search"
-    ("version_id", "document_id", "locale", "lang", "title", "body",
+    ("version_id", "document_id", "locale", "lang", "title", "summary", "body",
      "tsv", "block_count", "extractor_version")
 SELECT v."id", v."document_id", d."locale", "search_lang"(d."locale"),
-       v."title", t.body,
+       v."title", coalesce(v."summary", ''), t.body,
        setweight(to_tsvector("search_lang"(d."locale"), v."title"), 'A')
     || setweight(to_tsvector("search_lang"(d."locale"), coalesce(v."summary", '')), 'B')
     || setweight(to_tsvector("search_lang"(d."locale"), t.body), 'C')
     || setweight("search_cjk"(v."title"), 'A')
     || setweight("search_cjk"(coalesce(v."summary", '')), 'B')
     || setweight("search_cjk"(t.body), 'C'),
-       coalesce(jsonb_array_length(v."blocks"), 0), 2
+       coalesce(jsonb_array_length(v."blocks"), 0), 3
   FROM "document_versions" v
   JOIN "documents" d ON d."id" = v."document_id"
   CROSS JOIN LATERAL (SELECT "search_text"(v."blocks") AS body) t
@@ -370,6 +378,20 @@ ON CONFLICT ("version_id") DO NOTHING
         return PostgresCreateExtensionStatement(dialect, cls.TRIGRAM_EXTENSION)
 
     @classmethod
+    def pgroonga_extension(
+        cls,
+        dialect: PostgresDialect,
+    ) -> PostgresCreateExtensionStatement:
+        """``CREATE EXTENSION IF NOT EXISTS pgroonga``.
+
+        Unlike ``pg_trgm`` this extension is not trusted, so the deploying role
+        must be able to create extensions (the deployment connects as a
+        superuser). The statement sits in the plan immediately before the index
+        that needs it, rather than as a hidden prerequisite.
+        """
+        return PostgresCreateExtensionStatement(dialect, cls.PGROONGA_EXTENSION)
+
+    @classmethod
     def trigram_indexes(
         cls,
         dialect: PostgresDialect,
@@ -451,6 +473,7 @@ class DocumentSearchTable(TableDdl):
                 cls.column(dialect, "locale", VarCharType(dialect, 35), not_null=True),
                 cls.column(dialect, "lang", CustomType(dialect, raw="regconfig"), not_null=True),
                 cls.column(dialect, "title", TextType(dialect), not_null=True),
+                cls.column(dialect, "summary", TextType(dialect), not_null=True),
                 cls.column(dialect, "body", TextType(dialect), not_null=True),
                 cls.column(dialect, "tsv", CustomType(dialect, raw="tsvector"), not_null=True),
                 cls.column(
@@ -487,6 +510,7 @@ class DocumentSearchTable(TableDdl):
         return (
             cls.ix_document_search_document(dialect),
             cls.gin_document_search_tsv(dialect),
+            cls.pgroonga_document_search(dialect),
         )
 
     @classmethod
@@ -504,6 +528,28 @@ class DocumentSearchTable(TableDdl):
             columns=["tsv"],
             if_not_exists=True,
             index_type="GIN",
+        )
+
+    @classmethod
+    def pgroonga_document_search(
+        cls,
+        dialect: PostgresDialect,
+    ) -> PostgresCreateIndexExpression:
+        """The ``pgroonga_document_search`` tokenising index.
+
+        One index over the three fields the reader ranks: the weights the query
+        passes to ``pgroonga_condition`` map onto this column order (title,
+        summary, body). ``TokenBigram`` is the tokenizer that gives Han/Kana/
+        Hangul a word boundary, which no built-in PostgreSQL configuration has.
+        """
+        return PostgresCreateIndexExpression(
+            dialect,
+            index=Index(dialect, PGROONGA_DOCUMENT_SEARCH),
+            table=cls.table(dialect, cls.NAME),
+            columns=["title", "summary", "body"],
+            if_not_exists=True,
+            index_type=SearchDdl.PGROONGA_EXTENSION,
+            with_options={"tokenizer": SearchDdl.PGROONGA_TOKENIZER},
         )
 
     @classmethod

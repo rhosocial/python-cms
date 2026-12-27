@@ -39,6 +39,7 @@ class DocumentSearchModel(CmsRowModel):
     title: str
     body: str
     tsv: str
+    summary: str
     block_count: int = 0
     extractor_version: int = SEARCH_EXTRACTOR_VERSION
     created_at: datetime

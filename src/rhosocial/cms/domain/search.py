@@ -372,7 +372,7 @@ class SearchProjection(BaseModel):
 #: The version of the projection recipe: the text extracted from a block tree
 #: and the vectors built from it. It is row data, never schema identity; bump
 #: it when either half changes, and the backfill derives the rows again.
-SEARCH_EXTRACTOR_VERSION: int = 2
+SEARCH_EXTRACTOR_VERSION: int = 3
 
 
 class SearchTextProjector:

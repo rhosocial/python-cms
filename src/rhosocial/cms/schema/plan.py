@@ -59,6 +59,8 @@ CREATE_QUERIES: tuple[str, ...] = (
     "rhosocial.cms.schema.queries.document_search.document_search_table",
     "rhosocial.cms.schema.queries.document_search.ix_document_search_document",
     "rhosocial.cms.schema.queries.document_search.gin_document_search_tsv",
+    "rhosocial.cms.schema.queries.document_search.pgroonga_extension",
+    "rhosocial.cms.schema.queries.document_search.pgroonga_document_search",
     "rhosocial.cms.schema.queries.document_search.search_lang",
     "rhosocial.cms.schema.queries.document_search.search_cjk",
     "rhosocial.cms.schema.queries.document_search.search_cjk_query",

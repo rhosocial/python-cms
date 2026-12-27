@@ -47,6 +47,8 @@ from rhosocial.activerecord.backend.expression import (
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
+    RawSQL,
+    RawSQLPredicate,
     SelectSource,
     SetOperation,
     Subquery,
@@ -288,15 +290,24 @@ class LexicalSearchQuery:
         viewer: Viewer,
         dialect: Any,
         schema: str | None = None,
+        *,
+        pgroonga: bool = False,
     ) -> None:
         self._request = request
         self._viewer = viewer
         self._dialect = dialect
         self._schema = schema
+        self._pgroonga = pgroonga
 
     def to_sql(self) -> Any:
         """Render this query: the dialect is a property of the tree, no argument."""
-        return self.build(self._request, self._viewer, self._dialect, self._schema).to_sql()
+        return self.build(
+            self._request,
+            self._viewer,
+            self._dialect,
+            self._schema,
+            pgroonga=self._pgroonga,
+        ).to_sql()
 
     @classmethod
     def build(
@@ -305,23 +316,32 @@ class LexicalSearchQuery:
         viewer: Viewer,
         dialect: Any,
         schema: str | None = None,
+        *,
+        pgroonga: bool = False,
     ) -> Any:
         """The ``WITH ... SELECT`` statement of one request."""
         ctes = [
             CTEClause(
                 dialect,
                 name="visible",
-                query=cls.visible_query(request, viewer, dialect, schema),
+                query=cls.visible_query(request, viewer, dialect, schema, pgroonga=pgroonga),
             ),
-            CTEClause(dialect, name="langs", query=cls.langs_query(request, dialect)),
-            CTEClause(dialect, name="q", query=cls.q_query(request, dialect, schema)),
-            CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
-            CTEClause(dialect, name="scored", query=cls.scored_query(dialect)),
         ]
+        if not pgroonga:
+            ctes.extend(
+                [
+                    CTEClause(dialect, name="langs", query=cls.langs_query(request, dialect)),
+                    CTEClause(dialect, name="q", query=cls.q_query(request, dialect, schema)),
+                    CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
+                ]
+            )
+        ctes.append(
+            CTEClause(dialect, name="scored", query=cls.scored_query(dialect, pgroonga=pgroonga))
+        )
         return WithStatement(
             dialect,
             ctes=ctes,
-            query=cls.final_query(request, dialect, schema=schema),
+            query=cls.final_query(request, dialect, pgroonga=pgroonga, schema=schema),
         )
 
     @classmethod
@@ -351,6 +371,8 @@ class LexicalSearchQuery:
         viewer: Viewer,
         dialect: Any,
         schema: str | None,
+        *,
+        pgroonga: bool = False,
     ) -> Any:
         """The projection rows this caller may read, narrowed by the request."""
         joined = JoinClause(
@@ -424,19 +446,80 @@ class LexicalSearchQuery:
             )
         conditions.append(VisibilityPredicate.of(dialect, "d", viewer))
         conditions.extend(cls.filter_conditions(request.filters, dialect, schema))
+        select = [
+            Column(dialect, "version_id", "s"),
+            Column(dialect, "document_id", "s"),
+            Column(dialect, "locale", "s"),
+            Column(dialect, "lang", "s"),
+            Column(dialect, "title", "s"),
+            Column(dialect, "body", "s"),
+            Column(dialect, "tsv", "s"),
+        ]
+        if pgroonga:
+            conditions.append(cls.pgroonga_predicate(request, dialect))
+            select.extend(
+                [
+                    cls.pgroonga_score(dialect).as_("rank_score"),
+                    cls.pgroonga_headline(request, dialect).as_("headline"),
+                ]
+            )
         return QueryStatement(
             dialect,
-            select=[
-                Column(dialect, "version_id", "s"),
-                Column(dialect, "document_id", "s"),
-                Column(dialect, "locale", "s"),
-                Column(dialect, "lang", "s"),
-                Column(dialect, "title", "s"),
-                Column(dialect, "body", "s"),
-                Column(dialect, "tsv", "s"),
-            ],
+            select=select,
             from_=joined,
             where=LogicalPredicate(dialect, "AND", *conditions),
+        )
+
+    #: Field weights of the pgroonga condition, in index column order
+    #: (title, summary, body); the projection's A/B/C ratio.
+    PGROONGA_WEIGHTS = (5, 2, 1)
+
+    @classmethod
+    def pgroonga_predicate(cls, request: SearchRequest, dialect: Any) -> Any:
+        """The one query over the three weighted columns.
+
+        The weights array is a literal from the class constant, and only the
+        caller's text is bound; ``pgroonga_condition`` binds one condition per
+        column because ``&@~`` is a column operator, not a row function.
+        """
+        weights = ", ".join(str(weight) for weight in cls.PGROONGA_WEIGHTS)
+        return LogicalPredicate(
+            dialect,
+            "OR",
+            *[
+                RawSQLPredicate(
+                    dialect,
+                    f'"s"."{column}" &@~ pgroonga_condition(%s, weights => ARRAY[{weights}])',
+                    (request.text,),
+                )
+                for column in ("title", "summary", "body")
+            ],
+        )
+
+    @classmethod
+    def pgroonga_score(cls, dialect: Any) -> Any:
+        """The row's score; pgroonga keeps it on the indexed scan."""
+        return FunctionCall(
+            dialect,
+            "pgroonga_score",
+            Column(dialect, "tableoid", "s"),
+            Column(dialect, "ctid", "s"),
+        )
+
+    @classmethod
+    def pgroonga_headline(cls, request: SearchRequest, dialect: Any) -> Any:
+        """The snippet with pgroonga's own keyword marks."""
+        return FunctionCall(
+            dialect,
+            "pgroonga_highlight_html",
+            ConcatenationOperation(
+                dialect,
+                ConcatenationOperation(
+                    dialect, Column(dialect, "title", "s"), Parameter(dialect, " ")
+                ),
+                Column(dialect, "body", "s"),
+            ),
+            RawSQL(dialect, "ARRAY[%s]", (request.text,)),
         )
 
     @classmethod
@@ -544,8 +627,23 @@ class LexicalSearchQuery:
         )
 
     @classmethod
-    def scored_query(cls, dialect: Any) -> Any:
+    def scored_query(cls, dialect: Any, *, pgroonga: bool = False) -> Any:
         """The rank of each version, named for the page projection."""
+        if pgroonga:
+            return QueryStatement(
+                dialect,
+                select=[
+                    Column(dialect, "document_id", "v"),
+                    Column(dialect, "version_id", "v"),
+                    Column(dialect, "title", "v"),
+                    Column(dialect, "body", "v"),
+                    Column(dialect, "locale", "v"),
+                    Column(dialect, "lang", "v"),
+                    Column(dialect, "rank_score", "v"),
+                    Column(dialect, "headline", "v"),
+                ],
+                from_=cls.source(dialect, "visible", None, "v"),
+            )
         return QueryStatement(
             dialect,
             select=[
@@ -566,24 +664,30 @@ class LexicalSearchQuery:
         request: SearchRequest,
         dialect: Any,
         *,
+        pgroonga: bool = False,
         schema: str | None,
     ) -> Any:
         """The projection of the page, with the headline and the document fields."""
-        headline = ts_headline(
-            dialect,
-            FunctionCall(
+        if pgroonga:
+            headline = Column(dialect, "headline", "sc")
+        else:
+            headline = ts_headline(
                 dialect,
-                "concat_ws",
-                Parameter(dialect, " "),
-                Column(dialect, "title", "sc"),
-                Column(dialect, "body", "sc"),
-            ),
-            websearch_to_tsquery(
-                dialect, Parameter(dialect, request.text), config=Column(dialect, "lang", "sc")
-            ),
-            config=Column(dialect, "lang", "sc"),
-            options=cls.HEADLINE_OPTIONS,
-        )
+                FunctionCall(
+                    dialect,
+                    "concat_ws",
+                    Parameter(dialect, " "),
+                    Column(dialect, "title", "sc"),
+                    Column(dialect, "body", "sc"),
+                ),
+                websearch_to_tsquery(
+                    dialect,
+                    Parameter(dialect, request.text),
+                    config=Column(dialect, "lang", "sc"),
+                ),
+                config=Column(dialect, "lang", "sc"),
+                options=cls.HEADLINE_OPTIONS,
+            ).as_("headline")
         return QueryStatement(
             dialect,
             select=[
@@ -592,7 +696,7 @@ class LexicalSearchQuery:
                 Column(dialect, "title", "sc"),
                 Column(dialect, "locale", "sc"),
                 Column(dialect, "rank_score", "sc"),
-                headline.as_("headline"),
+                headline,
                 Column(dialect, "slug", "d"),
                 Column(dialect, "updated_at", "d"),
                 Column(dialect, "collection_id", "d"),
@@ -772,6 +876,7 @@ class ProjectionQuery:
         "locale",
         "lang",
         "title",
+        "summary",
         "body",
         "tsv",
         "block_count",
@@ -893,6 +998,7 @@ class ProjectionQuery:
             Parameter(dialect, locale),
             lang(),
             Parameter(dialect, version.title),
+            Parameter(dialect, version.summary or ""),
             Parameter(dialect, projection.body),
             tsv,
             Parameter(dialect, projection.block_count),
@@ -1191,8 +1297,13 @@ class ActiveRecordSearchRepository(SearchRepository):
 
     async def search(self, request: SearchRequest, viewer: Viewer) -> SearchPage:
         async with self._scope() as backend:
+            pgroonga = await self.pgroonga_available(backend)
             query = LexicalSearchQuery(
-                request, viewer, backend.dialect, backend.get_default_schema()
+                request,
+                viewer,
+                backend.dialect,
+                backend.get_default_schema(),
+                pgroonga=pgroonga,
             )
             sql, params = query.to_sql()
             result = await backend.execute(sql, params)
@@ -1248,6 +1359,26 @@ class ActiveRecordSearchRepository(SearchRepository):
         await backend.execute(sql, params)
 
     @staticmethod
+    async def pgroonga_available(backend: Any) -> bool:
+        """Whether the tokenising extension is installed, probed per call."""
+        probe = QueryStatement(
+            backend.dialect,
+            select=[
+                FunctionCall(
+                    backend.dialect,
+                    "to_regprocedure",
+                    Parameter(backend.dialect, "pgroonga_highlight_html(text,text[])"),
+                )
+                .is_not_null()
+                .as_("available")
+            ],
+        )
+        sql, params = probe.to_sql()
+        result = await backend.execute(sql, params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        return bool(rows and rows[0]["available"])
+
+    @staticmethod
     async def trigram_available(backend: Any) -> bool:
         """Whether ``pg_trgm`` is installed, probed (never assumed) per call."""
         probe = QueryStatement(
@@ -1271,6 +1402,11 @@ class ActiveRecordSearchRepository(SearchRepository):
     def candidate(cls, row: Mapping[str, Any]) -> SearchCandidate:
         """Map one SQL row into the domain candidate."""
         score = float(row.get("rank_score") or 0.0)
+        headline = (
+            str(row.get("headline") or "")
+            .replace('<span class="keyword">', "<mark>")
+            .replace("</span>", "</mark>")
+        )
         return SearchCandidate(
             document=SearchDocument(
                 document_id=row["document_id"],
@@ -1285,7 +1421,7 @@ class ActiveRecordSearchRepository(SearchRepository):
             ),
             score=score,
             lexical=score,
-            headline=str(row.get("headline") or ""),
+            headline=headline,
         )
 
     @staticmethod
