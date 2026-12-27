@@ -2709,6 +2709,12 @@ msgstr "Semikolon"
 msgid "web.blocks.table_source"
 msgstr "Tabellenquelle"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Name,Rolle"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Autor"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "Erste Zeile ist Kopfzeile"
 

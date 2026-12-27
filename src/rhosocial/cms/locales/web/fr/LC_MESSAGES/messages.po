@@ -2700,6 +2700,12 @@ msgstr "Point-virgule"
 msgid "web.blocks.table_source"
 msgstr "Source du tableau"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Nom,Rôle"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Auteur"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "La premiere ligne est un en-tete"
 

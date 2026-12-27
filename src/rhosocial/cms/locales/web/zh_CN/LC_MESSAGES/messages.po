@@ -2682,6 +2682,12 @@ msgstr "分号"
 msgid "web.blocks.table_source"
 msgstr "表格源"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "姓名,角色"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "艾达,作者"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "首行为表头"
 

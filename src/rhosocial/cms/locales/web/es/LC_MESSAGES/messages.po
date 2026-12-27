@@ -2698,6 +2698,12 @@ msgstr "Punto y coma"
 msgid "web.blocks.table_source"
 msgstr "Origen de la tabla"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Nombre,Rol"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Autor"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "La primera fila es encabezado"
 

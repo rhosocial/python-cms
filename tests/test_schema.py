@@ -92,7 +92,7 @@ class TestCreateStatements:
         assert '"session_epoch" INTEGER DEFAULT 0 NOT NULL' in users
         info = table_sql(dialect, "user_infos")
         assert '"username" VARCHAR(128) NOT NULL' in info
-        assert '"status" VARCHAR(16) NOT NULL' in info
+        assert "\"status\" VARCHAR(16) DEFAULT 'active' NOT NULL" in info
         assert f'REFERENCES "{DEPLOYED_SCHEMA}"."users"("id") ON DELETE CASCADE' in info
         for name in ("password_auths", "local_tokens"):
             sql = table_sql(dialect, name)

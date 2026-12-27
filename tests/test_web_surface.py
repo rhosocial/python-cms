@@ -885,7 +885,13 @@ class TestTemplateScan:
 
     TEMPLATES = Path(__file__).resolve().parent.parent / "src/rhosocial/cms/adapters/web/templates"
     JINJA = re.compile(r"{{.*?}}|{%.*?%}|{#.*?#}", re.S)
+    #: Code and stylesheet bodies are not prose: CSS comments and JS syntax are
+    #: full of words that no translator ever sees.
+    BLOCK = re.compile(r"<(style|script)\b[^>]*>.*?</\1>", re.S | re.I)
     TAG = re.compile(r"<[^>]+>")
+    #: A character reference such as ``&ge;`` or ``&#8594;``; removing these
+    #: leaves no prose behind.
+    ENTITY = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]*|#\d+|#x[0-9A-Fa-f]+);")
     ATTRIBUTE = re.compile(r'([A-Za-z0-9_-]+)="([^"]*)"')
     TECHNICAL_ATTRIBUTES = frozenset(
         {
@@ -917,6 +923,12 @@ class TestTemplateScan:
             "aria-controls",
             "aria-hidden",
             "aria-labelledby",
+            "aria-describedby",
+            "aria-owns",
+            "aria-activedescendant",
+            "aria-details",
+            "aria-errormessage",
+            "target",
             "aria-live",
             "aria-relevant",
             "aria-selected",
@@ -931,23 +943,75 @@ class TestTemplateScan:
             "dir",
             "lang",
             "open",
+            # SVG geometry and painting: an icon's shape, never prose.
+            "viewBox",
+            "preserveAspectRatio",
+            "xmlns",
+            "d",
+            "x",
+            "y",
+            "x1",
+            "y1",
+            "x2",
+            "y2",
+            "cx",
+            "cy",
+            "r",
+            "rx",
+            "ry",
+            "width",
+            "height",
+            "points",
+            "fill",
+            "stroke",
+            "stroke-width",
+            "stroke-linecap",
+            "stroke-linejoin",
+            "opacity",
+            "focusable",
+            "font-size",
+            "font-family",
+            "font-weight",
+            "text-anchor",
+            "transform",
+            "style",
         }
     )
 
-    def offenders(self, path: Path) -> list[str]:
+    def stripped(self, path: Path) -> str:
+        """The template with Jinja, code bodies and markup removed."""
         text = self.JINJA.sub("", path.read_text(encoding="utf-8"))
-        offenders = [
-            token
-            for token in re.findall(r"[^\s]+", self.TAG.sub(" ", text))
-            if re.search(r"[A-Za-z]", token)
-        ]
+        return self.BLOCK.sub(" ", text)
+
+    def offenders(self, path: Path) -> list[str]:
+        text = self.stripped(path)
+        offenders = []
+        for token in re.findall(r"[^\s]+", self.TAG.sub(" ", text)):
+            letters = self.ENTITY.sub("", token)
+            # A single letter is a glyph (the bold ``B``, the italic ``I``),
+            # not a word a translator should replace.
+            if len(letters) > 1 and re.search(r"[A-Za-z]", letters):
+                offenders.append(token)
         for match in self.ATTRIBUTE.finditer(text):
             name, value = match.group(1), match.group(2)
             if name in self.TECHNICAL_ATTRIBUTES or name.startswith("data-"):
                 continue
-            if re.search(r"[A-Za-z]", value):
+            if re.search(r"[A-Za-z]", self.ENTITY.sub("", value)):
                 offenders.append(f"{name}={value!r}")
         return offenders
+
+    def test_the_scan_still_catches_unwrapped_prose(self, tmp_path: Path) -> None:
+        """Exempting icon geometry and code bodies must not weaken the guard."""
+        sample = tmp_path / "sample.html"
+        sample.write_text(
+            "<p>Untranslated</p>"
+            "<style>body { color: red }</style>"
+            '<span aria-hidden="true"><b>B</b> &ge;</span>'
+            '<svg viewBox="0 0 16 16"><path d="M1 2h3"/></svg>',
+            encoding="utf-8",
+        )
+
+        assert self.offenders(sample) == ["Untranslated"]
 
     def test_every_template_literal_is_wrapped(self) -> None:
         found = {path.name: self.offenders(path) for path in sorted(self.TEMPLATES.glob("*.html"))}

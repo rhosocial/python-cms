@@ -2699,6 +2699,12 @@ msgstr "Точка с запятой"
 msgid "web.blocks.table_source"
 msgstr "Источник таблицы"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Имя,Роль"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Автор"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "Первая строка — заголовок"
 

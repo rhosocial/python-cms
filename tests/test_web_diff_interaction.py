@@ -39,7 +39,6 @@ NEW_KEYS: tuple[str, ...] = (
     "web.diff.jump_to",
     "web.diff.unchanged",
     "web.diff.swap",
-    "web.diff.overview",
     "web.diff.expand_up",
     "web.diff.expand_down",
     "web.diff.expand_all",

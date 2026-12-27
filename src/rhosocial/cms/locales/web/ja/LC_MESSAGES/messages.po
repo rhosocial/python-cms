@@ -2689,6 +2689,12 @@ msgstr "セミコロン"
 msgid "web.blocks.table_source"
 msgstr "表のソース"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "名前,役割"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,著者"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "先頭行を見出しにする"
 

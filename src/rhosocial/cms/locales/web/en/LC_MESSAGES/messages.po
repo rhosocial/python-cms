@@ -2690,6 +2690,12 @@ msgstr "Semicolon"
 msgid "web.blocks.table_source"
 msgstr "Table source"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Name,Role"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Author"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "First row is a header"
 

@@ -2713,6 +2713,12 @@ msgstr "فاصلة منقوطة"
 msgid "web.blocks.table_source"
 msgstr "مصدر الجدول"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "الاسم,الدور"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "آدا,مؤلف"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "الصف الأول عنوان"
 

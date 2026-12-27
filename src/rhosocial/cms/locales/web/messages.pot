@@ -2706,6 +2706,12 @@ msgstr ""
 msgid "web.blocks.table_source"
 msgstr ""
 
+msgid "web.blocks.table_source_example_columns"
+msgstr ""
+
+msgid "web.blocks.table_source_example_row"
+msgstr ""
+
 msgid "web.blocks.table_first_row_header"
 msgstr ""
 

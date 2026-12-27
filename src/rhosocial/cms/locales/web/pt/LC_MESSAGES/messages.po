@@ -2711,6 +2711,12 @@ msgstr "Ponto e virgula"
 msgid "web.blocks.table_source"
 msgstr "Origem da tabela"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "Nome,Função"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,Autor"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "A primeira linha e o cabecalho"
 

@@ -2689,6 +2689,12 @@ msgstr "세밌콜론"
 msgid "web.blocks.table_source"
 msgstr "표 원본"
 
+msgid "web.blocks.table_source_example_columns"
+msgstr "이름,역할"
+
+msgid "web.blocks.table_source_example_row"
+msgstr "Ada,저자"
+
 msgid "web.blocks.table_first_row_header"
 msgstr "첫 행을 머리글로"
 
