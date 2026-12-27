@@ -1089,11 +1089,11 @@ class TestSqlPredicate:
         assert any("table" in str(value) for value in statement_params)
         assert any("card" in str(value) for value in statement_params)
 
-    def test_the_bigram_branch_is_only_compiled_for_cjk_text(self) -> None:
-        cjk_sql, cjk_params = _lexical(SearchRequest(text="画廊"), VIEWER)
-        latin_sql, latin_params = _lexical(SearchRequest(text="gallery"), VIEWER)
+    def test_the_bigram_query_is_or_ed_only_for_cjk_text(self) -> None:
+        cjk_sql, _ = _lexical(SearchRequest(text="画廊"), VIEWER)
+        latin_sql, _ = _lexical(SearchRequest(text="gallery"), VIEWER)
         assert "SEARCH_CJK_QUERY" in cjk_sql
-        assert '"tsv_cjk"' in cjk_sql
+        assert '"tsv_cjk"' not in cjk_sql
         assert "SEARCH_CJK_QUERY" not in latin_sql
 
     def test_one_tsquery_per_configuration(self) -> None:
@@ -1139,13 +1139,14 @@ class TestProjectionInsert:
     """The projection is one INSERT ... SELECT, and it must render as one."""
 
     def test_the_insert_selects_its_rows_instead_of_holding_a_bare_query(self) -> None:
+        from rhosocial.cms.domain.search import SEARCH_EXTRACTOR_VERSION
         from rhosocial.cms.repositories.search import ProjectionQuery
 
         detail = Fixtures.detail()
         statement_sql, statement_params = ProjectionQuery.build(
             detail.document,
             detail.head,
-            extractor_version=1,
+            extractor_version=SEARCH_EXTRACTOR_VERSION,
             dialect=DIALECT,
             schema="tenant_cms",
         ).to_sql()
@@ -1155,6 +1156,10 @@ class TestProjectionInsert:
         # A re-projection of the same version must not be a fatal duplicate:
         # Postgres spells the idempotence of this insert as ON CONFLICT.
         assert "ON CONFLICT" in statement_sql
+        # One vector: the CJK bigrams are folded into `tsv` with the same
+        # A/B/C weights as the lexical terms, not stored in a second column.
+        assert "SEARCH_CJK" in statement_sql.upper()
+        assert '"tsv_cjk"' not in statement_sql
         assert statement_sql.count("%s") == len(statement_params)
 
 
@@ -1180,7 +1185,7 @@ class TestProjectionDdl:
         assert '"document_id" UUID NOT NULL REFERENCES "documents"("id")' in table
         assert '"lang" regconfig NOT NULL' in table
         assert '"tsv" tsvector NOT NULL' in table
-        assert '"tsv_cjk" tsvector' in table
+        assert '"tsv_cjk" tsvector' not in table
         assert '"block_count" INTEGER NOT NULL DEFAULT 0 CHECK ("block_count" >= 0)' in table
         assert '"extractor_version" INTEGER NOT NULL CHECK ("extractor_version" >= 1)' in table
 
@@ -1194,10 +1199,7 @@ class TestProjectionDdl:
             'CREATE INDEX IF NOT EXISTS "gin_document_search_tsv" '
             'ON "document_search" USING GIN ("tsv")'
         ) in joined
-        assert (
-            'CREATE INDEX IF NOT EXISTS "gin_document_search_cjk" '
-            'ON "document_search" USING GIN ("tsv_cjk") WHERE "tsv_cjk" IS NOT NULL'
-        ) in joined
+        assert '"gin_document_search_cjk"' not in joined
 
     def test_the_search_functions_are_emitted(self, statements: tuple[str, ...]) -> None:
         joined = "\n".join(statements)

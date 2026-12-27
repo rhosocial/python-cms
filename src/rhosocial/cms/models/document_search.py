@@ -15,6 +15,7 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
+from ..domain.search import SEARCH_EXTRACTOR_VERSION
 from ..tables import DOCUMENT_SEARCH
 from .base import CmsRowModel
 
@@ -24,9 +25,9 @@ class DocumentSearchModel(CmsRowModel):
 
     ``version_id`` is both the primary key and the foreign key to the version,
     so a hard delete of a version (or its document) removes the projection.
-    ``tsv`` is the weighted vector of title (A), summary (B) and body (C);
-    ``tsv_cjk`` is the character-bigram vector and stays NULL for text without
-    Han/Kana/Hangul runs.
+    ``tsv`` is the weighted vector of title (A), summary (B) and body (C), with
+    the CJK character bigrams of the same three fields folded into the same
+    weights; text without Han/Kana/Hangul contributes no bigram lexemes.
     """
 
     __primary_key__: ClassVar[str] = "version_id"
@@ -38,9 +39,8 @@ class DocumentSearchModel(CmsRowModel):
     title: str
     body: str
     tsv: str
-    tsv_cjk: str | None = None
     block_count: int = 0
-    extractor_version: int = 1
+    extractor_version: int = SEARCH_EXTRACTOR_VERSION
     created_at: datetime
 
     @classmethod

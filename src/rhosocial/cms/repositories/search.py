@@ -68,7 +68,6 @@ from rhosocial.activerecord.backend.expression.types.string import TextType
 from rhosocial.activerecord.backend.expression.value_types.parameter import Parameter
 from rhosocial.activerecord.backend.impl.postgres.expression.types import (
     PostgresRegconfigType,
-    PostgresTSVectorType,
 )
 from rhosocial.activerecord.backend.impl.postgres.functions.array import unnest
 from rhosocial.activerecord.backend.impl.postgres.functions.json import (
@@ -88,6 +87,7 @@ from rhosocial.activerecord.backend.impl.postgres.functions.text_search import (
 )
 
 from ..domain import (
+    SEARCH_EXTRACTOR_VERSION,
     CjkBigrams,
     Document,
     DocumentVersion,
@@ -273,15 +273,14 @@ class LexicalSearchQuery:
     The shape is the design's: a ``visible`` CTE (head/version/published join,
     audience predicate, structured filters), one tsquery per distinct
     configuration so the GIN index sees a constant operand, a weighted
-    ``ts_rank_cd(..., 32)`` rank, an optional bigram branch folded in with
-    ``greatest``, and ``ts_headline`` for the snippet.
+    ``ts_rank_cd(..., 32)`` rank, the CJK bigram query folded into the same
+    tsquery, and ``ts_headline`` for the snippet.
 
     Every table, function and value is a node of the expression layer; this
     class assembles no statement text.
     """
 
     HEADLINE_OPTIONS = "StartSel=<mark>, StopSel=</mark>, MaxWords=25, MinWords=8, MaxFragments=1"
-    CJK_PRIMARIES = ("zh", "ja", "ko")
 
     def __init__(
         self,
@@ -308,7 +307,6 @@ class LexicalSearchQuery:
         schema: str | None = None,
     ) -> Any:
         """The ``WITH ... SELECT`` statement of one request."""
-        cjk = CjkBigrams.present(request.text)
         ctes = [
             CTEClause(
                 dialect,
@@ -316,18 +314,14 @@ class LexicalSearchQuery:
                 query=cls.visible_query(request, viewer, dialect, schema),
             ),
             CTEClause(dialect, name="langs", query=cls.langs_query(request, dialect)),
-            CTEClause(dialect, name="q", query=cls.q_query(request, dialect)),
+            CTEClause(dialect, name="q", query=cls.q_query(request, dialect, schema)),
             CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
+            CTEClause(dialect, name="scored", query=cls.scored_query(dialect)),
         ]
-        if cjk:
-            ctes.append(
-                CTEClause(dialect, name="cjk", query=cls.cjk_query(request, dialect, schema))
-            )
-        ctes.append(CTEClause(dialect, name="scored", query=cls.scored_query(dialect, cjk=cjk)))
         return WithStatement(
             dialect,
             ctes=ctes,
-            query=cls.final_query(request, dialect, cjk=cjk, schema=schema),
+            query=cls.final_query(request, dialect, schema=schema),
         )
 
     @classmethod
@@ -440,7 +434,6 @@ class LexicalSearchQuery:
                 Column(dialect, "title", "s"),
                 Column(dialect, "body", "s"),
                 Column(dialect, "tsv", "s"),
-                Column(dialect, "tsv_cjk", "s"),
             ],
             from_=joined,
             where=LogicalPredicate(dialect, "AND", *conditions),
@@ -469,15 +462,34 @@ class LexicalSearchQuery:
         )
 
     @classmethod
-    def q_query(cls, request: SearchRequest, dialect: Any) -> Any:
-        """The parsed tsquery, one per configuration."""
+    def q_query(
+        cls,
+        request: SearchRequest,
+        dialect: Any,
+        schema: str | None = None,
+    ) -> Any:
+        """The parsed tsquery per configuration, with the bigrams OR'd in."""
+        query = websearch_to_tsquery(
+            dialect, Parameter(dialect, request.text), config=Column(dialect, "lang", "l")
+        )
+        if CjkBigrams.present(request.text):
+            # A Han/Kana/Hangul query has no lexeme the ``simple`` parser can
+            # match, so the character bigrams are the only signal it carries.
+            query = ConcatenationOperation(
+                dialect,
+                query,
+                FunctionCall(
+                    dialect,
+                    "search_cjk_query",
+                    Parameter(dialect, request.text),
+                    schema_name=schema,
+                ),
+            )
         return QueryStatement(
             dialect,
             select=[
                 Column(dialect, "lang", "l"),
-                websearch_to_tsquery(
-                    dialect, Parameter(dialect, request.text), config=Column(dialect, "lang", "l")
-                ).as_("ts"),
+                query.as_("ts"),
             ],
             from_=cls.source(dialect, "langs", None, "l"),
         )
@@ -532,141 +544,8 @@ class LexicalSearchQuery:
         )
 
     @classmethod
-    def cjk_query(cls, request: SearchRequest, dialect: Any, schema: str | None) -> Any:
-        """The bigram rank per version, for CJK scripts only."""
-        visible = cls.source(dialect, "visible", None, "v")
-        primary = FunctionCall(
-            dialect,
-            "split_part",
-            FunctionCall(dialect, "lower", Column(dialect, "locale", "v")),
-            Parameter(dialect, "-"),
-            Parameter(dialect, 1),
-        )
-        return QueryStatement(
-            dialect,
-            select=[
-                Column(dialect, "document_id", "v"),
-                Column(dialect, "version_id", "v"),
-                Column(dialect, "locale", "v"),
-                Column(dialect, "lang", "v"),
-                Column(dialect, "title", "v"),
-                Column(dialect, "body", "v"),
-                FunctionCall(
-                    dialect,
-                    "MAX",
-                    ts_rank_cd(
-                        dialect,
-                        Column(dialect, "tsv_cjk", "v"),
-                        FunctionCall(
-                            dialect,
-                            "search_cjk_query",
-                            Parameter(dialect, request.text),
-                            schema_name=schema,
-                        ),
-                        normalization=32,
-                    ),
-                    is_aggregate=True,
-                ).as_("cjk"),
-            ],
-            from_=visible,
-            where=LogicalPredicate(
-                dialect,
-                "AND",
-                ts_matches(
-                    dialect,
-                    Column(dialect, "tsv_cjk", "v"),
-                    FunctionCall(
-                        dialect,
-                        "search_cjk_query",
-                        Parameter(dialect, request.text),
-                        schema_name=schema,
-                    ),
-                ),
-                AnyPredicate(
-                    dialect,
-                    primary,
-                    "=",
-                    cls.text_array(dialect, cls.CJK_PRIMARIES),
-                ),
-            ),
-            group_by_having=GroupByHavingClause(
-                dialect,
-                group_by=[
-                    Column(dialect, "document_id", "v"),
-                    Column(dialect, "version_id", "v"),
-                    Column(dialect, "locale", "v"),
-                    Column(dialect, "lang", "v"),
-                    Column(dialect, "title", "v"),
-                    Column(dialect, "body", "v"),
-                ],
-            ),
-        )
-
-    @classmethod
-    def scored_query(cls, dialect: Any, *, cjk: bool) -> Any:
-        """The rank of each version: lexical, or the greater of lexical and bigram."""
-        if cjk:
-            joined = JoinClause(
-                dialect,
-                left_table=cls.source(dialect, "cjk", None, "c"),
-                right_table=cls.source(dialect, "lex", None, "l"),
-                join_type="FULL OUTER JOIN",
-                condition=ComparisonPredicate(
-                    dialect,
-                    "=",
-                    Column(dialect, "version_id", "c"),
-                    Column(dialect, "version_id", "l"),
-                ),
-            )
-            select = [
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "document_id", "c"),
-                    Column(dialect, "document_id", "l"),
-                ).as_("document_id"),
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "version_id", "c"),
-                    Column(dialect, "version_id", "l"),
-                ).as_("version_id"),
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "title", "c"),
-                    Column(dialect, "title", "l"),
-                ).as_("title"),
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "body", "c"),
-                    Column(dialect, "body", "l"),
-                ).as_("body"),
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "locale", "c"),
-                    Column(dialect, "locale", "l"),
-                ).as_("locale"),
-                FunctionCall(
-                    dialect,
-                    "COALESCE",
-                    Column(dialect, "lang", "c"),
-                    Column(dialect, "lang", "l"),
-                ).as_("lang"),
-                FunctionCall(
-                    dialect,
-                    "GREATEST",
-                    FunctionCall(
-                        dialect, "COALESCE", Column(dialect, "lexical", "l"), Parameter(dialect, 0)
-                    ),
-                    FunctionCall(
-                        dialect, "COALESCE", Column(dialect, "cjk", "c"), Parameter(dialect, 0)
-                    ),
-                ).as_("rank_score"),
-            ]
-            return QueryStatement(dialect, select=select, from_=joined)
+    def scored_query(cls, dialect: Any) -> Any:
+        """The rank of each version, named for the page projection."""
         return QueryStatement(
             dialect,
             select=[
@@ -687,7 +566,6 @@ class LexicalSearchQuery:
         request: SearchRequest,
         dialect: Any,
         *,
-        cjk: bool,
         schema: str | None,
     ) -> Any:
         """The projection of the page, with the headline and the document fields."""
@@ -896,7 +774,6 @@ class ProjectionQuery:
         "title",
         "body",
         "tsv",
-        "tsv_cjk",
         "block_count",
         "extractor_version",
         "created_at",
@@ -979,6 +856,13 @@ class ProjectionQuery:
         def weighted(text: Any, weight: str) -> Any:
             return tsvector_setweight(dialect, to_tsvector(dialect, text, config=lang()), weight)
 
+        def cjk_weighted(text: Any, weight: str) -> Any:
+            return tsvector_setweight(
+                dialect,
+                FunctionCall(dialect, "search_cjk", text, schema_name=schema),
+                weight,
+            )
+
         summary = FunctionCall(
             dialect, "COALESCE", Parameter(dialect, version.summary or ""), Parameter(dialect, "")
         )
@@ -986,10 +870,22 @@ class ProjectionQuery:
             dialect,
             ConcatenationOperation(
                 dialect,
-                weighted(Parameter(dialect, version.title), "A"),
-                weighted(summary, "B"),
+                ConcatenationOperation(
+                    dialect,
+                    weighted(Parameter(dialect, version.title), "A"),
+                    weighted(summary, "B"),
+                ),
+                weighted(Parameter(dialect, projection.body), "C"),
             ),
-            weighted(Parameter(dialect, projection.body), "C"),
+            ConcatenationOperation(
+                dialect,
+                ConcatenationOperation(
+                    dialect,
+                    cjk_weighted(Parameter(dialect, version.title), "A"),
+                    cjk_weighted(summary, "B"),
+                ),
+                cjk_weighted(Parameter(dialect, projection.body), "C"),
+            ),
         )
         return [
             Parameter(dialect, version.id),
@@ -999,14 +895,6 @@ class ProjectionQuery:
             Parameter(dialect, version.title),
             Parameter(dialect, projection.body),
             tsv,
-            FunctionCall(
-                dialect,
-                "NULLIF",
-                FunctionCall(
-                    dialect, "search_cjk", Parameter(dialect, projection.body), schema_name=schema
-                ),
-                CastExpression(dialect, Parameter(dialect, ""), PostgresTSVectorType(dialect)),
-            ),
             Parameter(dialect, projection.block_count),
             Parameter(dialect, extractor_version),
             FunctionCall(dialect, "now"),
@@ -1352,7 +1240,7 @@ class ActiveRecordSearchRepository(SearchRepository):
         statement = ProjectionQuery(
             document,
             version,
-            extractor_version=1,
+            extractor_version=SEARCH_EXTRACTOR_VERSION,
             dialect=backend.dialect,
             schema=backend.get_default_schema(),
         )

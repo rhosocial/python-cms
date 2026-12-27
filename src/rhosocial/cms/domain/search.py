@@ -90,6 +90,7 @@ __all__ = [
     "LexicalRanker",
     "LocaleLabels",
     "ReciprocalRankFusion",
+    "SEARCH_EXTRACTOR_VERSION",
     "SearchAnswer",
     "SearchAnswerer",
     "SearchCandidate",
@@ -366,6 +367,12 @@ class SearchProjection(BaseModel):
 
     body: str
     block_count: int = Field(ge=0)
+
+
+#: The version of the projection recipe: the text extracted from a block tree
+#: and the vectors built from it. It is row data, never schema identity; bump
+#: it when either half changes, and the backfill derives the rows again.
+SEARCH_EXTRACTOR_VERSION: int = 2
 
 
 class SearchTextProjector:

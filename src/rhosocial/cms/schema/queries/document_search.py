@@ -40,11 +40,6 @@ def gin_document_search_tsv(dialect: PostgresDialect) -> CreateIndexStatement:
     return DocumentSearchTable.gin_document_search_tsv(dialect)
 
 
-def gin_document_search_cjk(dialect: PostgresDialect) -> CreateIndexStatement:
-    """The ``gin_document_search_cjk`` index."""
-    return DocumentSearchTable.gin_document_search_cjk(dialect)
-
-
 def search_lang(
     dialect: PostgresDialect,
     schema: str,

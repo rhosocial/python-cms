@@ -108,7 +108,6 @@ IX_VERSION_BLOCKS_BLOCK = "ix_version_blocks_block"
 
 IX_DOCUMENT_SEARCH_DOCUMENT = "ix_document_search_document"
 GIN_DOCUMENT_SEARCH_TSV = "gin_document_search_tsv"
-GIN_DOCUMENT_SEARCH_CJK = "gin_document_search_cjk"
 GIN_DOCUMENTS_TITLE_TRGM = "gin_documents_title_trgm"
 GIN_TAGS_NAME_TRGM = "gin_tags_name_trgm"
 

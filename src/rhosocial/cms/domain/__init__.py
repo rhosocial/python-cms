@@ -182,6 +182,7 @@ from .narration import (
 )
 from .publications import PublicArticle, Publication
 from .search import (
+    SEARCH_EXTRACTOR_VERSION,
     AnswerRefusal,
     BlockKind,
     CjkBigrams,
@@ -391,6 +392,7 @@ __all__ = [
     "LexicalRank",
     "LexicalRanker",
     "QueryTokens",
+    "SEARCH_EXTRACTOR_VERSION",
     "SearchAnswer",
     "SearchAnswerer",
     "SearchCandidate",

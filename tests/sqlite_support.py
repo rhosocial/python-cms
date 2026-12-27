@@ -145,7 +145,6 @@ class SqliteSchema:
             title TEXT NOT NULL,
             body TEXT NOT NULL,
             tsv TEXT NOT NULL,
-            tsv_cjk TEXT,
             block_count INTEGER NOT NULL DEFAULT 0,
             extractor_version INTEGER NOT NULL,
             created_at TEXT NOT NULL

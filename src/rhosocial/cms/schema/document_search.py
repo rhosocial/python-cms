@@ -49,11 +49,11 @@ from rhosocial.activerecord.backend.impl.postgres.expression.statements.ddl impo
     PostgresFunctionVolatility,
 )
 
+from ..domain.search import SEARCH_EXTRACTOR_VERSION
 from ..tables import (
     DOCUMENT_SEARCH,
     DOCUMENT_VERSIONS,
     DOCUMENTS,
-    GIN_DOCUMENT_SEARCH_CJK,
     GIN_DOCUMENT_SEARCH_TSV,
     GIN_DOCUMENTS_TITLE_TRGM,
     GIN_TAGS_NAME_TRGM,
@@ -218,14 +218,16 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
     BACKFILL = r"""
 INSERT INTO "document_search"
     ("version_id", "document_id", "locale", "lang", "title", "body",
-     "tsv", "tsv_cjk", "block_count", "extractor_version")
+     "tsv", "block_count", "extractor_version")
 SELECT v."id", v."document_id", d."locale", "search_lang"(d."locale"),
        v."title", t.body,
        setweight(to_tsvector("search_lang"(d."locale"), v."title"), 'A')
     || setweight(to_tsvector("search_lang"(d."locale"), coalesce(v."summary", '')), 'B')
-    || setweight(to_tsvector("search_lang"(d."locale"), t.body), 'C'),
-       nullif("search_cjk"(t.body), ''::tsvector),
-       coalesce(jsonb_array_length(v."blocks"), 0), 1
+    || setweight(to_tsvector("search_lang"(d."locale"), t.body), 'C')
+    || setweight("search_cjk"(v."title"), 'A')
+    || setweight("search_cjk"(coalesce(v."summary", '')), 'B')
+    || setweight("search_cjk"(t.body), 'C'),
+       coalesce(jsonb_array_length(v."blocks"), 0), 2
   FROM "document_versions" v
   JOIN "documents" d ON d."id" = v."document_id"
   CROSS JOIN LATERAL (SELECT "search_text"(v."blocks") AS body) t
@@ -423,7 +425,7 @@ class DocumentSearchTable(TableDdl):
     NAME = DOCUMENT_SEARCH
 
     #: Bumped whenever the extraction changes; rows below it are re-derived.
-    EXTRACTOR_VERSION = 1
+    EXTRACTOR_VERSION = SEARCH_EXTRACTOR_VERSION
 
     @classmethod
     def create_table(cls, dialect: PostgresDialect) -> CreateTableStatement:
@@ -451,7 +453,6 @@ class DocumentSearchTable(TableDdl):
                 cls.column(dialect, "title", TextType(dialect), not_null=True),
                 cls.column(dialect, "body", TextType(dialect), not_null=True),
                 cls.column(dialect, "tsv", CustomType(dialect, raw="tsvector"), not_null=True),
-                cls.column(dialect, "tsv_cjk", CustomType(dialect, raw="tsvector")),
                 cls.column(
                     dialect,
                     "block_count",
@@ -486,7 +487,6 @@ class DocumentSearchTable(TableDdl):
         return (
             cls.ix_document_search_document(dialect),
             cls.gin_document_search_tsv(dialect),
-            cls.gin_document_search_cjk(dialect),
         )
 
     @classmethod
@@ -504,19 +504,6 @@ class DocumentSearchTable(TableDdl):
             columns=["tsv"],
             if_not_exists=True,
             index_type="GIN",
-        )
-
-    @classmethod
-    def gin_document_search_cjk(cls, dialect: PostgresDialect) -> CreateIndexStatement:
-        """The ``gin_document_search_cjk`` index."""
-        return CreateIndexStatement(
-            dialect,
-            index=Index(dialect, GIN_DOCUMENT_SEARCH_CJK),
-            table=cls.table(dialect, cls.NAME),
-            columns=["tsv_cjk"],
-            if_not_exists=True,
-            index_type="GIN",
-            where=Column(dialect, "tsv_cjk").is_not_null(),
         )
 
     @classmethod
