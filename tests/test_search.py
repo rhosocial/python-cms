@@ -1146,7 +1146,7 @@ class TestPgRoongaQuery:
         lowered = statement_sql.lower()
         assert "pgroonga_condition" in lowered
         assert "pgroonga_score" in lowered
-        assert "pgroonga_highlight_html" in lowered
+        assert "pgroonga_snippet_html" in lowered
         # The weights mirror the projection's A/B/C ratio, title first.
         assert "ARRAY[5, 2, 1]" in statement_sql
         # One engine: no per-configuration tsquery and no ts_headline.
@@ -1244,7 +1244,7 @@ class TestProjectionDdl:
             'ON "document_search" USING GIN ("tsv")'
         ) in joined
         assert '"gin_document_search_cjk"' not in joined
-        assert "CREATE EXTENSION IF NOT EXISTS pgroonga" in joined
+        assert "CREATE EXTENSION IF NOT EXISTS pgroonga SCHEMA public" in joined
         assert (
             'CREATE INDEX IF NOT EXISTS "pgroonga_document_search" ON "document_search" '
             'USING pgroonga ("title", "summary", "body") WITH (tokenizer = \'TokenBigram\')'

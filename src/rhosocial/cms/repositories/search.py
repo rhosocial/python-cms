@@ -320,13 +320,22 @@ class LexicalSearchQuery:
         pgroonga: bool = False,
     ) -> Any:
         """The ``WITH ... SELECT`` statement of one request."""
-        ctes = [
+        ctes = []
+        if pgroonga:
+            ctes.append(
+                CTEClause(
+                    dialect,
+                    name="matched",
+                    query=cls.matched_query(request, dialect, schema),
+                )
+            )
+        ctes.append(
             CTEClause(
                 dialect,
                 name="visible",
                 query=cls.visible_query(request, viewer, dialect, schema, pgroonga=pgroonga),
-            ),
-        ]
+            )
+        )
         if not pgroonga:
             ctes.extend(
                 [
@@ -375,9 +384,14 @@ class LexicalSearchQuery:
         pgroonga: bool = False,
     ) -> Any:
         """The projection rows this caller may read, narrowed by the request."""
+        base = (
+            cls.source(dialect, "matched", None, "s")
+            if pgroonga
+            else cls.source(dialect, "document_search", schema, "s")
+        )
         joined = JoinClause(
             dialect,
-            left_table=cls.source(dialect, "document_search", schema, "s"),
+            left_table=base,
             right_table=cls.source(dialect, "documents", schema, "d"),
             join_type="INNER JOIN",
             condition=ComparisonPredicate(
@@ -453,16 +467,16 @@ class LexicalSearchQuery:
             Column(dialect, "lang", "s"),
             Column(dialect, "title", "s"),
             Column(dialect, "body", "s"),
-            Column(dialect, "tsv", "s"),
         ]
         if pgroonga:
-            conditions.append(cls.pgroonga_predicate(request, dialect))
             select.extend(
                 [
-                    cls.pgroonga_score(dialect).as_("rank_score"),
-                    cls.pgroonga_headline(request, dialect).as_("headline"),
+                    Column(dialect, "rank_score", "s"),
+                    Column(dialect, "headline", "s"),
                 ]
             )
+        else:
+            select.append(Column(dialect, "tsv", "s"))
         return QueryStatement(
             dialect,
             select=select,
@@ -473,6 +487,38 @@ class LexicalSearchQuery:
     #: Field weights of the pgroonga condition, in index column order
     #: (title, summary, body); the projection's A/B/C ratio.
     PGROONGA_WEIGHTS = (5, 2, 1)
+
+    #: Characters the snippet keeps; ``pgroonga_snippet_html``'s default window.
+    PGROONGA_SNIPPET_WIDTH = 200
+
+    @classmethod
+    def matched_query(
+        cls,
+        request: SearchRequest,
+        dialect: Any,
+        schema: str | None,
+    ) -> Any:
+        """The rows the tokenising index matches, scored on the scan.
+
+        The CTE reads one table and only the pgroonga predicate, so the planner
+        takes the index and ``pgroonga_score`` has a value; visibility and the
+        structured filters then narrow this set without touching its scan.
+        """
+        return QueryStatement(
+            dialect,
+            select=[
+                Column(dialect, "version_id", "s"),
+                Column(dialect, "document_id", "s"),
+                Column(dialect, "locale", "s"),
+                Column(dialect, "lang", "s"),
+                Column(dialect, "title", "s"),
+                Column(dialect, "body", "s"),
+                cls.pgroonga_score(dialect).as_("rank_score"),
+                cls.pgroonga_headline(request, dialect).as_("headline"),
+            ],
+            from_=cls.source(dialect, "document_search", schema, "s"),
+            where=cls.pgroonga_predicate(request, dialect),
+        )
 
     @classmethod
     def pgroonga_predicate(cls, request: SearchRequest, dialect: Any) -> Any:
@@ -508,10 +554,10 @@ class LexicalSearchQuery:
 
     @classmethod
     def pgroonga_headline(cls, request: SearchRequest, dialect: Any) -> Any:
-        """The snippet with pgroonga's own keyword marks."""
+        """The bounded snippet with pgroonga's own keyword marks."""
         return FunctionCall(
             dialect,
-            "pgroonga_highlight_html",
+            "pgroonga_snippet_html",
             ConcatenationOperation(
                 dialect,
                 ConcatenationOperation(
@@ -520,6 +566,7 @@ class LexicalSearchQuery:
                 Column(dialect, "body", "s"),
             ),
             RawSQL(dialect, "ARRAY[%s]", (request.text,)),
+            Parameter(dialect, cls.PGROONGA_SNIPPET_WIDTH),
         )
 
     @classmethod
@@ -1367,7 +1414,7 @@ class ActiveRecordSearchRepository(SearchRepository):
                 FunctionCall(
                     backend.dialect,
                     "to_regprocedure",
-                    Parameter(backend.dialect, "pgroonga_highlight_html(text,text[])"),
+                    Parameter(backend.dialect, "pgroonga_snippet_html(text,text[],integer)"),
                 )
                 .is_not_null()
                 .as_("available")

@@ -389,7 +389,9 @@ ON CONFLICT ("version_id") DO NOTHING
         superuser). The statement sits in the plan immediately before the index
         that needs it, rather than as a hidden prerequisite.
         """
-        return PostgresCreateExtensionStatement(dialect, cls.PGROONGA_EXTENSION)
+        return PostgresCreateExtensionStatement(
+            dialect, cls.PGROONGA_EXTENSION, schema="public"
+        )
 
     @classmethod
     def trigram_indexes(
