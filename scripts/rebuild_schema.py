@@ -24,131 +24,34 @@ before the plan runs; ``pg_trgm`` is part of the plan.
 The whole rebuild is one transaction: PostgreSQL DDL is transactional, so a
 failure leaves the previous schema exactly as it was. That makes the script
 safe for the milestone rebuild of a live schema as well as for a development
-database, where dropping data is the point.
+database, where dropping data is the point. Take a backup first when the data
+matters: :mod:`scripts.backup_schema` dumps every table if ``pg_dump`` is not
+available in the deployment.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
-import sys
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Sequence
 
 import psycopg
+from deploy_support import Console, DeploymentTarget, ServerDialect
 from psycopg import sql
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 from rhosocial.cms.schema import CmsSchema
-
-#: Namespaces PostgreSQL owns; rebuilding one of them is never intended.
-RESERVED_SCHEMAS: frozenset[str] = frozenset(
-    {"public", "pg_catalog", "information_schema", "pg_toast"}
-)
 
 #: The extension whose type the embedding table declares. It is not part of
 #: the plan because installing it needs a superuser, so a deployment does it.
 PREREQUISITE_EXTENSIONS: tuple[str, ...] = ("vector",)
 
 
-class Console:
-    """Line output of a deployment command."""
-
-    def line(self, text: str = "") -> None:
-        sys.stdout.write(f"{text}\n")
-        sys.stdout.flush()
-
-
-@dataclass(frozen=True)
-class DatabaseEnvironment:
-    """The deployment's database settings, under its brand prefix."""
-
-    values: Mapping[str, str]
-    brand: str
-
-    @classmethod
-    def of(cls, values: Mapping[str, str]) -> DatabaseEnvironment:
-        return cls(values=values, brand=values.get("APP_BRAND", "RHOSOCIAL").upper())
-
-    def text(self, field: str, default: str = "") -> str:
-        return self.values.get(f"{self.brand}_CMS_DB_{field}", default)
-
-    def integer(self, field: str, default: int) -> int:
-        return int(self.text(field, str(default)))
-
-
-@dataclass(frozen=True)
-class RebuildTarget:
-    """Where the plan is applied: one database and one schema in it."""
-
-    host: str
-    port: int
-    database: str
-    user: str
-    password: str
-    schema: str
-    sslmode: str
-
-    @classmethod
-    def from_values(
-        cls,
-        values: Mapping[str, str],
-        overrides: argparse.Namespace,
-    ) -> RebuildTarget:
-        """Read the deployment's environment, then apply command-line overrides."""
-        environment = DatabaseEnvironment.of(values)
-        target = cls(
-            host=overrides.host or environment.text("HOST", "127.0.0.1"),
-            port=overrides.port or environment.integer("PORT", 5432),
-            database=overrides.database or environment.text("NAME", "cms_db"),
-            user=overrides.user or environment.text("USER", "postgres"),
-            password=(
-                overrides.password
-                if overrides.password is not None
-                else environment.text("PASSWORD")
-            ),
-            schema=overrides.schema or environment.text("SCHEMA", "cms"),
-            sslmode=overrides.sslmode or environment.text("SSLMODE", "prefer"),
-        )
-        target.check()
-        return target
-
-    def check(self) -> None:
-        """Refuse the namespaces PostgreSQL owns, before any connection."""
-        if self.schema.lower() in RESERVED_SCHEMAS or self.schema.lower().startswith("pg_"):
-            raise ValueError(f"refusing to rebuild reserved schema {self.schema!r}")
-
-    def describe(self) -> str:
-        return f"{self.host}:{self.port}/{self.database} schema {self.schema}"
-
-    def connect(self, *, autocommit: bool = False) -> psycopg.Connection:
-        return psycopg.connect(
-            host=self.host,
-            port=self.port,
-            dbname=self.database,
-            user=self.user,
-            password=self.password or None,
-            sslmode=self.sslmode,
-            autocommit=autocommit,
-            connect_timeout=15,
-        )
-
-
 class SchemaRebuild:
-    """The provisioning plan applied to one :class:`RebuildTarget`."""
+    """The provisioning plan applied to one :class:`DeploymentTarget`."""
 
-    def __init__(self, target: RebuildTarget) -> None:
+    def __init__(self, target: DeploymentTarget) -> None:
         self._target = target
-
-    def dialect(self, connection: psycopg.Connection) -> PostgresDialect:
-        """The server's own dialect, so statements render for its version."""
-        with connection.cursor() as cursor:
-            cursor.execute("SHOW server_version")
-            row = cursor.fetchone()
-        if row is None:
-            raise RuntimeError("SHOW server_version returned no row")
-        major, minor = str(row[0]).split(" ", 1)[0].split(".")[:2]
-        return PostgresDialect(version=(int(major), int(minor), 0))
 
     def drops(self, dialect: PostgresDialect) -> tuple[tuple[str, tuple[object, ...]], ...]:
         return CmsSchema.drop_statements(dialect)
@@ -240,7 +143,7 @@ class RebuildCommand:
         arguments = parser.parse_args(argv)
 
         try:
-            target = RebuildTarget.from_values(os.environ, arguments)
+            target = DeploymentTarget.from_values(os.environ, arguments)
         except ValueError as error:
             output.line(f"error: {error}")
             return 2
@@ -250,7 +153,7 @@ class RebuildCommand:
 
         if arguments.confirm:
             with target.connect() as connection:
-                confirmed_dialect = rebuild.dialect(connection)
+                confirmed_dialect = ServerDialect.detect(connection)
             drop_count, create_count = rebuild.plan(confirmed_dialect)
             output.line(f"plan: {drop_count} drops, {create_count} creates")
             if arguments.print_sql:
@@ -263,7 +166,7 @@ class RebuildCommand:
             dialect: PostgresDialect = PostgresDialect(version=(arguments.dialect_version, 0, 0))
         else:
             with target.connect() as connection:
-                dialect = rebuild.dialect(connection)
+                dialect = ServerDialect.detect(connection)
         drop_count, create_count = rebuild.plan(dialect)
         output.line(
             f"plan: {drop_count} drops, {create_count} creates (not applied; pass --confirm)"

@@ -73,8 +73,8 @@ PostgreSQL（cms schema） + 媒体对象存储
     执行方是部署步骤 / CI：
     `python -m rhosocial.activerecord.backend.impl.postgres named-expression <module.path> [--dry-run|--describe|--list|--param …]`。
     整库重建（先按倒序 drop、再按正序 create，单事务）用 `scripts/rebuild_schema.py`
-    （默认只打印计划，`--confirm` 才执行）。应用运行时不发 DDL；测试复用同一批定义，
-    不得出现第二份 schema。
+    （默认只打印计划，`--confirm` 才执行；重建即丢弃内容，不做迁移与回灌）。
+    应用运行时不发 DDL；测试复用同一批定义，不得出现第二份 schema。
 
 ## 依赖与身份方向
 
