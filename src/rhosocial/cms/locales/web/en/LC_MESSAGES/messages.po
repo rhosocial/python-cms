@@ -2831,7 +2831,7 @@ msgid "web.editor.session_intro"
 msgstr "A document is edited in a session. Only the browser that holds it can write; another browser can take it over."
 
 msgid "web.editor.session_hint"
-msgstr "Taking over stops the other device from writing. Discarding drops the working copy; the session stays as history."
+msgstr "Taking over stops the other browser session from writing. Discarding drops the working copy; the session stays as history."
 
 msgid "web.editor.session_status_open"
 msgstr "Being edited"

@@ -2831,7 +2831,7 @@ msgid "web.editor.session_intro"
 msgstr "문서는 편집 세션에서 수정됩니다. 세션을 가진 브라우저만 쓸 수 있고, 다른 브라우저가 이어받을 수 있습니다."
 
 msgid "web.editor.session_hint"
-msgstr "이어받으면 다른 기기는 더 이상 쓸 수 없고, 버리면 작업 사본이 삭제되고 세션은 기록으로 남습니다."
+msgstr "인계하면 다른 브라우저 세션의 쓰기가 중단됩니다. 버리면 작업 사본이 삭제되고 세션은 기록으로 남습니다."
 
 msgid "web.editor.session_status_open"
 msgstr "편집 중"

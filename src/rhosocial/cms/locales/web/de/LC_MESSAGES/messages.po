@@ -2839,7 +2839,7 @@ msgid "web.editor.session_intro"
 msgstr "Ein Dokument wird in einer Sitzung bearbeitet. Nur der Browser, der sie hält, darf schreiben; ein anderer Browser kann sie übernehmen."
 
 msgid "web.editor.session_hint"
-msgstr "Übernehmen beendet das Schreiben des anderen Geräts; Verwerfen löscht die Arbeitskopie, die Sitzung bleibt als Verlauf."
+msgstr "Übernehmen stoppt das Schreiben der anderen Browsersitzung. Verwerfen löscht die Arbeitskopie; die Sitzung bleibt als Verlauf."
 
 msgid "web.editor.session_status_open"
 msgstr "In Bearbeitung"

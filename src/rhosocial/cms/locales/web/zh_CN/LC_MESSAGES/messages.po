@@ -2824,7 +2824,7 @@ msgid "web.editor.session_intro"
 msgstr "文章在一次编辑会话中修改。只有持有会话的浏览器可以写入；其他浏览器可以接管。"
 
 msgid "web.editor.session_hint"
-msgstr "接管会让另一台设备停止写入；放弃会丢弃工作副本，会话记录保留为历史。"
+msgstr "接管会让另一个浏览会话停止写入；放弃会丢弃工作副本，会话记录保留为历史。"
 
 msgid "web.editor.session_status_open"
 msgstr "编辑中"

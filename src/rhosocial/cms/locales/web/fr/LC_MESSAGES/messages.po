@@ -2838,7 +2838,7 @@ msgid "web.editor.session_intro"
 msgstr "Un document se rédige dans une session. Seul le navigateur qui la détient peut écrire ; un autre navigateur peut la reprendre."
 
 msgid "web.editor.session_hint"
-msgstr "La reprise empêche l'autre appareil d'écrire ; l'abandon supprime la copie de travail et conserve la session comme historique."
+msgstr "Reprendre la session empêche l'autre session de navigateur d'écrire. Abandonner supprime la copie de travail ; la session reste comme historique."
 
 msgid "web.editor.session_status_open"
 msgstr "En cours"

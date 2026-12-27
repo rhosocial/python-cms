@@ -2831,7 +2831,7 @@ msgid "web.editor.session_intro"
 msgstr "文書は編集セッション内で編集されます。セッションを保持するブラウザだけが書き込め、別のブラウザが引き継げます。"
 
 msgid "web.editor.session_hint"
-msgstr "引き継ぐと他の端末は書き込めなくなり、破棄すると作業コピーを捨ててセッションは履歴として残ります。"
+msgstr "引き継ぐと別のブラウザーセッションの書き込みが止まります。破棄すると作業コピーが失われ、セッションは履歴として残ります。"
 
 msgid "web.editor.session_status_open"
 msgstr "編集中"

@@ -2838,7 +2838,7 @@ msgid "web.editor.session_intro"
 msgstr "Un documento se edita en una sesión. Solo el navegador que la posee puede escribir; otro navegador puede tomarla."
 
 msgid "web.editor.session_hint"
-msgstr "Tomar la sesión impide escribir al otro dispositivo; descartar elimina la copia de trabajo y conserva la sesión como historial."
+msgstr "Tomar la sesión hace que la otra sesión de navegador deje de escribir. Descartar elimina la copia de trabajo; la sesión queda como historial."
 
 msgid "web.editor.session_status_open"
 msgstr "En edición"
