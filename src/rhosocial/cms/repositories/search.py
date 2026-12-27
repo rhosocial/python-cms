@@ -30,7 +30,6 @@ from contextlib import asynccontextmanager
 from typing import Any, cast
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
 from rhosocial.activerecord.backend.expression import (
     AnyPredicate,
     ComparisonPredicate,
@@ -41,7 +40,6 @@ from rhosocial.activerecord.backend.expression import (
     InsertStatement,
     IsNullPredicate,
     JoinClause,
-    LateralExpression,
     LimitOffsetClause,
     LogicalPredicate,
     NamedRelationRef,
@@ -1127,8 +1125,6 @@ class SuggestionQuery:
         score: Any,
         bucket: int,
         where: Any,
-        order: Any,
-        limit: Any,
     ) -> Any:
         """One completion branch with the shared projection."""
         return QueryStatement(
@@ -1144,8 +1140,6 @@ class SuggestionQuery:
             ],
             from_=source,
             where=where,
-            order_by=OrderByClause(dialect, expressions=[(order, "ASC")]),
-            limit_offset=LimitOffsetClause(dialect, limit=limit),
         )
 
     @classmethod
@@ -1180,8 +1174,6 @@ class SuggestionQuery:
                 ),
                 VisibilityPredicate.of(dialect, "d", viewer),
             ),
-            order=prefix,
-            limit=Parameter(dialect, request.limit),
         )
 
     @classmethod
@@ -1193,21 +1185,17 @@ class SuggestionQuery:
         schema: str | None,
     ) -> Any:
         """Trigram word similarity over ``lower(title)``, capped."""
-        similarity = cls.lateral(
+        similarity = word_similarity(
             dialect,
-            word_similarity(
-                dialect,
-                Parameter(dialect, request.prefix.casefold()),
-                FunctionCall(dialect, "lower", Column(dialect, "title", "d")),
-            ),
-            "w",
+            Parameter(dialect, request.prefix.casefold()),
+            FunctionCall(dialect, "lower", Column(dialect, "title", "d")),
         )
         return cls.branch(
             dialect,
-            source=[cls.source(dialect, "documents", schema, "d"), similarity],
+            source=cls.source(dialect, "documents", schema, "d"),
             label=Column(dialect, "title", "d"),
             kind="title",
-            score=Column(dialect, "similarity", "w"),
+            score=similarity,
             bucket=1,
             where=LogicalPredicate(
                 dialect,
@@ -1216,13 +1204,11 @@ class SuggestionQuery:
                 ComparisonPredicate(
                     dialect,
                     ">=",
-                    Column(dialect, "similarity", "w"),
+                    similarity,
                     Parameter(dialect, cls.FUZZY_TITLE_THRESHOLD),
                 ),
                 VisibilityPredicate.of(dialect, "d", viewer),
             ),
-            order=Column(dialect, "similarity", "w"),
-            limit=Parameter(dialect, request.limit),
         )
 
     @classmethod
@@ -1249,49 +1235,29 @@ class SuggestionQuery:
                     Parameter(dialect, request.prefix.casefold() + chr(0x10FFFF)),
                 ),
             ),
-            order=prefix,
-            limit=cls.capped_limit(dialect, 20),
         )
 
     @classmethod
     def tag_fuzzy(cls, request: SearchSuggestRequest, dialect: Any, schema: str | None) -> Any:
         """Trigram similarity over ``lower(tags.name)``, capped at 20."""
-        similarity = cls.lateral(
+        similarity = word_similarity(
             dialect,
-            word_similarity(
-                dialect,
-                Parameter(dialect, request.prefix.casefold()),
-                FunctionCall(dialect, "lower", Column(dialect, "name", "t")),
-            ),
-            "w",
+            Parameter(dialect, request.prefix.casefold()),
+            FunctionCall(dialect, "lower", Column(dialect, "name", "t")),
         )
         return cls.branch(
             dialect,
-            source=[cls.source(dialect, "tags", schema, "t"), similarity],
+            source=cls.source(dialect, "tags", schema, "t"),
             label=Column(dialect, "name", "t"),
             kind="tag",
-            score=Column(dialect, "similarity", "w"),
+            score=similarity,
             bucket=3,
             where=ComparisonPredicate(
                 dialect,
                 ">=",
-                Column(dialect, "similarity", "w"),
+                similarity,
                 Parameter(dialect, cls.FUZZY_TAG_THRESHOLD),
             ),
-            order=Column(dialect, "similarity", "w"),
-            limit=cls.capped_limit(dialect, 20),
-        )
-
-    @classmethod
-    def lateral(cls, dialect: Any, value: Any, alias: str) -> Any:
-        """One scalar expression as a lateral sub-select ``w``."""
-        return LateralExpression(
-            dialect,
-            Subquery(
-                dialect,
-                QueryStatement(dialect, select=[value.as_("similarity")]),
-            ),
-            alias=alias,
         )
 
     @classmethod
