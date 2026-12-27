@@ -226,11 +226,11 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
     BACKFILL = r"""
 INSERT INTO "document_search"
     ("version_id", "document_id", "locale", "lang", "title", "summary", "body",
-     "tags", "headings", "diagram", "formula", "chemistry", "code", "code_languages",
-     "tsv", "block_count", "extractor_version")
+     "index_text", "tags", "headings", "diagram", "formula", "chemistry", "code",
+     "code_languages", "tsv", "block_count", "extractor_version")
 SELECT v."id", v."document_id", d."locale", "search_lang"(d."locale"),
        v."title", coalesce(v."summary", ''), t.body,
-       '', '', '', '', '', '', '',
+       '', '', '', '', '', '', '', '',
        setweight(to_tsvector("search_lang"(d."locale"), v."title"), 'A')
     || setweight(to_tsvector("search_lang"(d."locale"), coalesce(v."summary", '')), 'B')
     || setweight(to_tsvector("search_lang"(d."locale"), t.body), 'C')
@@ -477,6 +477,7 @@ class DocumentSearchTable(TableDdl):
                 cls.column(dialect, "title", TextType(dialect), not_null=True),
                 cls.column(dialect, "summary", TextType(dialect), not_null=True),
                 cls.column(dialect, "body", TextType(dialect), not_null=True),
+                cls.column(dialect, "index_text", TextType(dialect), not_null=True),
                 cls.column(dialect, "tags", TextType(dialect), not_null=True),
                 cls.column(dialect, "headings", TextType(dialect), not_null=True),
                 cls.column(dialect, "diagram", TextType(dialect), not_null=True),
@@ -546,16 +547,19 @@ class DocumentSearchTable(TableDdl):
     ) -> PostgresCreateIndexExpression:
         """The ``pgroonga_document_search`` tokenising index.
 
-        One index over the three fields the reader ranks: the weights the query
-        passes to ``pgroonga_condition`` map onto this column order (title,
-        summary, body). ``TokenBigram`` is the tokenizer that gives Han/Kana/
-        Hangul a word boundary, which no built-in PostgreSQL configuration has.
+        One index over the fields the reader ranks. ``index_text`` carries the
+        field weights as repeated runs and is what the general query matches,
+        so one condition over it is one scored index scan; the typed columns
+        after it carry the technical text for scoped conditions. ``TokenBigram``
+        is the tokenizer that gives Han/Kana/Hangul a word boundary, which no
+        built-in PostgreSQL configuration has.
         """
         return PostgresCreateIndexExpression(
             dialect,
             index=Index(dialect, PGROONGA_DOCUMENT_SEARCH),
             table=cls.table(dialect, cls.NAME),
             columns=[
+                "index_text",
                 "title",
                 "tags",
                 "headings",

@@ -12,6 +12,7 @@ and the caller's identity is a bind, never interpolated text.
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -1144,11 +1145,13 @@ class TestPgRoongaQuery:
         )
         assert "&@~" in statement_sql
         lowered = statement_sql.lower()
-        assert "pgroonga_condition" in lowered
+        # The one typed operator reads the combined, field-weighted text.
+        assert '"s"."index_text" &@~' in statement_sql
         assert "pgroonga_score" in lowered
         assert "pgroonga_snippet_html" in lowered
-        # The weights mirror the projection's A/B/C ratio, title first.
-        assert "ARRAY[5, 4, 3, 3, 2, 1, 3, 3, 1]" in statement_sql
+        # The weights live in the projected text, not in a SQL literal.
+        assert "weights =>" not in statement_sql
+        assert "伽罗瓦" in statement_params
         # One engine: no per-configuration tsquery and no ts_headline.
         assert "TS_HEADLINE" not in statement_sql
         assert "TS_RANK_CD" not in statement_sql
@@ -1259,6 +1262,7 @@ class TestProjectionDdl:
         assert '"document_id" UUID NOT NULL REFERENCES "documents"("id")' in table
         assert '"lang" regconfig NOT NULL' in table
         assert '"summary" TEXT NOT NULL' in table
+        assert '"index_text" TEXT NOT NULL' in table
         assert '"tags" TEXT NOT NULL' in table
         assert '"headings" TEXT NOT NULL' in table
         assert '"diagram" TEXT NOT NULL' in table
@@ -1285,8 +1289,9 @@ class TestProjectionDdl:
         assert "CREATE EXTENSION IF NOT EXISTS pgroonga SCHEMA public" in joined
         assert (
             'CREATE INDEX IF NOT EXISTS "pgroonga_document_search" ON "document_search" '
-            'USING pgroonga ("title", "tags", "headings", "diagram", "summary", "body", '
-            '"formula", "chemistry", "code") WITH (tokenizer = \'TokenBigram\')'
+            'USING pgroonga ("index_text", "title", "tags", "headings", "diagram", '
+            '"summary", "body", "formula", "chemistry", "code") '
+            "WITH (tokenizer = 'TokenBigram')"
         ) in joined
 
     def test_the_search_functions_are_emitted(self, statements: tuple[str, ...]) -> None:
@@ -1410,3 +1415,29 @@ class TestProjectionDdl:
     def test_the_projection_is_dropped_before_its_parents(self) -> None:
         assert DROP_ORDER.index("document_search") < DROP_ORDER.index("document_versions")
         assert DROP_ORDER.index("document_search") < DROP_ORDER.index("documents")
+
+
+class TestNoRawSqlNode:
+    """The package names no raw-SQL escape hatch.
+
+    ``Raw``-SQL nodes embed caller-authored statement text, which is one
+    injection boundary too many; this package expresses every statement
+    through the typed expression layer (and, where the layer lacks a node,
+    through a backend factory such as the pgroonga operators). The check is
+    a text scan of the repository's Python code, so a new import or f-string
+    fails here rather than in review.
+    """
+
+    def test_the_package_never_names_a_raw_sql_node(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        roots = [root / name for name in ("src", "tests", "scripts", "docker")]
+        banned = ("Raw" + "SQL", "Raw" + "SQLPredicate")
+        offenders = sorted(
+            f"{path.relative_to(root)}:{number}"
+            for base in roots
+            if base.is_dir()
+            for path in base.rglob("*.py")
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if any(token in line for token in banned)
+        )
+        assert offenders == []

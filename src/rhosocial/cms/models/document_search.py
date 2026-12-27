@@ -38,6 +38,7 @@ class DocumentSearchModel(CmsRowModel):
     lang: str
     title: str
     body: str
+    index_text: str = ""
     tsv: str
     summary: str
     tags: str = ""

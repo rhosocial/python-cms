@@ -393,6 +393,20 @@ class SearchTextProjector:
     text.
     """
 
+    #: The rank weight of each field of ``index_text``: title first, because
+    #: a hit in the title is worth more than one in the body.
+    FIELD_WEIGHTS: ClassVar[tuple[tuple[str, int], ...]] = (
+        ("title", 5),
+        ("tags", 4),
+        ("headings", 3),
+        ("diagram", 3),
+        ("summary", 2),
+        ("body", 1),
+        ("formula", 3),
+        ("chemistry", 3),
+        ("code", 1),
+    )
+
     @classmethod
     def project(cls, blocks: BlockList) -> SearchProjection:
         """Project one version: the body text and the top-level block count."""
@@ -479,6 +493,23 @@ class SearchTextProjector:
     def joined(cls, *parts: str | None) -> str:
         """Non-empty parts joined by one space, in the order given."""
         return " ".join(part.strip() for part in parts if part and part.strip())
+
+    @classmethod
+    def weighted_index_text(cls, fields: Mapping[str, str]) -> str:
+        """One text whose repetition of each field encodes its rank weight.
+
+        A single pgroonga condition over one column can be scored on one index
+        scan; carrying the field weights as repeated runs keeps the ranking
+        weights without a multicolumn ``weights`` array (a named argument the
+        expression layer cannot yet render). The fields absent from *fields*
+        contribute nothing.
+        """
+        runs: list[str] = []
+        for name, weight in cls.FIELD_WEIGHTS:
+            value = (fields.get(name) or "").strip()
+            if value:
+                runs.extend([value] * weight)
+        return "\n".join(runs)
 
 
 class TechnicalProjection(BaseModel):

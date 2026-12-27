@@ -145,6 +145,7 @@ class SqliteSchema:
             title TEXT NOT NULL,
             summary TEXT NOT NULL,
             body TEXT NOT NULL,
+            index_text TEXT NOT NULL,
             tags TEXT NOT NULL,
             headings TEXT NOT NULL,
             diagram TEXT NOT NULL,

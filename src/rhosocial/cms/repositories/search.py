@@ -47,8 +47,6 @@ from rhosocial.activerecord.backend.expression import (
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
-    RawSQL,
-    RawSQLPredicate,
     SelectSource,
     SetOperation,
     Subquery,
@@ -79,6 +77,11 @@ from rhosocial.activerecord.backend.impl.postgres.functions.json import (
     jsonb_path_exists,
 )
 from rhosocial.activerecord.backend.impl.postgres.functions.pg_trgm import word_similarity
+from rhosocial.activerecord.backend.impl.postgres.functions.pgroonga import (
+    pgroonga_query,
+    pgroonga_score,
+    pgroonga_snippet_html,
+)
 from rhosocial.activerecord.backend.impl.postgres.functions.text_search import (
     to_tsvector,
     ts_headline,
@@ -485,25 +488,6 @@ class LexicalSearchQuery:
             where=LogicalPredicate(dialect, "AND", *conditions),
         )
 
-    #: The indexed text columns, in the order the pgroonga index declares.
-    PGROONGA_COLUMNS = (
-        "title",
-        "tags",
-        "headings",
-        "diagram",
-        "summary",
-        "body",
-        "formula",
-        "chemistry",
-        "code",
-    )
-
-    #: Field weights of the pgroonga condition, in index column order.
-    PGROONGA_WEIGHTS = (5, 4, 3, 3, 2, 1, 3, 3, 1)
-
-    #: Characters the snippet keeps; ``pgroonga_snippet_html``'s default window.
-    PGROONGA_SNIPPET_WIDTH = 200
-
     @classmethod
     def matched_query(
         cls,
@@ -526,7 +510,7 @@ class LexicalSearchQuery:
                 Column(dialect, "lang", "s"),
                 Column(dialect, "title", "s"),
                 Column(dialect, "body", "s"),
-                cls.pgroonga_score(dialect).as_("rank_score"),
+                pgroonga_score(dialect).as_("rank_score"),
                 cls.pgroonga_headline(request, dialect).as_("headline"),
             ],
             from_=cls.source(dialect, "document_search", schema, "s"),
@@ -535,42 +519,22 @@ class LexicalSearchQuery:
 
     @classmethod
     def pgroonga_predicate(cls, request: SearchRequest, dialect: Any) -> Any:
-        """The one query over the typed weighted columns.
+        """The one typed query over the combined, field-weighted text.
 
-        The weights array is a literal from the class constant, and only the
-        caller's text is bound; ``pgroonga_condition`` binds one condition per
-        column because ``&@~`` is a column operator, not a row function.
+        The weights are repeated into ``index_text`` at projection time, so
+        this is a single pgroonga operator over a single column. That keeps
+        the statement expressible with the backend's typed pgroonga factory
+        and lets ``pgroonga_score`` score the one index scan; a nine-way OR
+        of weighted conditions cannot be scored once the planner falls back
+        to a sequential scan on a small table.
         """
-        weights = ", ".join(str(weight) for weight in cls.PGROONGA_WEIGHTS)
-        return LogicalPredicate(
-            dialect,
-            "OR",
-            *[
-                RawSQLPredicate(
-                    dialect,
-                    f'"s"."{column}" &@~ pgroonga_condition(%s, weights => ARRAY[{weights}])',
-                    (request.text,),
-                )
-                for column in cls.PGROONGA_COLUMNS
-            ],
-        )
-
-    @classmethod
-    def pgroonga_score(cls, dialect: Any) -> Any:
-        """The row's score; pgroonga keeps it on the indexed scan."""
-        return FunctionCall(
-            dialect,
-            "pgroonga_score",
-            Column(dialect, "tableoid", "s"),
-            Column(dialect, "ctid", "s"),
-        )
+        return pgroonga_query(dialect, Column(dialect, "index_text", "s"), request.text)
 
     @classmethod
     def pgroonga_headline(cls, request: SearchRequest, dialect: Any) -> Any:
         """The bounded snippet with pgroonga's own keyword marks."""
-        return FunctionCall(
+        return pgroonga_snippet_html(
             dialect,
-            "pgroonga_snippet_html",
             ConcatenationOperation(
                 dialect,
                 ConcatenationOperation(
@@ -578,8 +542,7 @@ class LexicalSearchQuery:
                 ),
                 Column(dialect, "body", "s"),
             ),
-            RawSQL(dialect, "ARRAY[%s]", (request.text,)),
-            Parameter(dialect, cls.PGROONGA_SNIPPET_WIDTH),
+            [request.text],
         )
 
     @classmethod
@@ -938,6 +901,7 @@ class ProjectionQuery:
         "title",
         "summary",
         "body",
+        "index_text",
         "tags",
         "headings",
         "diagram",
@@ -1010,7 +974,11 @@ class ProjectionQuery:
         dialect: Any,
         schema: str | None,
     ) -> list[Any]:
-        """The projected values, in column order."""
+        """The projected values, in column order.
+
+        ``index_text`` repeats each field by its rank weight, which the
+        projection's pgroonga condition reads as the field's contribution.
+        """
         projection = SearchTextProjector.project(version.blocks)
         technical = TechnicalProjector.project(version.blocks)
         locale = document.locale.root
@@ -1068,6 +1036,22 @@ class ProjectionQuery:
             Parameter(dialect, version.title),
             Parameter(dialect, version.summary or ""),
             Parameter(dialect, projection.body),
+            Parameter(
+                dialect,
+                SearchTextProjector.weighted_index_text(
+                    {
+                        "title": version.title,
+                        "tags": " ".join(document.tags),
+                        "headings": technical.headings,
+                        "diagram": technical.diagram,
+                        "summary": version.summary or "",
+                        "body": projection.body,
+                        "formula": technical.formula,
+                        "chemistry": technical.chemistry,
+                        "code": technical.code,
+                    }
+                ),
+            ),
             Parameter(dialect, " ".join(document.tags)),
             Parameter(dialect, technical.headings),
             Parameter(dialect, technical.diagram),
