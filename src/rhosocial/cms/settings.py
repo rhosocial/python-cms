@@ -658,6 +658,8 @@ class Settings:
     article_meta: tuple[ArticleMetaField, ...] = DEFAULT_ARTICLE_META
     a11y_gate: AccessibilityGate = AccessibilityGate.WARN
     copilot_context_window: int = 32_000
+    editing_idle_minutes: int = 30
+    editing_expire_days: int = 7
 
     def __post_init__(self) -> None:
         if not self.public_url or not self.public_url.strip():
@@ -687,6 +689,10 @@ class Settings:
             raise ConfigurationError("CMS_WEB_CSRF_COOKIE must not be empty")
         if not self.locale_cookie.strip():
             raise ConfigurationError("CMS_LOCALE_COOKIE must not be empty")
+        if self.editing_idle_minutes <= 0:
+            raise ConfigurationError("CMS_EDITING_IDLE_MINUTES must be positive")
+        if self.editing_expire_days <= 0:
+            raise ConfigurationError("CMS_EDITING_EXPIRE_DAYS must be positive")
         if self.identity.system is IdentitySystem.LOCAL and self.surfaces.web:
             login = urlsplit(self.web_login_url)
             if login.netloc and (login.scheme, login.netloc) != (parsed.scheme, parsed.netloc):
@@ -799,4 +805,6 @@ class Settings:
             ),
             a11y_gate=env.text("A11Y_GATE", "warn"),  # type: ignore[arg-type]
             copilot_context_window=env.integer("COPILOT_CONTEXT_WINDOW", 32_000),
+            editing_idle_minutes=env.integer("EDITING_IDLE_MINUTES", 30),
+            editing_expire_days=env.integer("EDITING_EXPIRE_DAYS", 7),
         )

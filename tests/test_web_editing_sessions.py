@@ -211,11 +211,9 @@ async def test_a_preview_before_an_autosave_shows_the_session_start_copy(
 async def test_an_idle_session_is_labelled_and_still_takeoverable(tmp_path, monkeypatch) -> None:
     from datetime import timedelta
 
-    from rhosocial.cms.domain import EditingSession
-
-    monkeypatch.setattr(EditingSession, "IDLE_AFTER", timedelta(0))
     blocks = Samples.texts("First.")
     async with sqlite_shell(tmp_path, monkeypatch) as shell:
+        shell.container.services.editing_sessions.idle_after = timedelta(0)
         async with shell.client() as first:
             created = await Editor.create(shell, first, blocks)
             document_id = created["document"]["id"]
@@ -350,3 +348,79 @@ async def test_the_picker_collapses_older_sessions(tmp_path, monkeypatch) -> Non
     assert opened_again.status_code == 200
     assert "Earlier sessions (1)" in picker.text
     assert "cms-session-history" in picker.text
+
+
+async def test_the_session_pages_follow_the_arabic_direction(tmp_path, monkeypatch) -> None:
+    blocks = Samples.texts("First.")
+    async with sqlite_shell(tmp_path, monkeypatch) as shell:
+        async with shell.client() as first:
+            created = await Editor.create(shell, first, blocks)
+            document_id = created["document"]["id"]
+            page = await first.get(f"{shell.base}/edit/{document_id}", cookies=shell.cookies())
+            session_id = page.text.split('name="session_id" value="')[1].split('"')[0]
+            await first.post(
+                f"{shell.base}/edit/{document_id}/autosave",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "title": "Notes",
+                    "session_id": session_id,
+                    "draft_revision": "0",
+                    **Rows.of(Samples.texts("Draft secret")),
+                },
+                cookies=shell.cookies(),
+                headers={"X-CMS-Views": "1"},
+            )
+            async with shell.client() as second:
+                picker = await second.get(
+                    f"{shell.base}/edit/{document_id}",
+                    cookies=shell.cookies(),
+                    headers={"Accept-Language": "ar"},
+                )
+                preview = await second.get(
+                    f"{shell.base}/edit/{document_id}/session/{session_id}/preview",
+                    cookies=shell.cookies(),
+                    headers={"Accept-Language": "ar"},
+                )
+
+    assert '<html lang="ar" dir="rtl"' in picker.text
+    assert '<html lang="ar" dir="rtl"' in preview.text
+    assert "Draft secret" in preview.text
+
+
+async def test_two_tabs_with_one_secret_share_the_draft_revision(tmp_path, monkeypatch) -> None:
+    blocks = Samples.texts("First.")
+    async with sqlite_shell(tmp_path, monkeypatch) as shell:
+        async with shell.client() as first:
+            created = await Editor.create(shell, first, blocks)
+            document_id = created["document"]["id"]
+            page = await first.get(f"{shell.base}/edit/{document_id}", cookies=shell.cookies())
+            session_id = page.text.split('name="session_id" value="')[1].split('"')[0]
+            editor_cookies = cookies_with(shell, page)
+            first_write = await first.post(
+                f"{shell.base}/edit/{document_id}/autosave",
+                data={
+                    "csrf_token": CSRF_ALICE,
+                    "title": "Notes",
+                    "session_id": session_id,
+                    "draft_revision": "0",
+                    **Rows.of(Samples.texts("First tab")),
+                },
+                cookies=editor_cookies,
+                headers={"X-CMS-Views": "1"},
+            )
+            async with shell.client() as second:
+                second_write = await second.post(
+                    f"{shell.base}/edit/{document_id}/autosave",
+                    data={
+                        "csrf_token": CSRF_ALICE,
+                        "title": "Notes",
+                        "session_id": session_id,
+                        "draft_revision": "0",
+                        **Rows.of(Samples.texts("Second tab")),
+                    },
+                    cookies=editor_cookies,
+                    headers={"X-CMS-Views": "1"},
+                )
+
+    assert first_write.status_code == 200
+    assert second_write.status_code == 409

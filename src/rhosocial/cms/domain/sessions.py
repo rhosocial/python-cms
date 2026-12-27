@@ -179,7 +179,11 @@ class EditingSession(BaseModel):
         """Whether the session still accepts writes."""
         return self.status is SessionStatus.OPEN
 
-    def idle_for(self, now: AwareDatetime) -> timedelta | None:
+    def idle_for(
+        self,
+        now: AwareDatetime,
+        idle_after: timedelta | None = None,
+    ) -> timedelta | None:
         """How long an open session has been silent, past the display threshold.
 
         Idleness is a presentation fact, not a status: the row stays ``open`` so
@@ -188,7 +192,8 @@ class EditingSession(BaseModel):
         if not self.is_open:
             return None
         idle = now - self.holder.seen_at
-        return idle if idle >= self.IDLE_AFTER else None
+        threshold = idle_after if idle_after is not None else self.IDLE_AFTER
+        return idle if idle >= threshold else None
 
     def touch(self, holder: SessionHolder, at: AwareDatetime) -> EditingSession:
         """Record activity from the current holder."""

@@ -14,6 +14,7 @@ reconciliation: once the head moves, its copy can no longer be saved.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime
@@ -56,12 +57,20 @@ class EditingSessionService:
         sessions: EditingSessionRepository,
         events: SessionEventRepository,
         clock: Clock,
+        *,
+        idle_after: timedelta | None = None,
+        expire_after: timedelta | None = None,
     ) -> None:
         self._documents = documents
         self._drafts = drafts
         self._sessions = sessions
         self._events = events
         self._clock = clock
+        #: Deployment-tuned display threshold; read by the session pages.
+        self.idle_after = idle_after if idle_after is not None else EditingSession.IDLE_AFTER
+        self.expire_after = (
+            expire_after if expire_after is not None else EditingSession.EXPIRE_AFTER
+        )
 
     async def begin(
         self,
@@ -175,7 +184,7 @@ class EditingSessionService:
                 )
                 sessions[index] = successor
             elif session.status in (SessionStatus.OPEN, SessionStatus.STALE) and (
-                now - session.updated_at >= EditingSession.EXPIRE_AFTER
+                now - session.updated_at >= self.expire_after
             ):
                 successor = session.discarded(now)
                 await self._sessions.update(successor)

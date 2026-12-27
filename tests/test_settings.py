@@ -250,6 +250,21 @@ class TestLoginPaths:
         assert settings.login_path == "/auth/login"
 
 
+def test_editing_thresholds_are_validated_and_read() -> None:
+    settings = Settings.from_env(Environments.local())
+    assert settings.editing_idle_minutes == 30
+    assert settings.editing_expire_days == 7
+    configured = Settings.from_env(
+        Environments.local(CMS_EDITING_IDLE_MINUTES="5", CMS_EDITING_EXPIRE_DAYS="3")
+    )
+    assert configured.editing_idle_minutes == 5
+    assert configured.editing_expire_days == 3
+    with pytest.raises(ConfigurationError):
+        Settings.from_env(Environments.local(CMS_EDITING_IDLE_MINUTES="0"))
+    with pytest.raises(ConfigurationError):
+        Settings.from_env(Environments.local(CMS_EDITING_EXPIRE_DAYS="0"))
+
+
 def test_the_accessibility_gate_reads_its_vocabulary() -> None:
     settings = Settings.from_env(Environments.local(CMS_A11Y_GATE=" block "))
 

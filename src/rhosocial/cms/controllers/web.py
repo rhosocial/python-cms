@@ -11,7 +11,7 @@ persistence ports through those services; the adapter never does.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import UTC
+from datetime import UTC, timedelta
 from enum import StrEnum
 from typing import Any, ClassVar
 from urllib.parse import urlencode, urlsplit
@@ -1421,6 +1421,10 @@ class WebPagesController:
     def session_now(self) -> AwareDatetime:
         """The editing clock, for a page that only makes display decisions."""
         return self._services.editing_sessions.clock_now()
+
+    def session_idle_after(self) -> timedelta:
+        """The deployment's idle display threshold."""
+        return self._services.editing_sessions.idle_after
 
     async def editing_state(self, session_id: UUID, secret: str | None) -> EditingSessionStateView:
         """Whether this browser still holds the session, for the focus check."""

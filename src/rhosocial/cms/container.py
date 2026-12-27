@@ -18,6 +18,7 @@ Two objects are kept apart on purpose:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -331,6 +332,8 @@ class Container:
                 ),
                 planner=cls.search_planner_from(resolved_completion, resolved_repositories),
                 answerer=cls.search_answerer_from(resolved_completion),
+                idle_after=timedelta(minutes=settings.editing_idle_minutes),
+                expire_after=timedelta(days=settings.editing_expire_days),
             ),
             manages_identity_backend=(
                 identity is None and settings.identity.system is IdentitySystem.LOCAL
@@ -626,6 +629,8 @@ class Container:
         embedding_provider: AsyncEmbeddingProvider | None = None,
         planner: SearchPlanner | None = None,
         answerer: SearchAnswerer | None = None,
+        idle_after: timedelta | None = None,
+        expire_after: timedelta | None = None,
     ) -> Services:
         """Build every service over the repository set."""
         tags = TagService(
@@ -643,6 +648,8 @@ class Container:
             sessions,
             events,
             clock,
+            idle_after=idle_after,
+            expire_after=expire_after,
         )
         return Services(
             collections=CollectionService(repositories.collections, clock),

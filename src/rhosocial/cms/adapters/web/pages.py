@@ -2346,9 +2346,10 @@ class CmsWebSurface:
         session: Any,
         now: Any,
         language: i18n.WebLanguage,
+        idle_after: Any,
     ) -> str | None:
         """The idle badge for an open session, or nothing below the threshold."""
-        idle = session.idle_for(now)
+        idle = session.idle_for(now, idle_after)
         if idle is None:
             return None
         hours = max(1, int(idle.total_seconds() // 3600))
@@ -2445,7 +2446,12 @@ class CmsWebSurface:
             article_direction=i18n.text_direction(copy.document.language),
             creator=self._creator_label(session, identity, language),
             idle=(
-                self._idle_label(session, self._pages.session_now(), language)
+                self._idle_label(
+                    session,
+                    self._pages.session_now(),
+                    language,
+                    self._pages.session_idle_after(),
+                )
                 if session.is_open
                 else None
             ),
@@ -2472,10 +2478,11 @@ class CmsWebSurface:
                 if state.is_holder:
                     held.add(session.id)
         now = self._pages.session_now()
+        idle_after = self._pages.session_idle_after()
         idle: dict[UUID, str] = {}
         creators: dict[UUID, str] = {}
         for session in page.sessions:
-            label = self._idle_label(session, now, language)
+            label = self._idle_label(session, now, language, idle_after)
             if label is not None:
                 idle[session.id] = label
             creators[session.id] = self._creator_label(session, identity, language)
