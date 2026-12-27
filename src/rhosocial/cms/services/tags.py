@@ -267,6 +267,14 @@ class TagService:
         """The vocabulary rows of one document, in folded-name order."""
         return await self._tags.for_document(document_id)
 
+    async def primary_name(self, document_id: UUID) -> str | None:
+        """The display name of the document's primary tag, if it has one."""
+        tag_id = await self._tags.primary_for(document_id)
+        if tag_id is None:
+            return None
+        tag = await self._tags.get(tag_id)
+        return None if tag is None else tag.name
+
     async def resolve_name(self, name: str) -> Tag | None:
         """The tag a display name folds to, following a tombstone once."""
         try:

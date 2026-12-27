@@ -1942,6 +1942,12 @@ msgstr "Ein Schlagwort pro Zeile, auch durch Kommas getrennt."
 msgid "web.tags.editor.hint"
 msgstr "Namen werden vereinheitlicht: Groß-/Kleinschreibung und Leerzeichen erzeugen kein zweites Schlagwort."
 
+msgid "web.tags.primary"
+msgstr "Haupt-Tag"
+
+msgid "web.tags.primary_none"
+msgstr "Kein Haupt-Tag"
+
 #. English: Schlagwörter speichern
 msgid "web.tags.editor.save"
 msgstr "Schlagwörter speichern"

@@ -1923,6 +1923,12 @@ msgstr "1行に1つのタグ、カンマ区切りも可。"
 msgid "web.tags.editor.hint"
 msgstr "名前は正規化されます。大文字小文字や空白の違いで別のタグは作られません。"
 
+msgid "web.tags.primary"
+msgstr "主タグ"
+
+msgid "web.tags.primary_none"
+msgstr "主タグなし"
+
 #. English: タグを保存
 msgid "web.tags.editor.save"
 msgstr "タグを保存"

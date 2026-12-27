@@ -1917,6 +1917,12 @@ msgstr ""
 msgid "web.tags.editor.hint"
 msgstr ""
 
+msgid "web.tags.primary"
+msgstr ""
+
+msgid "web.tags.primary_none"
+msgstr ""
+
 #. English: Save tags
 msgid "web.tags.editor.save"
 msgstr ""

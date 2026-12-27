@@ -168,6 +168,10 @@ class TagRepository(ABC):
         """The tags of one document, in folded-name order."""
 
     @abstractmethod
+    async def primary_for(self, document_id: UUID) -> UUID | None:
+        """The tag id the document presents first, or ``None``."""
+
+    @abstractmethod
     async def documents_for(self, tag_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
         """The document ids of each requested tag."""
 
@@ -459,6 +463,17 @@ class ActiveRecordTagRepository(TagRepository):
             )
             tags = await self._tags_of(rows)
         return tuple(DocumentRowMapper.to_tag(row) for row in self._order(tags))
+
+    async def primary_for(self, document_id: UUID) -> UUID | None:
+        async with self._scope():
+            rows = cast(
+                list[DocumentTagModel],
+                await DocumentTagModel.find_all(DocumentTagModel.c.document_id == document_id),
+            )
+        for row in rows:
+            if row.is_primary:
+                return row.tag_id
+        return None
 
     async def documents_for(self, tag_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
         wanted = set(tag_ids)

@@ -1942,6 +1942,12 @@ msgstr "وسم واحد في كل سطر، مفصولة بفواصل."
 msgid "web.tags.editor.hint"
 msgstr "تُوحَّد الأسماء: لا تُنشئ حالة الأحرف والمسافات وسمًا ثانيًا."
 
+msgid "web.tags.primary"
+msgstr "الوسم الأساسي"
+
+msgid "web.tags.primary_none"
+msgstr "بلا وسم أساسي"
+
 #. English: حفظ الوسوم
 msgid "web.tags.editor.save"
 msgstr "حفظ الوسوم"

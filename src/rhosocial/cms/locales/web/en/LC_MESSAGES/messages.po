@@ -1923,6 +1923,12 @@ msgstr "One tag per entry, separated by commas."
 msgid "web.tags.editor.hint"
 msgstr "Names are folded: case and spacing do not create a second tag."
 
+msgid "web.tags.primary"
+msgstr "Primary tag"
+
+msgid "web.tags.primary_none"
+msgstr "No primary tag"
+
 #. English: Save tags
 msgid "web.tags.editor.save"
 msgstr "Save tags"

@@ -789,6 +789,14 @@
           <label class="sr-only" for="meta-tags">{{ gettext("web.tags.editor.placeholder") }}</label>
           <textarea class="textarea" id="meta-tags" name="tags" rows="2" maxlength="1600" placeholder="{{ gettext("web.tags.editor.placeholder") }}" data-tag-input>{{ page.tags | map(attribute='name') | join(', ') }}</textarea>
           <p class="small muted">{{ gettext("web.tags.editor.hint") }}</p>
+          <label class="field"><span>{{ gettext("web.tags.primary") }}</span>
+            <select class="select" name="primary">
+              <option value="">{{ gettext("web.tags.primary_none") }}</option>
+              {% for tag in page.tags %}
+              <option value="{{ tag.name }}"{% if tag.name == page.primary_tag %} selected{% endif %}>{{ tag.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
           <datalist id="tag-suggestions">
             {%- for suggestion in page.tag_suggestions %}
             <option value="{{ suggestion.name }}"></option>

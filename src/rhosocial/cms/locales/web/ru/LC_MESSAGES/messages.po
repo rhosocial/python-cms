@@ -1931,6 +1931,12 @@ msgstr "По одному тегу в строке, можно через зап
 msgid "web.tags.editor.hint"
 msgstr "Имена нормализуются: регистр и пробелы не создают второй тег."
 
+msgid "web.tags.primary"
+msgstr "Основной тег"
+
+msgid "web.tags.primary_none"
+msgstr "Без основного тега"
+
 #. English: Сохранить теги
 msgid "web.tags.editor.save"
 msgstr "Сохранить теги"

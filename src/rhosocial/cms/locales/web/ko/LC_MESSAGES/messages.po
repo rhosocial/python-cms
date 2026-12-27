@@ -1923,6 +1923,12 @@ msgstr "한 줄에 태그 하나, 쉼표로 구분해도 됩니다."
 msgid "web.tags.editor.hint"
 msgstr "이름은 정규화됩니다. 대소문자와 공백이 달라도 새 태그가 생기지 않습니다."
 
+msgid "web.tags.primary"
+msgstr "기본 태그"
+
+msgid "web.tags.primary_none"
+msgstr "기본 태그 없음"
+
 #. English: 태그 저장
 msgid "web.tags.editor.save"
 msgstr "태그 저장"

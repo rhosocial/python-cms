@@ -1231,11 +1231,27 @@ class TagsForm(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     tags: tuple[str, ...] = ()
+    primary: str | None = None
 
     @classmethod
     def from_values(cls, values: Mapping[str, Any]) -> TagsForm:
         """Parse the textarea, folding each name through the tag rules."""
-        return cls.model_validate({"tags": FormValues.lines(values, "tags")})
+        return cls.model_validate(
+            {
+                "tags": FormValues.lines(values, "tags"),
+                "primary": FormValues.one(values, "primary").strip() or None,
+            }
+        )
+
+    @model_validator(mode="after")
+    def primary_is_member(self) -> Self:
+        """The selected primary, when present, is one of the submitted names."""
+        if self.primary is None:
+            return self
+        key = TagRules.normalize_key(self.primary)
+        if key not in {TagRules.normalize_key(name) for name in self.tags}:
+            raise ValueError("the primary tag must be one of the submitted tags")
+        return self
 
     @field_validator("tags")
     @classmethod

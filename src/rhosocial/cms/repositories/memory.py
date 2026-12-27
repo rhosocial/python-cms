@@ -449,6 +449,12 @@ class InMemoryTagRepository(TagRepository):
         }
         return self._by_key(self._tags[tag_id] for tag_id in known)
 
+    async def primary_for(self, document_id: UUID) -> UUID | None:
+        for (owner, _tag_id), membership in self._memberships.items():
+            if owner == document_id and membership.is_primary:
+                return membership.tag_id
+        return None
+
     async def documents_for(self, tag_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
         wanted = set(tag_ids)
         grouped: dict[UUID, list[UUID]] = {tag_id: [] for tag_id in wanted}

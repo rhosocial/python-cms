@@ -1932,6 +1932,12 @@ msgstr "Une étiquette par ligne, séparées par des virgules."
 msgid "web.tags.editor.hint"
 msgstr "Les noms sont normalisés : la casse et les espaces ne créent pas une seconde étiquette."
 
+msgid "web.tags.primary"
+msgstr "Étiquette principale"
+
+msgid "web.tags.primary_none"
+msgstr "Aucune étiquette principale"
+
 #. English: Enregistrer les étiquettes
 msgid "web.tags.editor.save"
 msgstr "Enregistrer les étiquettes"

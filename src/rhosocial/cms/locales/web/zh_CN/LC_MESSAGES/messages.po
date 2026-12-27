@@ -1916,6 +1916,12 @@ msgstr "每行一个标签，也可用逗号分隔。"
 msgid "web.tags.editor.hint"
 msgstr "名称会统一大小写与空白，不会产生重复标签。"
 
+msgid "web.tags.primary"
+msgstr "主标签"
+
+msgid "web.tags.primary_none"
+msgstr "不设主标签"
+
 #. English: 保存标签
 msgid "web.tags.editor.save"
 msgstr "保存标签"

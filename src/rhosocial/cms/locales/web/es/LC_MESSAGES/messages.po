@@ -1930,6 +1930,12 @@ msgstr "Una etiqueta por línea, separadas por comas."
 msgid "web.tags.editor.hint"
 msgstr "Los nombres se normalizan: mayúsculas y espacios no crean otra etiqueta."
 
+msgid "web.tags.primary"
+msgstr "Etiqueta principal"
+
+msgid "web.tags.primary_none"
+msgstr "Sin etiqueta principal"
+
 #. English: Guardar etiquetas
 msgid "web.tags.editor.save"
 msgstr "Guardar etiquetas"

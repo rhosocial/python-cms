@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -232,6 +232,31 @@ class TestEditorForm:
         assert "tag-suggestions" in page.text
         assert "tags.js" in page.text
         assert CSRF_ALICE in page.text
+
+    async def test_the_primary_tag_is_stored_and_preselected(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Tagged.create(shell, client, tags=("Rust", "cms"))
+                document_id = document["document"]["id"]
+                submitted = await client.post(
+                    f"{shell.base}/edit/{document_id}/tags",
+                    data={
+                        "csrf_token": CSRF_ALICE,
+                        "tags": "Rust, cms",
+                        "primary": "Rust",
+                    },
+                    cookies=shell.cookies(),
+                )
+                primary = await shell.container.services.tags.primary_name(UUID(document_id))
+                editor = await client.get(
+                    f"{shell.base}/edit/{document_id}", cookies=shell.cookies()
+                )
+        assert submitted.status_code == 303
+        assert primary == "Rust"
+        assert 'name="primary"' in editor.text
+        assert '<option value="Rust" selected>' in editor.text
 
     async def test_the_no_javascript_form_replaces_the_set(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

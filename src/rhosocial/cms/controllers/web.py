@@ -258,6 +258,7 @@ class WebEditorPage(BaseModel):
     title: str
     media_urls: dict[str, str] = Field(default_factory=dict)
     tags: tuple[Tag, ...] = ()
+    primary_tag: str | None = None
     tag_suggestions: tuple[TagView, ...] = ()
     findings: tuple[Finding, ...] = ()
     a11y_gate: AccessibilityGate = AccessibilityGate.WARN
@@ -1304,6 +1305,7 @@ class WebPagesController:
             title=draft.title if draft is not None else editor.document.title,
             media_urls=await self.media_urls(blocks),
             tags=await self._services.tags.tags_for(document_id),
+            primary_tag=await self._services.tags.primary_name(document_id),
             tag_suggestions=suggestions.items,
             findings=self._services.publications.report(
                 head.blocks if head is not None else blocks
@@ -1405,7 +1407,11 @@ class WebPagesController:
     ) -> DocumentTagsView:
         """Replace one document's tags from the editor; no version is produced."""
         return await self._services.tags.assign(
-            DocumentTagsInput(document_id=document_id, tags=form.tags),
+            DocumentTagsInput(
+                document_id=document_id,
+                tags=form.tags,
+                primary=form.primary,
+            ),
             viewer=self.viewer(principal),
             actor=principal.subject,
         )
