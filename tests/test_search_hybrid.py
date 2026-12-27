@@ -235,9 +235,9 @@ class TestNearestStatement:
 
     def statement(self, *, limit: int = 5) -> EmbeddingStatement:
         return EmbeddingQuery.nearest(
+            PostgresDialect((17, 0, 0)),
             QUERY_VECTOR,
             viewer=VIEWER,
-            dialect=PostgresDialect((17, 0, 0)),
             limit=limit,
         )
 
@@ -261,9 +261,9 @@ class TestNearestStatement:
 
     def test_the_parts_are_bound(self) -> None:
         statement = EmbeddingQuery.nearest(
+            PostgresDialect((17, 0, 0)),
             QUERY_VECTOR,
             viewer=VIEWER,
-            dialect=PostgresDialect((17, 0, 0)),
             parts=(EmbeddingPart.BODY,),
         )
         assert '"e"."part" = ANY (%s::SMALLINT[])' in statement.sql

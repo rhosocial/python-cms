@@ -96,7 +96,7 @@ from ..models.search_embedding import (
     SearchEmbeddingModel,
 )
 from ..storage import ConnectionSource
-from .search import BindParameters, VisibilityPredicate
+from .search import VisibilityPredicate
 
 __all__ = [
     "ActiveRecordEmbeddingRepository",
@@ -516,10 +516,10 @@ class EmbeddingQuery:
     @classmethod
     def nearest(
         cls,
+        dialect: Any,
         query: EmbeddingVector,
         *,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None = None,
         limit: int = NEIGHBOUR_POOL,
         parts: tuple[EmbeddingPart, ...] = (EmbeddingPart.TITLE, EmbeddingPart.BODY),
@@ -832,9 +832,9 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
     ) -> tuple[EmbeddingNeighbour, ...]:
         async with self.scope() as backend:
             statement = EmbeddingQuery.nearest(
+                backend.dialect,
                 query,
                 viewer=viewer,
-                dialect=backend.dialect,
                 schema=backend.get_default_schema(),
                 limit=limit,
                 parts=parts,

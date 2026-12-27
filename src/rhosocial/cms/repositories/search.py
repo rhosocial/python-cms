@@ -290,9 +290,9 @@ class LexicalSearchQuery:
 
     def __init__(
         self,
+        dialect: Any,
         request: SearchRequest,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None = None,
         *,
         pgroonga: bool = False,
@@ -306,9 +306,9 @@ class LexicalSearchQuery:
     def to_sql(self) -> Any:
         """Render this query: the dialect is a property of the tree, no argument."""
         return self.build(
+            self._dialect,
             self._request,
             self._viewer,
-            self._dialect,
             self._schema,
             pgroonga=self._pgroonga,
         ).to_sql()
@@ -316,9 +316,9 @@ class LexicalSearchQuery:
     @classmethod
     def build(
         cls,
+        dialect: Any,
         request: SearchRequest,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None = None,
         *,
         pgroonga: bool = False,
@@ -330,21 +330,21 @@ class LexicalSearchQuery:
                 CTEClause(
                     dialect,
                     name="matched",
-                    query=cls.matched_query(request, dialect, schema),
+                    query=cls.matched_query(dialect, request, schema),
                 )
             )
         ctes.append(
             CTEClause(
                 dialect,
                 name="visible",
-                query=cls.visible_query(request, viewer, dialect, schema, pgroonga=pgroonga),
+                query=cls.visible_query(dialect, request, viewer, schema, pgroonga=pgroonga),
             )
         )
         if not pgroonga:
             ctes.extend(
                 [
-                    CTEClause(dialect, name="langs", query=cls.langs_query(request, dialect)),
-                    CTEClause(dialect, name="q", query=cls.q_query(request, dialect, schema)),
+                    CTEClause(dialect, name="langs", query=cls.langs_query(dialect, request)),
+                    CTEClause(dialect, name="q", query=cls.q_query(dialect, request, schema)),
                     CTEClause(dialect, name="lex", query=cls.lex_query(dialect)),
                 ]
             )
@@ -354,7 +354,7 @@ class LexicalSearchQuery:
         return WithStatement(
             dialect,
             ctes=ctes,
-            query=cls.final_query(request, dialect, pgroonga=pgroonga, schema=schema),
+            query=cls.final_query(dialect, request, pgroonga=pgroonga, schema=schema),
         )
 
     @classmethod
@@ -380,9 +380,9 @@ class LexicalSearchQuery:
     @classmethod
     def visible_query(
         cls,
+        dialect: Any,
         request: SearchRequest,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None,
         *,
         pgroonga: bool = False,
@@ -463,7 +463,7 @@ class LexicalSearchQuery:
                 ),
             )
         conditions.append(VisibilityPredicate.of(dialect, "d", viewer))
-        conditions.extend(cls.filter_conditions(request.filters, dialect, schema))
+        conditions.extend(cls.filter_conditions(dialect, request.filters, schema))
         select = [
             Column(dialect, "version_id", "s"),
             Column(dialect, "document_id", "s"),
@@ -491,8 +491,8 @@ class LexicalSearchQuery:
     @classmethod
     def matched_query(
         cls,
-        request: SearchRequest,
         dialect: Any,
+        request: SearchRequest,
         schema: str | None,
     ) -> Any:
         """The rows the tokenising index matches, scored on the scan.
@@ -511,14 +511,14 @@ class LexicalSearchQuery:
                 Column(dialect, "title", "s"),
                 Column(dialect, "body", "s"),
                 pgroonga_score(dialect).as_("rank_score"),
-                cls.pgroonga_headline(request, dialect).as_("headline"),
+                cls.pgroonga_headline(dialect, request).as_("headline"),
             ],
             from_=cls.source(dialect, "document_search", schema, "s"),
-            where=cls.pgroonga_predicate(request, dialect),
+            where=cls.pgroonga_predicate(dialect, request),
         )
 
     @classmethod
-    def pgroonga_predicate(cls, request: SearchRequest, dialect: Any) -> Any:
+    def pgroonga_predicate(cls, dialect: Any, request: SearchRequest) -> Any:
         """The one typed query over the combined, field-weighted text.
 
         The weights are repeated into ``index_text`` at projection time, so
@@ -531,7 +531,7 @@ class LexicalSearchQuery:
         return pgroonga_query(dialect, Column(dialect, "index_text", "s"), request.text)
 
     @classmethod
-    def pgroonga_headline(cls, request: SearchRequest, dialect: Any) -> Any:
+    def pgroonga_headline(cls, dialect: Any, request: SearchRequest) -> Any:
         """The bounded snippet with pgroonga's own keyword marks."""
         return pgroonga_snippet_html(
             dialect,
@@ -546,7 +546,7 @@ class LexicalSearchQuery:
         )
 
     @classmethod
-    def langs_query(cls, request: SearchRequest, dialect: Any) -> Any:
+    def langs_query(cls, dialect: Any, request: SearchRequest) -> Any:
         """One row per distinct text-search configuration of the locales."""
         languages = SearchLanguage.for_locales(request.filters.locales)
         return QueryStatement(
@@ -570,8 +570,8 @@ class LexicalSearchQuery:
     @classmethod
     def q_query(
         cls,
-        request: SearchRequest,
         dialect: Any,
+        request: SearchRequest,
         schema: str | None = None,
     ) -> Any:
         """The parsed tsquery per configuration, with the bigrams OR'd in."""
@@ -684,8 +684,8 @@ class LexicalSearchQuery:
     @classmethod
     def final_query(
         cls,
-        request: SearchRequest,
         dialect: Any,
+        request: SearchRequest,
         *,
         pgroonga: bool = False,
         schema: str | None,
@@ -746,8 +746,8 @@ class LexicalSearchQuery:
     @classmethod
     def filter_conditions(
         cls,
-        filters: SearchFilters,
         dialect: Any,
+        filters: SearchFilters,
         schema: str | None,
     ) -> list[Any]:
         """The structured filters, each as a bound predicate."""
@@ -809,7 +809,7 @@ class LexicalSearchQuery:
                 )
             )
         if filters.block_types:
-            conditions.append(cls.block_type_predicate(filters, dialect))
+            conditions.append(cls.block_type_predicate(dialect, filters))
         if filters.status:
             conditions.append(
                 AnyPredicate(
@@ -840,7 +840,7 @@ class LexicalSearchQuery:
         return conditions
 
     @classmethod
-    def block_type_predicate(cls, filters: SearchFilters, dialect: Any) -> Any:
+    def block_type_predicate(cls, dialect: Any, filters: SearchFilters) -> Any:
         """A predicate matching any requested block type anywhere in the tree.
 
         One ``jsonb_path_exists`` per type: the type value is bound (as the
@@ -917,11 +917,11 @@ class ProjectionQuery:
 
     def __init__(
         self,
+        dialect: Any,
         document: Document,
         version: DocumentVersion,
         *,
         extractor_version: int,
-        dialect: Any,
         schema: str | None = None,
     ) -> None:
         self._document = document
@@ -933,21 +933,21 @@ class ProjectionQuery:
     def to_sql(self) -> Any:
         """Render this insert: the dialect is a property of the tree, no argument."""
         return self.build(
+            self._dialect,
             self._document,
             self._version,
             extractor_version=self._extractor_version,
-            dialect=self._dialect,
             schema=self._schema,
         ).to_sql()
 
     @classmethod
     def build(
         cls,
+        dialect: Any,
         document: Document,
         version: DocumentVersion,
         *,
         extractor_version: int,
-        dialect: Any,
         schema: str | None = None,
     ) -> Any:
         """The insert expression for one (document, version) pair."""
@@ -959,7 +959,7 @@ class ProjectionQuery:
                 dialect,
                 QueryStatement(
                     dialect,
-                    select=cls.values(document, version, extractor_version, dialect, schema),
+                    select=cls.values(dialect, document, version, extractor_version, schema),
                 ),
             ),
             on_conflict=OnConflictClause(dialect, ["version_id"], do_nothing=True),
@@ -968,10 +968,10 @@ class ProjectionQuery:
     @classmethod
     def values(
         cls,
+        dialect: Any,
         document: Document,
         version: DocumentVersion,
         extractor_version: int,
-        dialect: Any,
         schema: str | None,
     ) -> list[Any]:
         """The projected values, in column order.
@@ -1080,9 +1080,9 @@ class SuggestionQuery:
 
     def __init__(
         self,
+        dialect: Any,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        dialect: Any,
         *,
         trigram: bool,
         schema: str | None = None,
@@ -1096,9 +1096,9 @@ class SuggestionQuery:
     def to_sql(self) -> Any:
         """Render this completion query: the dialect is a property of the tree."""
         return self.build(
+            self._dialect,
             self._request,
             self._viewer,
-            self._dialect,
             trigram=self._trigram,
             schema=self._schema,
         ).to_sql()
@@ -1106,9 +1106,9 @@ class SuggestionQuery:
     @classmethod
     def build(
         cls,
+        dialect: Any,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        dialect: Any,
         *,
         trigram: bool,
         schema: str | None = None,
@@ -1116,14 +1116,14 @@ class SuggestionQuery:
         """The completion query expression for one caller."""
         branches: list[Any] = []
         if request.wants(SearchSuggestionKind.TITLE):
-            branches.append(cls.title_prefix(request, viewer, dialect, schema))
+            branches.append(cls.title_prefix(dialect, request, viewer, schema))
             if trigram:
-                branches.append(cls.title_fuzzy(request, viewer, dialect, schema))
+                branches.append(cls.title_fuzzy(dialect, request, viewer, schema))
         if request.wants(SearchSuggestionKind.TAG):
-            branches.append(cls.tag_prefix(request, dialect, schema))
+            branches.append(cls.tag_prefix(dialect, request, schema))
             if trigram:
-                branches.append(cls.tag_fuzzy(request, dialect, schema))
-        return cls.outer(request, dialect, cls.union(dialect, branches))
+                branches.append(cls.tag_fuzzy(dialect, request, schema))
+        return cls.outer(dialect, request, cls.union(dialect, branches))
 
     @classmethod
     def union(cls, dialect: Any, branches: list[Any]) -> Any:
@@ -1134,7 +1134,7 @@ class SuggestionQuery:
         return combined
 
     @classmethod
-    def outer(cls, request: SearchSuggestRequest, dialect: Any, inner: Any) -> Any:
+    def outer(cls, dialect: Any, request: SearchSuggestRequest, inner: Any) -> Any:
         """The stable order and the page limit around the union."""
         return QueryStatement(
             dialect,
@@ -1198,9 +1198,9 @@ class SuggestionQuery:
     @classmethod
     def title_prefix(
         cls,
+        dialect: Any,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None,
     ) -> Any:
         """The btree range over ``lower(title)``, visibility included."""
@@ -1232,9 +1232,9 @@ class SuggestionQuery:
     @classmethod
     def title_fuzzy(
         cls,
+        dialect: Any,
         request: SearchSuggestRequest,
         viewer: Viewer,
-        dialect: Any,
         schema: str | None,
     ) -> Any:
         """Trigram word similarity over ``lower(title)``, capped."""
@@ -1265,7 +1265,7 @@ class SuggestionQuery:
         )
 
     @classmethod
-    def tag_prefix(cls, request: SearchSuggestRequest, dialect: Any, schema: str | None) -> Any:
+    def tag_prefix(cls, dialect: Any, request: SearchSuggestRequest, schema: str | None) -> Any:
         """The btree range over ``lower(tags.name)``."""
         prefix = FunctionCall(dialect, "lower", Column(dialect, "name", "t"))
         return cls.branch(
@@ -1291,7 +1291,7 @@ class SuggestionQuery:
         )
 
     @classmethod
-    def tag_fuzzy(cls, request: SearchSuggestRequest, dialect: Any, schema: str | None) -> Any:
+    def tag_fuzzy(cls, dialect: Any, request: SearchSuggestRequest, schema: str | None) -> Any:
         """Trigram similarity over ``lower(tags.name)``, capped at 20."""
         similarity = word_similarity(
             dialect,
@@ -1358,9 +1358,9 @@ class ActiveRecordSearchRepository(SearchRepository):
         async with self._scope() as backend:
             pgroonga = await self.pgroonga_available(backend)
             query = LexicalSearchQuery(
+                backend.dialect,
                 request,
                 viewer,
-                backend.dialect,
                 backend.get_default_schema(),
                 pgroonga=pgroonga,
             )
@@ -1381,9 +1381,9 @@ class ActiveRecordSearchRepository(SearchRepository):
         async with self._scope() as backend:
             available = await self.trigram_available(backend)
             query = SuggestionQuery(
+                backend.dialect,
                 request,
                 viewer,
-                backend.dialect,
                 trigram=available,
                 schema=backend.get_default_schema(),
             )
@@ -1408,10 +1408,10 @@ class ActiveRecordSearchRepository(SearchRepository):
         projection is committed with the version it describes (or not at all).
         """
         statement = ProjectionQuery(
+            backend.dialect,
             document,
             version,
             extractor_version=SEARCH_EXTRACTOR_VERSION,
-            dialect=backend.dialect,
             schema=backend.get_default_schema(),
         )
         sql, params = statement.to_sql()

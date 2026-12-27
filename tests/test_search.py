@@ -81,11 +81,11 @@ DIALECT = PostgresDialect((17, 0, 0))
 
 
 def _lexical(*args: Any, **kwargs: Any) -> Any:
-    return LexicalSearchQuery(*args, dialect=DIALECT, **kwargs).to_sql()
+    return LexicalSearchQuery(DIALECT, *args, **kwargs).to_sql()
 
 
 def _suggest(*args: Any, **kwargs: Any) -> Any:
-    return SuggestionQuery(*args, dialect=DIALECT, **kwargs).to_sql()
+    return SuggestionQuery(DIALECT, *args, **kwargs).to_sql()
 
 
 OWNER = Viewer(subject="author")
@@ -1221,10 +1221,10 @@ class TestProjectionInsert:
 
         detail = Fixtures.detail()
         statement_sql, statement_params = ProjectionQuery.build(
+            DIALECT,
             detail.document,
             detail.head,
             extractor_version=SEARCH_EXTRACTOR_VERSION,
-            dialect=DIALECT,
             schema="tenant_cms",
         ).to_sql()
 

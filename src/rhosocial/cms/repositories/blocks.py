@@ -116,8 +116,8 @@ class VersionBlocksQuery:
 
     def __init__(
         self,
-        version_ids: Sequence[UUID],
         dialect: Any,
+        version_ids: Sequence[UUID],
         schema: str | None = None,
     ) -> None:
         if not version_ids:
@@ -128,7 +128,7 @@ class VersionBlocksQuery:
 
     def to_sql(self) -> Any:
         """Render this read: the dialect is a property of the tree, no argument."""
-        return self.build(self._version_ids, self._dialect, self._schema).to_sql()
+        return self.build(self._dialect, self._version_ids, self._schema).to_sql()
 
     @classmethod
     def source(cls, dialect: Any, name: str, schema: str | None, alias: str) -> Any:
@@ -147,8 +147,8 @@ class VersionBlocksQuery:
     @classmethod
     def build(
         cls,
-        version_ids: Sequence[UUID],
         dialect: Any,
+        version_ids: Sequence[UUID],
         schema: str | None = None,
     ) -> Any:
         """The ``WITH RECURSIVE ... SELECT`` statement of one read."""
@@ -158,8 +158,8 @@ class VersionBlocksQuery:
             name="tree",
             query=SetOperation(
                 dialect,
-                left=cls.seed(versions, dialect, schema),
-                right=cls.step(versions, dialect, schema),
+                left=cls.seed(dialect, versions, schema),
+                right=cls.step(dialect, versions, schema),
                 op=SetOperationKind.UNION_ALL,
             ),
             columns=["version_id", "block_id", "parent_block_id", "position", "depth"],
@@ -172,7 +172,7 @@ class VersionBlocksQuery:
         )
 
     @classmethod
-    def seed(cls, versions: Any, dialect: Any, schema: str | None) -> Any:
+    def seed(cls, dialect: Any, versions: Any, schema: str | None) -> Any:
         """The root mapping rows of the named versions, at depth zero."""
         return QueryStatement(
             dialect,
@@ -197,7 +197,7 @@ class VersionBlocksQuery:
         )
 
     @classmethod
-    def step(cls, versions: Any, dialect: Any, schema: str | None) -> Any:
+    def step(cls, dialect: Any, versions: Any, schema: str | None) -> Any:
         """The children of the rows already in the tree, one level deeper."""
         return QueryStatement(
             dialect,
@@ -380,7 +380,7 @@ class ActiveRecordBlockStore(BlockStore):
         if not version_ids:
             return {}
         async with self._scope() as backend:
-            query = VersionBlocksQuery(version_ids, backend.dialect, self.schema_of(backend))
+            query = VersionBlocksQuery(backend.dialect, version_ids, self.schema_of(backend))
             sql, params = query.to_sql()
             result = await backend.execute(sql, params)
         rows = result.data or []
