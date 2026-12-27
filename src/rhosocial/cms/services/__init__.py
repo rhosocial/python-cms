@@ -30,6 +30,7 @@ from .embeddings import (
     HashingEmbeddingProvider,
     VersionEmbeddingTextSource,
 )
+from .routes import SiteRouteService
 from .search import SearchService
 from .sessions import EditingSessionService
 from .tags import TagPageData, TagService
@@ -57,6 +58,7 @@ __all__ = [
     "MemberAddition",
     "PublicationService",
     "SearchService",
+    "SiteRouteService",
     "SuggestionService",
     "TagPageData",
     "TagService",

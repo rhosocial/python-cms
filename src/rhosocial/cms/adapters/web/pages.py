@@ -1715,10 +1715,48 @@ class CmsWebSurface:
         )
 
     async def _root(self, request: Request) -> Response:
+        """The site root: a bound home page, else the document list."""
+        language = self.language(request)
         identity = await self.identity(request)
-        if identity is None:
-            return self.login_redirect(request)
-        return self.redirect("/documents")
+        principal = identity.principal if identity is not None else None
+        try:
+            route = await self._pages.home_route(language.locale)
+        except ValueError:
+            route = None
+        if route is None:
+            if identity is None:
+                return self.login_redirect(request)
+            return self.redirect("/documents")
+        try:
+            page = await self._pages.read(route.document_id, principal)
+        except CmsError as exc:
+            return self.error_page(request, exc, language=language, identity=identity, status=404)
+        canonical = self._container.site.url(f"documents/{page.document.id}")
+        return self.render(
+            "document.html",
+            request,
+            title=page.document.title,
+            language=language,
+            identity=identity,
+            page=page,
+            canonical=canonical,
+            structured_data=self.structured_data(page, canonical),
+            article_direction=i18n.text_direction(page.document.language),
+            collections=await self.collections_for(page.document.id),
+            article_meta=self.meta_of(
+                blocks=page.version.blocks,
+                updated_at=page.version.created_at,
+                version_no=page.version.version_no,
+                subject=page.version.created_by,
+                identity=identity,
+            ),
+            blocks_html=self.numbered_renderer(
+                page.version.blocks,
+                page.media_urls,
+                page.document.language,
+                transcript_label=language.gettext("web.blocks.transcript"),
+            ).render_blocks(page.version.blocks),
+        )
 
     async def _locale(self, request: Request) -> Response:
         """Remember the chosen language and return to a safe local page."""

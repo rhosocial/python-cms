@@ -114,9 +114,13 @@ CREATE_QUERIES: tuple[str, ...] = (
     "rhosocial.cms.schema.queries.publications.ix_publications_document_published",
     "rhosocial.cms.schema.queries.accessibility.accessibility_acks_table",
     "rhosocial.cms.schema.queries.accessibility.ix_accessibility_acks_document",
+    "rhosocial.cms.schema.queries.site_routes.site_routes_table",
+    "rhosocial.cms.schema.queries.site_routes.ux_site_routes_purpose_locale",
+    "rhosocial.cms.schema.queries.site_routes.ix_site_routes_locale_route",
 )
 
 DROP_QUERIES: tuple[str, ...] = (
+    "rhosocial.cms.schema.queries.drop.site_routes_drop",
     "rhosocial.cms.schema.queries.drop.publications_drop",
     "rhosocial.cms.schema.queries.drop.accessibility_acks_drop",
     "rhosocial.cms.schema.queries.drop.copilot_turn_events_drop",

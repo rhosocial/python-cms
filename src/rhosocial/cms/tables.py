@@ -45,6 +45,7 @@ COPILOT_TURNS = "copilot_turns"
 COPILOT_TURN_EVENTS = "copilot_turn_events"
 PUBLICATIONS = "publications"
 ACCESSIBILITY_ACKS = "accessibility_acks"
+SITE_ROUTES = "site_routes"
 
 #: The standalone (``local``) identity tables: the identity library's own
 #: declarations, created by the CMS provisioning plan into the CMS schema.
@@ -80,6 +81,7 @@ ALL_TABLES: tuple[str, ...] = (
     COPILOT_TURN_EVENTS,
     ACCESSIBILITY_ACKS,
     PUBLICATIONS,
+    SITE_ROUTES,
 )
 
 #: Children before parents, so no DROP has to rely on CASCADE.
@@ -147,6 +149,9 @@ IX_PUBLICATIONS_VERSION = "ix_publications_version"
 IX_PUBLICATIONS_DOCUMENT_PUBLISHED = "ix_publications_document_published"
 
 IX_ACCESSIBILITY_ACKS_DOCUMENT = "ix_accessibility_acks_document"
+
+UX_SITE_ROUTES_PURPOSE_LOCALE = "ux_site_routes_purpose_locale"
+IX_SITE_ROUTES_LOCALE_ROUTE = "ix_site_routes_locale_route"
 
 #: The identity library declares these indexes on its own tables; the CMS plan
 #: names them so the provisioning list stays one list. PostgreSQL does not

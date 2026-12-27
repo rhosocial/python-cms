@@ -142,12 +142,16 @@ class Calls:
         title: str = "Notes",
         visibility: dict[str, Any] | None = None,
         text: str = "Body.",
+        kind: str = "article",
+        layout: str = "article",
     ) -> dict[str, Any]:
         response = await client.post(
             f"{shell.base}/api/v1/documents",
             json={
                 "slug": f"doc-{uuid4().hex[:8]}",
                 "title": title,
+                "kind": kind,
+                "layout": layout,
                 "visibility": visibility or {},
                 "blocks": [{"id": "b1", "type": "paragraph", "text": text}],
             },

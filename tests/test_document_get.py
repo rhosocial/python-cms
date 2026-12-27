@@ -27,9 +27,16 @@ from rhosocial.cms.repositories import (
     InMemoryCollectionRepository,
     InMemoryDocumentRepository,
     InMemorySearchRepository,
+    InMemorySiteRouteRepository,
     InMemoryTagRepository,
 )
-from rhosocial.cms.services import Clock, DocumentService, SearchService, TagService
+from rhosocial.cms.services import (
+    Clock,
+    DocumentService,
+    SearchService,
+    SiteRouteService,
+    TagService,
+)
 from rhosocial.cms.site import SiteConfig
 from rhosocial.cms.views import DocumentDetailView
 
@@ -50,6 +57,7 @@ def build_controller(repository: InMemoryDocumentRepository | None = None) -> Do
         SiteConfig(base_url="http://testserver", title="Test CMS"),
         tag_service,
         SearchService(InMemorySearchRepository(), clock),
+        SiteRouteService(InMemorySiteRouteRepository(), documents, clock),
     )
 
 
@@ -112,6 +120,9 @@ class TestDocumentGetSpec:
             "tag.merge",
             "tag.rename",
             "tag.update",
+            "site.route.bind",
+            "site.route.list",
+            "site.route.unbind",
         }
 
     def test_the_spec_is_the_protocol_neutral_contract(self) -> None:

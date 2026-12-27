@@ -132,6 +132,7 @@ class CmsApplications:
                 container.site,
                 container.services.tags,
                 container.services.search,
+                container.services.site_routes,
             ),
             DraftsController(container.services.drafts),
             EditingSessionsController(container.services.editing_sessions),

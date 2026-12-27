@@ -55,6 +55,11 @@ from .memory import (
     InMemoryTagRepository,
 )
 from .publications import ActiveRecordPublicationRepository, PublicationRepository
+from .routes import (
+    ActiveRecordSiteRouteRepository,
+    InMemorySiteRouteRepository,
+    SiteRouteRepository,
+)
 from .search import (
     ActiveRecordSearchRepository,
     InMemorySearchRepository,
@@ -127,6 +132,9 @@ __all__ = [
     "SuggestionRepository",
     "ActiveRecordTagRepository",
     "TagLabelDirectory",
+    "SiteRouteRepository",
+    "ActiveRecordSiteRouteRepository",
+    "InMemorySiteRouteRepository",
     "TagRepository",
     "TurnRowMapper",
     "BlockStore",

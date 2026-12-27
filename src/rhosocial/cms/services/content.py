@@ -275,6 +275,8 @@ class DocumentService:
             translation_group=request.translation_group or uuid4(),
             title=request.title,
             summary=request.summary,
+            kind=request.kind,
+            layout=request.layout,
             tags=tuple(
                 tag.name
                 for tag in sorted(
@@ -320,7 +322,9 @@ class DocumentService:
         )
         return DocumentListView(
             items=tuple(
-                DocumentView.from_document(item) for item in documents if item.is_visible_to(viewer)
+                DocumentView.from_document(item)
+                for item in documents
+                if not item.is_page and item.is_visible_to(viewer)
             ),
             truncated=len(documents) == request.limit,
         )

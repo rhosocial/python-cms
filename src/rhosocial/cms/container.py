@@ -72,6 +72,7 @@ from .repositories import (
     ActiveRecordSearchRepository,
     ActiveRecordSessionEventRepository,
     ActiveRecordSessionRepository,
+    ActiveRecordSiteRouteRepository,
     ActiveRecordSuggestionRepository,
     ActiveRecordTagRepository,
     ActiveRecordTurnStore,
@@ -91,10 +92,12 @@ from .repositories import (
     InMemorySearchRepository,
     InMemorySessionEventRepository,
     InMemorySessionRepository,
+    InMemorySiteRouteRepository,
     InMemoryTagRepository,
     PublicationRepository,
     SearchRepository,
     SessionEventRepository,
+    SiteRouteRepository,
     SuggestionRepository,
     TagLabelDirectory,
     TagRepository,
@@ -112,6 +115,7 @@ from .services import (
     EmbeddingService,
     PublicationService,
     SearchService,
+    SiteRouteService,
     SuggestionService,
     TagService,
 )
@@ -146,6 +150,7 @@ class Repositories:
     copilot_turns: TurnStore | None = None
     embeddings: EmbeddingRepository | None = None
     search: SearchRepository | None = None
+    site_routes: SiteRouteRepository | None = None
     sessions: EditingSessionRepository | None = None
     draft_changes: DraftChangeRepository | None = None
     session_events: SessionEventRepository | None = None
@@ -166,6 +171,7 @@ class Services:
     copilot_sessions: CopilotSessionService
     embeddings: EmbeddingService
     search: SearchService
+    site_routes: SiteRouteService
 
 
 @dataclass(frozen=True)
@@ -608,6 +614,7 @@ class Container:
             copilot_turns=ActiveRecordTurnStore(storage),
             embeddings=ActiveRecordEmbeddingRepository(storage),
             search=ActiveRecordSearchRepository(storage),
+            site_routes=ActiveRecordSiteRouteRepository(storage),
         )
 
     @classmethod
@@ -674,6 +681,11 @@ class Container:
             tags=tags,
             copilot_sessions=CopilotSessionService(
                 repositories.copilot_sessions or InMemoryCopilotSessionRepository(),
+                clock,
+            ),
+            site_routes=SiteRouteService(
+                repositories.site_routes or InMemorySiteRouteRepository(),
+                repositories.documents,
                 clock,
             ),
             search=SearchService(

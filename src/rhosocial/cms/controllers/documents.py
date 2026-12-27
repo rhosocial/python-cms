@@ -16,6 +16,7 @@ from rhosocial.agentplane.context import ActionContext
 from rhosocial.agentplane.views import V
 
 from ..inputs import (
+    CmsInput,
     DocumentCreateInput,
     DocumentDiffInput,
     DocumentGetInput,
@@ -29,13 +30,15 @@ from ..inputs import (
     DocumentVersionListInput,
     SearchQueryInput,
     SearchSuggestInput,
+    SiteRouteBindInput,
+    SiteRouteUnbindInput,
     TagCleanupInput,
     TagListInput,
     TagMergeInput,
     TagRenameInput,
     TagUpdateInput,
 )
-from ..services import DocumentService, SearchService, TagService
+from ..services import DocumentService, SearchService, SiteRouteService, TagService
 from ..site import SiteConfig
 from ..views import (
     DocumentDetailView,
@@ -46,6 +49,8 @@ from ..views import (
     SearchResultListView,
     SearchSuggestionListView,
     SectionView,
+    SiteRouteListView,
+    SiteRouteView,
     TagCleanupView,
     TagListView,
     TagView,
@@ -260,6 +265,49 @@ class CleanupTags(AsyncAction):
         return TagCleanupView(removed=removed, dry_run=request.dry_run)
 
 
+class ListSiteRoutes(AsyncAction):
+    """List the site slots and the pages bound to them."""
+
+    def __init__(self, service: SiteRouteService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        routes = await self._service.routes()
+        return SiteRouteListView(items=tuple(SiteRouteView.from_route(route) for route in routes))
+
+
+class BindSiteRoute(AsyncAction):
+    """Bind one site slot to one page document."""
+
+    def __init__(self, service: SiteRouteService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        actor = ctx.require_identity().subject
+        request = SiteRouteBindInput.coerce(ctx.input)
+        route = await self._service.bind(
+            purpose=request.purpose,
+            locale=request.locale.root,
+            document_id=request.document_id,
+            route=request.route,
+            actor=actor,
+        )
+        return SiteRouteView.from_route(route)
+
+
+class UnbindSiteRoute(AsyncAction):
+    """Free one site slot and return the remaining bindings."""
+
+    def __init__(self, service: SiteRouteService) -> None:
+        self._service = service
+
+    async def run(self, ctx: ActionContext) -> V:
+        request = SiteRouteUnbindInput.coerce(ctx.input)
+        await self._service.unbind(request.purpose, request.locale.root)
+        routes = await self._service.routes()
+        return SiteRouteListView(items=tuple(SiteRouteView.from_route(route) for route in routes))
+
+
 class CreateDraft(AsyncAction):
     """Create a draft article and return the links a client opens."""
 
@@ -321,6 +369,7 @@ class DocumentsController(CmsController):
         site: SiteConfig,
         tags: TagService,
         search: SearchService,
+        site_routes: SiteRouteService,
     ) -> None:
         self._actions = (
             ActionSpec(
@@ -590,6 +639,72 @@ class DocumentsController(CmsController):
                     tool="cms_tags_cleanup",
                     title="Clean up tags",
                     description="Delete zero-membership tags; dry_run reports the count.",
+                    destructive_hint=True,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="site.route.list",
+                action=ListSiteRoutes(site_routes),
+                track="async",
+                summary="List the site slots and the pages bound to them",
+                input=CmsInput,
+                output=SiteRouteListView,
+                scopes=frozenset({DOCUMENTS_READ}),
+                effect="read",
+                bounded=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/site-routes", method="GET"),
+                mcp=McpBinding(
+                    tool="cms_site_routes_list",
+                    title="List site routes",
+                    description="List the purpose-to-page bindings of the site.",
+                    destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="site.route.bind",
+                action=BindSiteRoute(site_routes),
+                track="async",
+                summary="Bind one site slot to one page document",
+                input=SiteRouteBindInput,
+                output=SiteRouteView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(path="/site-routes", method="PUT"),
+                mcp=McpBinding(
+                    tool="cms_site_routes_bind",
+                    title="Bind a site route",
+                    description=(
+                        "Bind home, posts or another slot in one locale to a page document. "
+                        "Only a page document may be bound."
+                    ),
+                    destructive_hint=False,
+                    idempotent_hint=True,
+                ),
+            ),
+            ActionSpec(
+                id="site.route.unbind",
+                action=UnbindSiteRoute(site_routes),
+                track="async",
+                summary="Free one site slot",
+                input=SiteRouteUnbindInput,
+                output=SiteRouteListView,
+                scopes=frozenset({DOCUMENTS_WRITE}),
+                effect="write",
+                idempotent=True,
+                surfaces=frozenset({"rest", "mcp"}),
+                rest=RestBinding(
+                    path="/site-routes/{purpose}/{locale}",
+                    method="DELETE",
+                ),
+                mcp=McpBinding(
+                    tool="cms_site_routes_unbind",
+                    title="Unbind a site route",
+                    description="Remove the page binding of one purpose and locale.",
                     destructive_hint=True,
                     idempotent_hint=True,
                 ),

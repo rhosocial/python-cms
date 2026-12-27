@@ -343,7 +343,11 @@ class TagService:
     async def _admitted(self, viewer: Viewer) -> tuple[Document, ...]:
         """Every live document the viewer's audience admits."""
         candidates = await self._documents.list_documents(limit=self.SCAN_LIMIT)
-        return tuple(document for document in candidates if document.is_visible_to(viewer))
+        return tuple(
+            document
+            for document in candidates
+            if document.is_visible_to(viewer) and not document.is_page
+        )
 
     async def _counts(self, tags: Sequence[Tag], viewer: Viewer) -> dict[UUID, int]:
         """Per-tag counts of admitted documents, never a global tally."""

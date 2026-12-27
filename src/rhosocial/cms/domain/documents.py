@@ -89,6 +89,29 @@ class DocumentStatus(StrEnum):
     ARCHIVED = "archived"
 
 
+class DocumentKind(StrEnum):
+    """Whether a document is an article or a site page.
+
+    A page shares the version/publish/audience pipeline but is not part of the
+    article corpus: it does not appear in article lists, tag pages or feeds.
+    """
+
+    ARTICLE = "article"
+    PAGE = "page"
+
+
+class PageLayout(StrEnum):
+    """The presentation a page document asks the shell for.
+
+    Articles ignore it; a page picks the plain page shell or the landing shell
+    a home route binds to.
+    """
+
+    ARTICLE = "article"
+    PAGE = "page"
+    LANDING = "landing"
+
+
 class Document(BaseModel):
     """Metadata and head state of one locale variant.
 
@@ -113,6 +136,8 @@ class Document(BaseModel):
     translation_group: UUID
     title: str = Field(min_length=1, max_length=MAX_TITLE_LENGTH)
     summary: str | None = Field(default=None, max_length=MAX_SUMMARY_LENGTH)
+    kind: DocumentKind = DocumentKind.ARTICLE
+    layout: PageLayout = PageLayout.ARTICLE
     status: DocumentStatus = DocumentStatus.DRAFT
     tags: tuple[str, ...] = ()
     collection_id: UUID | None = None
@@ -167,6 +192,11 @@ class Document(BaseModel):
     def language(self) -> str:
         """The BCP 47 language tag of this variant (stored as ``locale``)."""
         return self.locale.root
+
+    @property
+    def is_page(self) -> bool:
+        """Whether this document is a site page rather than an article."""
+        return self.kind is DocumentKind.PAGE
 
     def check_revision(self, expected: int) -> None:
         """Raise ``RevisionConflictError`` unless ``expected`` is current."""

@@ -21,10 +21,13 @@ from .domain import (
     Collection,
     CommandBatch,
     Document,
+    DocumentKind,
     DocumentVersion,
     EditorCommand,
     FindingCode,
     Locale,
+    PageLayout,
+    RoutePurpose,
     SearchCursor,
     SearchFilters,
     SearchGranularity,
@@ -196,6 +199,14 @@ class DocumentCreateInput(CmsInput):
     locale: Locale = Locale("en")
     title: str = Field(min_length=1, max_length=Document.MAX_TITLE_LENGTH)
     summary: str | None = Field(default=None, max_length=Document.MAX_SUMMARY_LENGTH)
+    kind: DocumentKind = Field(
+        default=DocumentKind.ARTICLE,
+        description="An article joins the corpus; a page is a standalone site page.",
+    )
+    layout: PageLayout = Field(
+        default=PageLayout.ARTICLE,
+        description="The shell a page asks for; articles ignore it.",
+    )
     collection_id: UUID | None = Field(
         default=None,
         description="Collection whose metadata schema validates this document.",
@@ -563,6 +574,22 @@ class TagCleanupInput(CmsInput):
         default=False,
         description="Report what would be deleted without deleting it.",
     )
+
+
+class SiteRouteBindInput(CmsInput):
+    """Input of ``site.route.bind``: one slot answers with one page."""
+
+    purpose: RoutePurpose
+    locale: Locale = Locale("en")
+    document_id: UUID
+    route: str | None = Field(default=None, max_length=200)
+
+
+class SiteRouteUnbindInput(CmsInput):
+    """Input of ``site.route.unbind``: free one purpose in one locale."""
+
+    purpose: RoutePurpose
+    locale: Locale = Locale("en")
 
 
 class DocumentSectionInput(CmsInput):

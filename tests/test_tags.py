@@ -62,9 +62,16 @@ from rhosocial.cms.repositories import (
     ActiveRecordTagRepository,
     DocumentRepository,
     InMemorySearchRepository,
+    InMemorySiteRouteRepository,
     TagRepository,
 )
-from rhosocial.cms.services import Clock, DocumentService, SearchService, TagService
+from rhosocial.cms.services import (
+    Clock,
+    DocumentService,
+    SearchService,
+    SiteRouteService,
+    TagService,
+)
 from rhosocial.cms.site import SiteConfig
 from rhosocial.cms.views import DocumentTagsView
 
@@ -559,6 +566,7 @@ class TestDocumentTagsAction:
             SiteConfig(base_url="http://testserver", title="Test CMS"),
             corpus.tags,
             SearchService(InMemorySearchRepository(), corpus.clock),
+            SiteRouteService(InMemorySiteRouteRepository(), corpus.documents, corpus.clock),
         )
 
     def test_the_spec_declares_the_write_contract(self, corpus: Corpus) -> None:

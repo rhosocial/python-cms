@@ -68,6 +68,8 @@ class SqliteSchema:
             translation_group TEXT NOT NULL,
             title TEXT NOT NULL,
             summary TEXT,
+            kind TEXT NOT NULL DEFAULT 'article',
+            layout TEXT NOT NULL DEFAULT 'article',
             status TEXT NOT NULL,
             tags TEXT NOT NULL,
             collection_id TEXT,
@@ -296,6 +298,24 @@ class SqliteSchema:
             deactivated_at TEXT,
             deactivated_by TEXT
         )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS site_routes (
+            id TEXT PRIMARY KEY,
+            purpose TEXT NOT NULL,
+            locale TEXT NOT NULL,
+            route TEXT,
+            document_id TEXT NOT NULL,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_by TEXT,
+            updated_at TEXT,
+            UNIQUE (purpose, locale)
+        )
+        """,
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS ix_site_routes_locale_route
+            ON site_routes (locale, route) WHERE route IS NOT NULL
         """,
         """
         CREATE TABLE IF NOT EXISTS accessibility_acks (

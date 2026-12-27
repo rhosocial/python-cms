@@ -18,6 +18,7 @@ from .editing_session import EditingSessionModel
 from .publication import PublicationModel
 from .search_embedding import SearchEmbeddingJobModel, SearchEmbeddingModel
 from .session_event import SessionEventModel
+from .site_route import SiteRouteModel
 from .suggestion import SuggestionModel
 from .tag import TagModel
 from .version_block import VersionBlockModel
@@ -46,6 +47,7 @@ MODELS: tuple[type[CmsRowModel], ...] = (
     CopilotTurnEventModel,
     PublicationModel,
     AccessibilityAckModel,
+    SiteRouteModel,
 )
 
 __all__ = [
@@ -71,6 +73,7 @@ __all__ = [
     "SearchEmbeddingJobModel",
     "SearchEmbeddingModel",
     "SessionEventModel",
+    "SiteRouteModel",
     "SuggestionModel",
     "TagModel",
     "VersionBlockModel",

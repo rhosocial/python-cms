@@ -135,7 +135,15 @@ from .copilot_references import (
     ReferenceResolution,
 )
 from .diff import BlockChange, BlockDiff, DiffKind
-from .documents import Document, DocumentStatus, Locale, Slug, TranslationSet
+from .documents import (
+    Document,
+    DocumentKind,
+    DocumentStatus,
+    Locale,
+    PageLayout,
+    Slug,
+    TranslationSet,
+)
 from .drafts import Draft
 from .editing import DocumentEditor, SaveResult, SuggestionAcceptance
 from .inline import (
@@ -231,6 +239,7 @@ from .sessions import (
     SessionSecret,
     SessionStatus,
 )
+from .site_routes import RoutePurpose, SiteRoute
 from .suggestions import (
     Suggestion,
     SuggestionAction,
@@ -314,6 +323,7 @@ __all__ = [
     "Document",
     "DocumentBlock",
     "DocumentEditor",
+    "DocumentKind",
     "DocumentStatus",
     "DocumentVersion",
     "DiffKind",
@@ -357,6 +367,7 @@ __all__ = [
     "NarrationPlan",
     "ParagraphBlock",
     "PublicArticle",
+    "PageLayout",
     "Publication",
     "PositionedBlock",
     "OutlineOutput",
@@ -402,6 +413,8 @@ __all__ = [
     "SearchTerms",
     "SearchTextProjector",
     "Slug",
+    "SiteRoute",
+    "RoutePurpose",
     "StrongNode",
     "StructureNotation",
     "Suggestion",

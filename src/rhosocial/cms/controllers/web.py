@@ -107,6 +107,7 @@ from ..domain import (
     QuoteBlock,
     ReplaceBlocks,
     RevisionConflictError,
+    RoutePurpose,
     SearchCursor,
     SearchFilters,
     SearchMode,
@@ -114,6 +115,7 @@ from ..domain import (
     SearchSort,
     SessionClient,
     SetDocumentMeta,
+    SiteRoute,
     TableBlock,
     Tag,
     TagRules,
@@ -1207,6 +1209,10 @@ class WebPagesController:
             status=(query.status,) if query.status is not None else (),
             sort=query.sort,
         )
+
+    async def home_route(self, locale: str) -> SiteRoute | None:
+        """The page bound to the site root in one locale, or ``None``."""
+        return await self._services.site_routes.route_for(RoutePurpose.HOME, locale)
 
     async def read(self, document_id: UUID, principal: Principal | None) -> WebDocumentPage:
         """The published version for a public reader, the head for a caller.

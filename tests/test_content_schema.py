@@ -123,7 +123,7 @@ class TestContentTables:
         assert position("document_versions") < position("drafts")
         assert position("document_versions") < position("publications")
 
-    def test_drop_order_starts_with_publications_and_ends_with_collections(self) -> None:
-        assert DROP_ORDER[0] == "publications"
+    def test_drop_order_starts_with_site_routes_and_ends_with_collections(self) -> None:
+        assert DROP_ORDER[0] == "site_routes"
         assert DROP_ORDER[-1] == "collections"
         assert DROP_ORDER.index("drafts") < DROP_ORDER.index("documents")

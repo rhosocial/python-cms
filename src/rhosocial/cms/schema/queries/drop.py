@@ -13,6 +13,11 @@ from rhosocial.activerecord.backend.expression.objects import Table
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
 
+def site_routes_drop(dialect: PostgresDialect) -> DropTableStatement:
+    """``DROP TABLE IF EXISTS "site_routes"``."""
+    return DropTableStatement(dialect, Table(dialect, "site_routes"), if_exists=True)
+
+
 def publications_drop(dialect: PostgresDialect) -> DropTableStatement:
     """``DROP TABLE IF EXISTS "publications"``."""
     return DropTableStatement(dialect, Table(dialect, "publications"), if_exists=True)

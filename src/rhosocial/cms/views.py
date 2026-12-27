@@ -44,6 +44,7 @@ from .domain import (
     SearchSuggestionKind,
     SegmentSource,
     SessionStatus,
+    SiteRoute,
     SpeechKind,
     SpeechPause,
     SpeechSegment,
@@ -69,6 +70,8 @@ class DocumentView(BaseModel):
     translation_group: UUID
     title: str
     summary: str | None
+    kind: str = "article"
+    layout: str = "article"
     status: str
     tags: tuple[str, ...]
     collection_id: UUID | None
@@ -93,6 +96,8 @@ class DocumentView(BaseModel):
             translation_group=document.translation_group,
             title=document.title,
             summary=document.summary,
+            kind=document.kind.value,
+            layout=document.layout.value,
             status=document.status.value,
             tags=document.tags,
             collection_id=document.collection_id,
@@ -817,6 +822,38 @@ class TagCleanupView(BaseModel):
 
     removed: int = Field(ge=0)
     dry_run: bool = False
+
+
+class SiteRouteView(BaseModel):
+    """One site slot bound to one page document."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: UUID
+    purpose: str
+    locale: str
+    route: str | None = None
+    document_id: UUID
+    path: str
+
+    @classmethod
+    def from_route(cls, route: SiteRoute) -> SiteRouteView:
+        return cls(
+            id=route.id,
+            purpose=route.purpose.value,
+            locale=route.locale.root,
+            route=route.route,
+            document_id=route.document_id,
+            path=route.path,
+        )
+
+
+class SiteRouteListView(BaseModel):
+    """Bounded listing of the site route bindings."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    items: tuple[SiteRouteView, ...]
 
 
 class DocumentTagsView(BaseModel):

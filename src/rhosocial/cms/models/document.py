@@ -41,6 +41,8 @@ class DocumentModel(JsonbFieldsMixin, CmsRowModel):
     translation_group: UUID
     title: str
     summary: str | None = None
+    kind: str = "article"
+    layout: str = "article"
     status: str = "draft"
     tags: list[str] = Field(default_factory=list)
     collection_id: UUID | None = None

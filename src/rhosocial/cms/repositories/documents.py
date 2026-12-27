@@ -26,12 +26,16 @@ from ..domain import (
     CollectionSchema,
     Document,
     DocumentEditor,
+    DocumentKind,
     DocumentStatus,
     DocumentVersion,
     Draft,
     Locale,
+    PageLayout,
     Publication,
+    RoutePurpose,
     SaveResult,
+    SiteRoute,
     Suggestion,
     SuggestionAcceptance,
     SuggestionAction,
@@ -59,6 +63,7 @@ from ..models import (
     DocumentVersionModel,
     DraftModel,
     PublicationModel,
+    SiteRouteModel,
     SuggestionModel,
     TagModel,
 )
@@ -120,6 +125,8 @@ class DocumentRowMapper:
             translation_group=row.translation_group,
             title=row.title,
             summary=row.summary,
+            kind=DocumentKind(row.kind),
+            layout=PageLayout(row.layout),
             status=DocumentStatus(row.status),
             tags=tuple(row.tags) if tags is None else tags,
             collection_id=row.collection_id,
@@ -146,6 +153,8 @@ class DocumentRowMapper:
                 "translation_group": document.translation_group,
                 "title": document.title,
                 "summary": document.summary,
+                "kind": document.kind.value,
+                "layout": document.layout.value,
                 "status": document.status.value,
                 "tags": list(document.tags),
                 "collection_id": document.collection_id,
@@ -299,6 +308,38 @@ class DocumentRowMapper:
                 "created_at": collection.created_at,
                 "updated_at": collection.updated_at,
                 "deleted_at": collection.deleted_at,
+            }
+        )
+
+    @staticmethod
+    def to_site_route(row: SiteRouteModel) -> SiteRoute:
+        """Project a ``cms.site_routes`` row into the domain route."""
+        return SiteRoute(
+            id=row.id,
+            purpose=RoutePurpose(row.purpose),
+            locale=Locale(row.locale),
+            route=row.route,
+            document_id=row.document_id,
+            created_by=row.created_by,
+            created_at=row.created_at,
+            updated_by=row.updated_by,
+            updated_at=row.updated_at,
+        )
+
+    @staticmethod
+    def from_site_route(route: SiteRoute) -> SiteRouteModel:
+        """Build the row a route write persists."""
+        return SiteRouteModel.model_validate(
+            {
+                "id": route.id,
+                "purpose": route.purpose.value,
+                "locale": route.locale.root,
+                "route": route.route,
+                "document_id": route.document_id,
+                "created_by": route.created_by,
+                "created_at": route.created_at,
+                "updated_by": route.updated_by,
+                "updated_at": route.updated_at,
             }
         )
 

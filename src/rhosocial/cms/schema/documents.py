@@ -56,6 +56,20 @@ class DocumentsTable(TableDdl):
                 cls.column(dialect, "summary", TextType(dialect)),
                 cls.column(
                     dialect,
+                    "kind",
+                    VarCharType(dialect, 20),
+                    not_null=True,
+                    default="article",
+                ),
+                cls.column(
+                    dialect,
+                    "layout",
+                    VarCharType(dialect, 20),
+                    not_null=True,
+                    default="article",
+                ),
+                cls.column(
+                    dialect,
                     "status",
                     VarCharType(dialect, 20),
                     not_null=True,

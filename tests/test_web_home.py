@@ -1,0 +1,67 @@
+# tests/test_web_home.py
+"""The site root: a bound home page, or the legacy document list fallback."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from test_web_surface import Calls, sqlite_shell
+
+
+class TestHomeRoute:
+    async def test_the_root_serves_a_bound_public_page(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                document = await Calls.create_document(
+                    shell,
+                    client,
+                    title="Home",
+                    visibility={"audience": "public"},
+                    text="Home body.",
+                    kind="page",
+                    layout="landing",
+                )
+                await Calls.publish(
+                    shell, client, document["document"]["id"], document["head"]["id"]
+                )
+                bound = await client.put(
+                    f"{shell.base}/api/v1/site-routes",
+                    json={
+                        "purpose": "home",
+                        "locale": "en",
+                        "document_id": document["document"]["id"],
+                    },
+                    headers=shell.bearer,
+                )
+                assert bound.status_code == 200, bound.text
+                page = await client.get(f"{shell.base}/")
+        assert page.status_code == 200
+        assert "Home body." in page.text
+
+    async def test_an_unbound_root_keeps_the_sign_in_fallback(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                page = await client.get(f"{shell.base}/")
+        assert page.status_code == 303
+
+    async def test_pages_are_absent_from_the_document_list(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                article = await Calls.create_document(shell, client, title="Article")
+                page = await Calls.create_document(shell, client, title="Site page", kind="page")
+                listing = await client.get(
+                    f"{shell.base}/api/v1/documents",
+                    headers=shell.bearer,
+                )
+        assert listing.status_code == 200
+        body = listing.json()
+        titles = [row["title"] for row in body["items"]]
+        assert article["document"]["title"] in titles
+        assert page["document"]["title"] not in titles

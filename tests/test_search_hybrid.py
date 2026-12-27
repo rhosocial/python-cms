@@ -15,6 +15,7 @@ from datetime import datetime
 from uuid import UUID
 
 import pytest
+from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from support import Blocks, Documents, Identifiers, Times
 
 from rhosocial.cms.controllers import DocumentsController
@@ -40,12 +41,12 @@ from rhosocial.cms.repositories import (
     InMemoryCollectionRepository,
     InMemoryDocumentRepository,
     InMemorySearchRepository,
+    InMemorySiteRouteRepository,
     InMemoryTagRepository,
 )
-from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 from rhosocial.cms.repositories.embeddings import (
-    EmbeddingRecord,
     EmbeddingQuery,
+    EmbeddingRecord,
     EmbeddingStatement,
     EmbeddingTarget,
     InMemoryEmbeddingRepository,
@@ -55,6 +56,7 @@ from rhosocial.cms.services import (
     DocumentService,
     FixedClock,
     SearchService,
+    SiteRouteService,
     TagService,
 )
 from rhosocial.cms.site import SiteConfig
@@ -540,6 +542,7 @@ class TestSuggestTool:
             SiteConfig(base_url="http://testserver", title="Test CMS"),
             tag_service,
             search or SearchService(InMemorySearchRepository(), clock),
+            SiteRouteService(InMemorySiteRouteRepository(), documents, clock),
         )
 
     def test_the_suggest_spec_is_an_mcp_tool(self) -> None:

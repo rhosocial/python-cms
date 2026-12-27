@@ -303,6 +303,9 @@ class TestAssembly:
             "tag.merge",
             "tag.rename",
             "tag.update",
+            "site.route.bind",
+            "site.route.list",
+            "site.route.unbind",
         }
         assert mcp_ids == {
             "collection.create",
@@ -326,6 +329,9 @@ class TestAssembly:
             "tag.merge",
             "tag.rename",
             "tag.update",
+            "site.route.bind",
+            "site.route.list",
+            "site.route.unbind",
         }
 
     async def test_every_declared_surface_has_its_binding(self, tmp_path: Path) -> None:
