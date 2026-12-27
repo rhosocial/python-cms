@@ -48,7 +48,7 @@ from __future__ import annotations
 import html
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from html.parser import HTMLParser
 from typing import ClassVar, NamedTuple
 from urllib.parse import urlsplit
@@ -76,6 +76,7 @@ from ...domain import (
     LatexBlock,
     LinkNode,
     ListBlock,
+    ListingBlock,
     MarkdownBlock,
     MathNode,
     MermaidBlock,
@@ -88,6 +89,7 @@ from ...domain import (
 )
 from ...domain.block_style import BlockStyle
 from ...domain.blocks import GroupBlock
+from ...domain.listings import ListingEntry
 from ...domain.numbering import (
     NumberedEntry,
     NumberingPlan,
@@ -2145,6 +2147,7 @@ class BlockRenderer:
     def __init__(
         self,
         media_urls: Mapping[str, str] | None = None,
+        listings: Mapping[str, Sequence[ListingEntry]] | None = None,
         numbering: NumberingPlan | None = None,
         references: ReferenceResolution | None = None,
         labels: NumberLabels | None = None,
@@ -2165,6 +2168,7 @@ class BlockRenderer:
         self._transcript_label = transcript_label
         self._anchors = anchors
         self._media_urls: Mapping[str, str] = media_urls or {}
+        self._listings: Mapping[str, Sequence[ListingEntry]] = listings or {}
         self._caption_urls: Mapping[str, str] = caption_urls or {}
         self._markdown = MarkdownProjection()
         self._highlighter = CodeHighlighter()
@@ -2460,6 +2464,8 @@ class BlockRenderer:
             return self.render_chemistry(block)
         if isinstance(block, CardBlock):
             return self.render_card(block, in_container=in_container)
+        if isinstance(block, ListingBlock):
+            return self.render_listing(block)
         if isinstance(block, DividerBlock):
             return f'<hr{self._anchor(block)} class="cms-divider">'
         if isinstance(block, EmbedBlock):
@@ -3097,6 +3103,28 @@ class BlockRenderer:
         return (
             f'<img class="cms-card-image" src="{html.escape(url, quote=True)}"'
             f' alt="{html.escape(alt, quote=True)}" loading="lazy">'
+        )
+
+    def render_listing(self, block: ListingBlock) -> str:
+        """A resolved listing: the page hands in the rows it admitted."""
+        entries = self._listings.get(str(block.id), ())
+        if not entries:
+            return ""
+        rows = "".join(
+            f'<li class="cms-listing-item"><a class="cms-listing-link" '
+            f'href="{html.escape(entry.url, quote=True)}">{html.escape(entry.title)}</a>'
+            + (
+                f'<span class="cms-listing-summary">{html.escape(entry.summary)}</span>'
+                if entry.summary
+                else ""
+            )
+            + "</li>"
+            for entry in entries
+        )
+        return (
+            f'<section{self._anchor(block)} class="cms-listing '
+            f'cms-listing--{block.spec.layout.value}">'
+            f"<ul>{rows}</ul></section>"
         )
 
     def render_group(self, block: GroupBlock) -> str:

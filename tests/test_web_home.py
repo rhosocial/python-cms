@@ -65,3 +65,42 @@ class TestHomeRoute:
         titles = [row["title"] for row in body["items"]]
         assert article["document"]["title"] in titles
         assert page["document"]["title"] not in titles
+
+    async def test_a_listing_block_lists_the_admitted_articles(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async with sqlite_shell(tmp_path, monkeypatch) as shell:
+            async with shell.client() as client:
+                await Calls.create_document(shell, client, title="Alpha")
+                home = await client.post(
+                    f"{shell.base}/api/v1/documents",
+                    json={
+                        "slug": "home-listing",
+                        "title": "Home with listing",
+                        "kind": "page",
+                        "layout": "landing",
+                        "blocks": [
+                            {
+                                "id": "b1",
+                                "type": "listing",
+                                "spec": {"source": "articles", "limit": 5},
+                            }
+                        ],
+                    },
+                    headers=shell.bearer,
+                )
+                assert home.status_code == 201, home.text
+                bound = await client.put(
+                    f"{shell.base}/api/v1/site-routes",
+                    json={
+                        "purpose": "home",
+                        "locale": "en",
+                        "document_id": home.json()["document"]["id"],
+                    },
+                    headers=shell.bearer,
+                )
+                assert bound.status_code == 200, bound.text
+                page = await client.get(f"{shell.base}/", cookies=shell.cookies())
+        assert page.status_code == 200
+        assert "Alpha" in page.text
+        assert "cms-listing" in page.text

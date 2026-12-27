@@ -60,6 +60,7 @@ from .blocks import (
     LatexBlock,
     LayoutRules,
     ListBlock,
+    ListingBlock,
     MarkdownBlock,
     MediaBlock,
     MediaRules,
@@ -170,6 +171,7 @@ from .inline_markup import (
     InlineMarkupError,
     InlineMarkupSyntaxError,
 )
+from .listings import ListingEntry, ListingLayout, ListingSort, ListingSource, ListingSpec
 from .naming import Name, NameRules
 from .narration import (
     NarrationPlan,
@@ -354,6 +356,12 @@ __all__ = [
     "LayoutRules",
     "LinkNode",
     "ListBlock",
+    "ListingBlock",
+    "ListingSpec",
+    "ListingEntry",
+    "ListingLayout",
+    "ListingSort",
+    "ListingSource",
     "Locale",
     "MarkdownBlock",
     "MathNode",

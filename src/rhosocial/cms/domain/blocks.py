@@ -36,6 +36,7 @@ from pydantic import (
 from ..errors import BlockNotFoundError
 from .block_style import BlockStyle, StyleRules
 from .inline import BlockContent, TextNode
+from .listings import ListingSpec
 from .naming import Name, NameRules
 from .table_text import TableFormat
 
@@ -963,6 +964,18 @@ class GroupBlock(BaseBlock):
         return "\n\n".join(part for part in parts if part)
 
 
+class ListingBlock(BaseBlock):
+    """A typed listing: articles, collections or tags, resolved at render time.
+
+    Only the spec is stored. The page resolves the rows with the reader's
+    audience, so an old version never freezes a set of titles that were
+    visible when it was written.
+    """
+
+    type: Literal["listing"] = "listing"
+    spec: ListingSpec
+
+
 type Block = Annotated[
     ParagraphBlock
     | HeadingBlock
@@ -982,6 +995,7 @@ type Block = Annotated[
     | DocumentBlock
     | ChemistryBlock
     | CardBlock
+    | ListingBlock
     | GroupBlock,
     Field(discriminator="type"),
 ]

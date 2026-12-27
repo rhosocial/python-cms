@@ -82,6 +82,10 @@ from ...domain import (
     InlineMarkupError,
     InlineNode,
     ListBlock,
+    ListingBlock,
+    ListingEntry,
+    ListingSort,
+    ListingSource,
     PolicyDeniedError,
     SearchMode,
     SearchSort,
@@ -91,6 +95,7 @@ from ...domain import (
     UnknownBlockError,
     UnsupportedCommandError,
     VideoBlock,
+    Viewer,
 )
 from ...domain.blocks import GroupBlock
 from ...domain.diff import BlockChange
@@ -137,7 +142,12 @@ from ...errors import (
     UnpinnedCollectionMemberError,
     VersionNotFoundError,
 )
-from ...inputs import CommandBatchInput
+from ...inputs import (
+    CollectionListInput,
+    CommandBatchInput,
+    DocumentListInput,
+    TagListInput,
+)
 from ...media import (
     MediaError,
     MediaNotFoundError,
@@ -1731,6 +1741,7 @@ class CmsWebSurface:
             page = await self._pages.read(route.document_id, principal)
         except CmsError as exc:
             return self.error_page(request, exc, language=language, identity=identity, status=404)
+        listings = await self.listings_for(page.version.blocks, principal)
         canonical = self._container.site.url(f"documents/{page.document.id}")
         return self.render(
             "document.html",
@@ -1754,6 +1765,7 @@ class CmsWebSurface:
                 page.version.blocks,
                 page.media_urls,
                 page.document.language,
+                listings=listings,
                 transcript_label=language.gettext("web.blocks.transcript"),
             ).render_blocks(page.version.blocks),
         )
@@ -1941,6 +1953,10 @@ class CmsWebSurface:
             )
         except CmsError as exc:
             return self.error_page(request, exc, language=language, identity=identity, status=404)
+        listings = await self.listings_for(
+            page.version.blocks,
+            identity.principal if identity is not None else None,
+        )
         canonical = self._container.site.url(f"documents/{page.document.id}")
         return self.render(
             "document.html",
@@ -1964,17 +1980,113 @@ class CmsWebSurface:
                 page.version.blocks,
                 page.media_urls,
                 page.document.language,
+                listings=listings,
                 transcript_label=language.gettext("web.blocks.transcript"),
             ).render_blocks(page.version.blocks),
         )
 
+    async def listings_for(
+        self,
+        blocks: BlockList,
+        principal: Principal | None,
+    ) -> dict[str, Sequence[ListingEntry]]:
+        """Resolve every listing block of one version for the caller's audience."""
+        viewer = (
+            self._pages.viewer(principal)
+            if principal is not None
+            else Viewer(subject=WebPagesController.PUBLIC_READER)
+        )
+        resolved: dict[str, Sequence[ListingEntry]] = {}
+        for block in blocks.walk():
+            if not isinstance(block, ListingBlock):
+                continue
+            try:
+                resolved[str(block.id)] = await self.resolve_listing(block, viewer, principal)
+            except CmsError:
+                resolved[str(block.id)] = ()
+        return resolved
+
+    async def resolve_listing(
+        self,
+        block: ListingBlock,
+        viewer: Viewer,
+        principal: Principal | None,
+    ) -> tuple[ListingEntry, ...]:
+        """The admitted rows of one listing, newest or by title."""
+        spec = block.spec
+        entries: list[ListingEntry] = []
+        if spec.source is ListingSource.ARTICLES:
+            if spec.tag_id is not None:
+                page = await self._container.services.tags.page(
+                    spec.tag_id, viewer=viewer, page=1, limit=spec.limit
+                )
+                entries = [
+                    ListingEntry(
+                        title=document.title,
+                        url=self._links.url(f"/documents/{document.id}"),
+                        summary=document.summary,
+                    )
+                    for document in page.documents
+                ]
+            else:
+                listing = await self._container.services.documents.list_items(
+                    DocumentListInput(collection_id=spec.collection_id, limit=spec.limit),
+                    viewer=viewer,
+                )
+                entries = [
+                    ListingEntry(
+                        title=item.title,
+                        url=self._links.url(f"/documents/{item.id}"),
+                        summary=item.summary,
+                    )
+                    for item in listing.items
+                ]
+        elif spec.source is ListingSource.COLLECTIONS:
+            listing = await self._container.services.collections.list_items(
+                CollectionListInput(limit=spec.limit),
+                actor=(
+                    principal.subject if principal is not None else WebPagesController.PUBLIC_READER
+                ),
+            )
+            entries = [
+                ListingEntry(
+                    title=item.name,
+                    url=self._links.url(f"/collections/{item.id}"),
+                    summary=item.description,
+                )
+                for item in listing.items
+                if item.visibility.grants(viewer, owner=item.created_by)
+            ]
+        else:
+            listing = await self._container.services.tags.list(
+                TagListInput(limit=spec.limit, include_empty=False),
+                viewer=viewer,
+            )
+            entries = [
+                ListingEntry(
+                    title=item.name,
+                    url=self._links.url(f"/tags/{item.slug}"),
+                )
+                for item in listing.items
+                if not item.is_internal
+            ]
+        if spec.sort is ListingSort.TITLE:
+            entries.sort(key=lambda entry: entry.title.casefold())
+        return tuple(entries)
+
     @classmethod
-    def landing_html(cls, page: WebDocumentPage, language: i18n.WebLanguage) -> str:
+    def landing_html(
+        cls,
+        page: WebDocumentPage,
+        language: i18n.WebLanguage,
+        listings: Mapping[str, Sequence[ListingEntry]] | None = None,
+    ) -> str:
         """Render a collection landing document's chosen version as blocks."""
         return cls.numbered_renderer(
             page.version.blocks,
             page.media_urls,
             page.document.language,
+            listings=listings,
             transcript_label=language.gettext("web.blocks.transcript"),
         ).render_blocks(page.version.blocks)
 
@@ -1999,6 +2111,7 @@ class CmsWebSurface:
         media_urls: Mapping[str, str],
         language: str | None = None,
         *,
+        listings: Mapping[str, Sequence[ListingEntry]] | None = None,
         transcript_label: str = "Transcript",
     ) -> BlockRenderer:
         """The HTML renderer with this document's numbering, references and wording.
@@ -2010,6 +2123,7 @@ class CmsWebSurface:
         plan, references = cls.numbering(blocks)
         return BlockRenderer(
             media_urls,
+            listings=listings,
             numbering=plan,
             references=references,
             labels=NumberLabels(language),
@@ -3780,6 +3894,12 @@ class CmsWebSurface:
                 language=language,
                 identity=identity,
             )
+        landing = page.landing
+        landing_listings = (
+            await self.listings_for(landing.version.blocks, identity.principal)
+            if landing is not None
+            else None
+        )
         return self.render(
             "collection.html",
             request,
@@ -3789,7 +3909,9 @@ class CmsWebSurface:
             identity=identity,
             status=status,
             page=page,
-            landing_html=self.landing_html(page.landing, language) if page.landing else "",
+            landing_html=(
+                self.landing_html(page.landing, language, landing_listings) if page.landing else ""
+            ),
             audiences=tuple(member.value for member in Audience),
             public=False,
             notice=notice,
@@ -3858,6 +3980,9 @@ class CmsWebSurface:
                 landing = await self._pages.read(aggregate.collection.landing_document_id, None)
             except CmsError:
                 landing = None
+        landing_listings = (
+            await self.listings_for(landing.version.blocks, None) if landing is not None else None
+        )
         return self.render(
             "collection.html",
             request,
@@ -3873,7 +3998,7 @@ class CmsWebSurface:
                 manifest=None,
                 refusal=(),
             ),
-            landing_html=self.landing_html(landing, language) if landing else "",
+            landing_html=self.landing_html(landing, language, landing_listings) if landing else "",
             audiences=(),
             public=True,
             notice=None,
