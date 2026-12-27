@@ -2495,13 +2495,16 @@ class WebPagesController:
     # --- collections --------------------------------------------------------
 
     async def collections_page(self, principal: Principal) -> WebCollectionsPage:
-        """Every collection with its member count, for the index page."""
+        """Every collection the viewer's audience admits, with a member count."""
+        viewer = self.viewer(principal)
         listing = await self._services.collections.list_items(
             CollectionListInput(limit=self.COLLECTION_SCAN_LIMIT),
             actor=principal.subject,
         )
         summaries = []
         for item in listing.items:
+            if not item.visibility.grants(viewer, owner=item.created_by):
+                continue
             aggregate = await self._services.collection_composition.get(item.id)
             summaries.append(
                 WebCollectionSummary(
