@@ -78,7 +78,15 @@ class SearchIntentPrompt:
         kinds = ", ".join(kind.value for kind in BlockKind)
         statuses = ", ".join(status.value for status in DocumentStatus)
         return (
-            '- "keywords": required; a short search query in the question\'s language.',
+            '- "keywords": required; 2 to 6 short alternatives joined by the',
+            "  literal word OR. Use common nouns, technical terms and their",
+            "  colloquial synonyms; the alternatives are matched with OR, not",
+            "  as one phrase.",
+            "  Never copy the whole question; never include question words such",
+            "  as how / why / what or 怎么 / 为什么 / 什么 / 哪些 / 要不要.",
+            "  Write the keywords in the language of the question. Only set",
+            "  locale_labels when the question names a language or locale; do not",
+            "  translate a Chinese question into English keywords.",
             '- "locale_labels": tags or names, e.g. "fr", "French", "zh-CN", "中文".',
             '- "collection_labels": collection names as a reader writes them.',
             '- "tag_labels": tag names as a reader writes them.',
@@ -96,8 +104,9 @@ class SearchIntentPrompt:
     def example(cls) -> str:
         """One compact object, showing the shape without filling every slot."""
         return (
-            '{"keywords": "abel ruffini", "locale_labels": ["French"], '
-            '"tag_labels": ["algebra"], "block_types": ["table"]}'
+            '{"keywords": "myocardial infarction OR heart attack OR 心肌梗死", '
+            '"locale_labels": ["French"], "tag_labels": ["algebra"], '
+            '"block_types": ["table"]}'
         )
 
 
