@@ -503,6 +503,8 @@ class Container:
                 model=configured.model,
                 timeout=configured.timeout,
                 max_output_tokens=configured.max_output_tokens,
+                retries=configured.retries,
+                retry_backoff=configured.retry_backoff,
             ),
             client,
         )

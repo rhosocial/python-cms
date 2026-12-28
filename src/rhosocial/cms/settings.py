@@ -509,6 +509,8 @@ class CopilotSettings:
     token_url: str = ""
     timeout: float = 60.0
     max_output_tokens: int = 1024
+    retries: int = 0
+    retry_backoff: float = 2.0
 
     @property
     def chat_url(self) -> str:
@@ -533,6 +535,12 @@ class CopilotSettings:
         if not 1 <= self.max_output_tokens <= 1_000_000:
             raise ConfigurationError(
                 f"CMS_COPILOT_MAX_OUTPUT_TOKENS must be 1..1000000, got {self.max_output_tokens}"
+            )
+        if not 0 <= self.retries <= 10:
+            raise ConfigurationError(f"CMS_COPILOT_RETRIES must be 0..10, got {self.retries}")
+        if not 0 <= self.retry_backoff <= 60:
+            raise ConfigurationError(
+                f"CMS_COPILOT_RETRY_BACKOFF must be 0..60 seconds, got {self.retry_backoff}"
             )
         for label, value in (
             ("the copilot base URL", self.base_url),
@@ -567,6 +575,8 @@ class CopilotSettings:
             token_url=env.optional("COPILOT_TOKEN_URL") or cls.token_endpoint(issuer),
             timeout=env.number("COPILOT_TIMEOUT", 60.0),
             max_output_tokens=env.integer("COPILOT_MAX_OUTPUT_TOKENS", 1024),
+            retries=env.integer("COPILOT_RETRIES", 0),
+            retry_backoff=env.number("COPILOT_RETRY_BACKOFF", 2.0),
         )
 
     @classmethod

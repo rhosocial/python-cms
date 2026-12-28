@@ -767,9 +767,16 @@ class DocumentsController(CmsController):
                     title="Search documents",
                     description=(
                         "Search CMS documents by text and structured filters. "
-                        "Hybrid fuses lexical and vector ranks when a vector "
-                        "backend is wired; every request reports the mode that "
-                        "actually ran."
+                        "Call it in rounds: start broad, then narrow with tags, "
+                        "collections, locales and block types. A query is a "
+                        "pgroonga expression, so short alternatives joined by "
+                        "OR reach more documents than one long sentence; quoted "
+                        "phrases and a leading - also apply. Use "
+                        "cms_search_suggest and cms_tags_list to resolve the "
+                        "corpus vocabulary, and prefer mode=lexical when you "
+                        "have already chosen the terms. Hybrid fuses lexical "
+                        "and vector ranks when a vector backend is wired; every "
+                        "request reports the mode that actually ran."
                     ),
                     read_only_hint=True,
                 ),

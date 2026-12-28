@@ -407,6 +407,23 @@ class TestCompositionRoot:
         with pytest.raises(ConfigurationError, match="CMS_COPILOT_TIMEOUT"):
             self.settings(tmp_path, CMS_COPILOT_TIMEOUT="0")
 
+    def test_retry_controls_are_read_and_bounded(self, tmp_path: Path) -> None:
+        configured = self.settings(
+            tmp_path,
+            CMS_COPILOT_BASE_URL="https://llm.example",
+            CMS_COPILOT_CLIENT_ID=CLIENT_ID,
+            CMS_COPILOT_CLIENT_SECRET=SECRET,
+            CMS_COPILOT_RETRIES="2",
+            CMS_COPILOT_RETRY_BACKOFF="1.5",
+        )
+        assert configured.copilot.retries == 2
+        assert configured.copilot.retry_backoff == 1.5
+
+        with pytest.raises(ConfigurationError, match="CMS_COPILOT_RETRIES"):
+            self.settings(tmp_path, CMS_COPILOT_RETRIES="11")
+        with pytest.raises(ConfigurationError, match="CMS_COPILOT_RETRY_BACKOFF"):
+            self.settings(tmp_path, CMS_COPILOT_RETRY_BACKOFF="61")
+
     def test_the_secret_is_not_serialised(self) -> None:
         assert "client_secret" not in settings().model_dump()
 
@@ -492,3 +509,55 @@ class TestOneTurn:
         # pretending the turn is grounded on one.
         assert "Document: (none was provided)" in prompts[0]
         assert answer.context == CopilotContext()
+
+
+class TestRetries:
+    """Deployment-selected retries, one idempotency key across attempts."""
+
+    async def test_a_rate_limit_is_retried_then_served(self) -> None:
+        bodies: list[dict] = []
+
+        async def chat(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            if len(bodies) == 1:
+                return httpx.Response(
+                    429,
+                    json={
+                        "error": {
+                            "code": "rate_limited",
+                            "message": "slow down",
+                        }
+                    },
+                )
+            return httpx.Response(200, json=answer_body())
+
+        completion = LlmCenterCompletion(
+            settings(retries=1, retry_backoff=0),
+            client(endpoint(chat)),
+        )
+
+        answer = await completion.complete(PROMPT)
+
+        assert answer == "The third paragraph is about caches."
+        assert len(bodies) == 2
+        assert bodies[0]["idempotency_key"] == bodies[1]["idempotency_key"]
+        assert bodies[0]["idempotency_key"]
+
+    async def test_a_refusal_is_not_retried(self) -> None:
+        calls: list[int] = []
+
+        async def chat(request: httpx.Request) -> httpx.Response:
+            calls.append(1)
+            return httpx.Response(
+                403,
+                json={"error": {"code": "forbidden", "message": "not entitled"}},
+            )
+
+        completion = LlmCenterCompletion(
+            settings(retries=3, retry_backoff=0),
+            client(endpoint(chat)),
+        )
+
+        with pytest.raises(CopilotCompletionError):
+            await completion.complete(PROMPT)
+        assert len(calls) == 1

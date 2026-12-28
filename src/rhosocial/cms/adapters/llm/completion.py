@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import time
 from typing import Any, ClassVar, Literal, Protocol
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from rhosocial.agentplane.assist import UsageReport
@@ -105,6 +106,7 @@ class ChatTurnRequest(BaseModel):
     model: str | None = Field(default=None, min_length=1, max_length=200)
     max_output_tokens: int = Field(default=1024, ge=1, le=1_000_000)
     deadline_ms: int = Field(default=60_000, ge=1, le=3_600_000)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=256)
 
 
 class ChatUsage(BaseModel):
@@ -198,6 +200,8 @@ class LlmCenterCompletionSettings(BaseModel):
     model: str = Field(default="", max_length=200)
     timeout: float = Field(default=60.0, gt=0, le=3600)
     max_output_tokens: int = Field(default=1024, ge=1, le=1_000_000)
+    retries: int = Field(default=0, ge=0, le=10)
+    retry_backoff: float = Field(default=2.0, ge=0, le=60)
 
     @property
     def deadline_ms(self) -> int:
@@ -258,19 +262,45 @@ class LlmCenterCompletion:
             "Authorization": f"Bearer {token}",
         }
 
-    def payload(self, prompt: str) -> ChatTurnRequest:
+    def payload(self, prompt: str, *, idempotency_key: str = "") -> ChatTurnRequest:
         """The one-user-turn request the prompt becomes."""
         return ChatTurnRequest(
             messages=(ChatUserMessage(content=(ChatTextPart(text=prompt),)),),
             model=self._settings.model or None,
             max_output_tokens=self._settings.max_output_tokens,
             deadline_ms=self._settings.deadline_ms,
+            idempotency_key=idempotency_key or None,
         )
 
     async def complete(self, prompt: str) -> str:
-        """Send one user turn and return the model's answer."""
+        """Send one user turn and return the model's answer.
+
+        A retry is configured by the deployment (``CMS_COPILOT_RETRIES``), not
+        guessed here: rate limits, upstream timeouts and unavailable providers
+        are retried with exponential backoff, while a refusal or a malformed
+        answer is returned immediately. One idempotency key spans the attempts,
+        so a retried turn cannot be executed twice by the center.
+        """
         self._last_usage = None
-        request = self.payload(prompt)
+        idempotency_key = uuid4().hex if self._settings.retries else ""
+        attempts = self._settings.retries + 1
+        for attempt in range(attempts):
+            try:
+                return await self.turn(prompt, idempotency_key)
+            except CopilotCompletionError as error:
+                retryable = error.failure in {
+                    CompletionFailure.RATE_LIMITED,
+                    CompletionFailure.TIMEOUT,
+                    CompletionFailure.UNAVAILABLE,
+                }
+                if not retryable or attempt + 1 >= attempts:
+                    raise
+                await asyncio.sleep(self._settings.retry_backoff * (2**attempt))
+        raise AssertionError("the retry loop cannot complete without an answer")
+
+    async def turn(self, prompt: str, idempotency_key: str) -> str:
+        """One request/response turn, without retrying."""
+        request = self.payload(prompt, idempotency_key=idempotency_key)
         token = await self.bearer_token()
         response = await self.send(request, token)
         if response.status_code == 401:
