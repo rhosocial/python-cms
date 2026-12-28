@@ -36,6 +36,7 @@ from rhosocial.cms.domain import (
     Tag,
     Viewer,
 )
+from rhosocial.cms.errors import CompletionFailure, CopilotCompletionError
 from rhosocial.cms.inputs import SearchQueryInput
 from rhosocial.cms.repositories import (
     CollectionLabelDirectory,
@@ -298,6 +299,22 @@ class TestPlanner:
 
         assert plan.intent is None
         assert plan.assumptions == ()
+
+    async def test_a_completion_failure_is_named_on_the_plan(self) -> None:
+        error = CopilotCompletionError(
+            "https://llm.example/v1/chat",
+            CompletionFailure.RATE_LIMITED,
+            status=429,
+            provider_code="rate_limited",
+            detail="slow down",
+        )
+        planner, _ = Planner.of(error)
+
+        plan = await planner.plan("the original question")
+
+        assert plan.status is SearchPlanStatus.DEGRADED
+        assert plan.failure == "rate_limited"
+        assert plan.text == "the original question"
 
 
 class TestLabelDirectories:

@@ -1040,6 +1040,7 @@ class SearchPlanView(BaseModel):
     issues: tuple[FilterIssue, ...] = ()
     assumptions: tuple[str, ...] = ()
     degraded: bool = False
+    failure: str = ""
 
     @classmethod
     def from_plan(cls, question: str, plan: SearchPlan) -> SearchPlanView:
@@ -1055,6 +1056,7 @@ class SearchPlanView(BaseModel):
             issues=plan.issues,
             assumptions=plan.assumptions,
             degraded=not plan.planned,
+            failure=plan.failure,
         )
 
 

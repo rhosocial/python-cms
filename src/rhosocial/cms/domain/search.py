@@ -1826,6 +1826,11 @@ class SearchPlan(BaseModel):
     issues: tuple[FilterIssue, ...] = ()
     assumptions: tuple[str, ...] = ()
     status: SearchPlanStatus = SearchPlanStatus.PLANNED
+    failure: str = Field(
+        default="",
+        max_length=40,
+        description="The typed failure that degraded the plan, or empty.",
+    )
 
     @property
     def planned(self) -> bool:

@@ -29,6 +29,7 @@ from ...domain import (
     SearchPlan,
     SearchPlanStatus,
 )
+from ...errors import CopilotCompletionError
 
 __all__ = ["LlmSearchIntentPlanner", "SearchIntentPrompt", "SearchIntentReply"]
 
@@ -182,8 +183,18 @@ class LlmSearchIntentPlanner:
             reply = await self._completion.complete(SearchIntentPrompt(question).render())
             intent = SearchIntentReply.of(reply).intent()
             return await self.compiled(intent)
+        except CopilotCompletionError as error:
+            return SearchPlan(
+                text=question,
+                status=SearchPlanStatus.DEGRADED,
+                failure=error.failure.value,
+            )
         except Exception:  # noqa: BLE001 - planning degrades, never breaks search
-            return SearchPlan(text=question, status=SearchPlanStatus.DEGRADED)
+            return SearchPlan(
+                text=question,
+                status=SearchPlanStatus.DEGRADED,
+                failure="planner_error",
+            )
 
     async def compiled(self, intent: SearchIntent) -> SearchPlan:
         """Resolve the intent's labels and compile them into typed filters."""
