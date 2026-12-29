@@ -75,6 +75,7 @@ from ...domain import (
     CollectionRole,
     DocumentBlock,
     DocumentStatus,
+    EditingSession,
     EmbedBlock,
     FileBlock,
     ImageBlock,
@@ -2166,7 +2167,7 @@ class CmsWebSurface:
         )
 
     @staticmethod
-    def structured_data(page: Any, canonical: str) -> dict[str, Any]:
+    def structured_data(page: WebDocumentPage, canonical: str) -> dict[str, Any]:
         """The schema.org Article projection of a public reading page."""
         published = page.publication.published_at if page.publication else page.version.created_at
         data: dict[str, Any] = {
@@ -2179,7 +2180,7 @@ class CmsWebSurface:
             "url": canonical,
             "author": {"@type": "Person", "name": page.version.created_by},
         }
-        tags = tuple(getattr(page, "tags", ()))
+        tags = tuple(page.tags)
         if tags:
             data["keywords"] = [tag.name for tag in tags]
         return data
@@ -2324,10 +2325,9 @@ class CmsWebSurface:
     SESSION_HISTORY_LIMIT = 10
 
     @staticmethod
-    def _session_status_notice(language: i18n.WebLanguage, session: object) -> str:
+    def _session_status_notice(language: i18n.WebLanguage, session: EditingSession) -> str:
         """The notice a closed session earns on the picker."""
-        status = getattr(getattr(session, "status", None), "value", "")
-        if status == "stale":
+        if session.status.value == "stale":
             return language.gettext("web.editor.session_stale_hint")
         return language.gettext("web.editor.session_gone")
 

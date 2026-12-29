@@ -174,7 +174,7 @@ class CmsApplications:
         mounted = tuple(
             AsyncMountedAction(spec=spec, surface=surface)
             for spec in specs
-            if getattr(spec, surface, None) is not None and surface in spec.surfaces
+            if surface in spec.surfaces and spec.binding_for(surface) is not None
         )
         access = AccessConfig(credential="bearer", resolver=container.access)
         surfaces: dict[str, AsyncSurface] = {
@@ -235,7 +235,7 @@ class CmsApplications:
                 f"unknown action {action_id!r}",
                 details={"action": action_id},
             )
-        if surface not in spec.surfaces or getattr(spec, surface, None) is None:
+        if surface not in spec.surfaces or spec.binding_for(surface) is None:
             raise UnsupportedSurfaceError(action_id, surface)
         application = self.application_for(surface)
         return await application.dispatch(action_id, ctx, surface=surface)

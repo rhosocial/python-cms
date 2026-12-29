@@ -41,6 +41,10 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from io import BytesIO
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .settings import Settings
 
 __all__ = [
     "AUTO",
@@ -375,29 +379,19 @@ class Locales:
         )
 
     @classmethod
-    def policy(cls, settings: object | None = None) -> LocalePolicy:
-        """Component catalogues first, then any extra directories.
+    def policy(cls, settings: Settings | None = None) -> LocalePolicy:
+        """A policy over this package's component catalogues.
 
         Language discovery scans one level below each root for
         ``<code>/LC_MESSAGES/messages.po``, so the roots are the component
         directories, not ``locales`` itself (which now holds components).
-        The preference-cookie name is the deployment's own
-        (``Settings.locale_cookie``); :data:`LOCALE_COOKIE` is only its
+        The preference-cookie name is the one declared on the deployment's
+        settings (``Settings.locale_cookie``); :data:`LOCALE_COOKIE` is its
         declared default, used when no settings object is available.
         """
-        extras = [
-            part.strip()
-            for part in str(getattr(settings, "locales_extra", "")).split(",")
-            if part.strip()
-        ]
         components = [LOCALES_DIR / name for name in COMPONENTS if (LOCALES_DIR / name).is_dir()]
-        return cls.discover(
-            [*components, *extras],
-            mode=str(getattr(settings, "locale_mode", AUTO)),
-            default=DEFAULT_LOCALE,
-            fixed=str(getattr(settings, "locale", DEFAULT_LOCALE)),
-            cookie=str(getattr(settings, "locale_cookie", LOCALE_COOKIE)),
-        )
+        cookie = LOCALE_COOKIE if settings is None else str(settings.locale_cookie)
+        return cls.discover(components, cookie=cookie)
 
     @classmethod
     def selectable(cls, policy: LocalePolicy | None = None) -> tuple[LanguageChoice, ...]:

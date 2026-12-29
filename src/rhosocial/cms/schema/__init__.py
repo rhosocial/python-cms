@@ -146,20 +146,13 @@ class CmsSchema:
     def schema_of(cls, backend: AsyncPostgresBackend) -> str:
         """The schema this connection is deployed in.
 
-        Read from the connection config -- ``default_schema`` first, then the
-        first ``search_path`` entry -- so the DDL names the same namespace as
-        the connection instead of a module constant.
+        Read from the connection config's ``default_schema`` -- the same
+        value the backend's own ``get_default_schema()`` answers -- so the
+        DDL names the namespace the connection is configured for, and
+        ``public`` stands in when none is configured (the server then
+        resolves unqualified names by its own ``search_path``).
         """
-        config = backend.config
-        default_schema = getattr(config, "default_schema", None)
-        if default_schema:
-            return str(default_schema)
-        search_path = getattr(config, "search_path", None)
-        if search_path:
-            first = str(search_path).split(",")[0].strip().strip('"').strip("'")
-            if first:
-                return first
-        return "public"
+        return backend.get_default_schema() or "public"
 
 
 __all__ = [
