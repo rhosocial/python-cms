@@ -15,6 +15,8 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
+from rhosocial.activerecord.base.field_proxy import FieldProxy
+
 from ..domain.search import SEARCH_EXTRACTOR_VERSION
 from ..tables import DOCUMENT_SEARCH
 from .base import CmsRowModel
@@ -31,6 +33,8 @@ class DocumentSearchModel(CmsRowModel):
     """
 
     __primary_key__: ClassVar[str] = "version_id"
+
+    c: ClassVar[FieldProxy] = FieldProxy()
 
     version_id: UUID
     document_id: UUID

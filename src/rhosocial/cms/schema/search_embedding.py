@@ -417,17 +417,27 @@ CREATE INDEX IF NOT EXISTS "ivfflat_search_embedding_{SearchEmbeddingTable.DIMS}
 
     #: Enqueues the title and body jobs of every inserted version.
     #:
-    #: NOT executed by the schema assembly. The lexical projection trigger
-    #: already runs on the same event and the design enqueues the jobs from
-    #: one of them only; ``ON CONFLICT`` makes a double enqueue harmless, but
-    #: the second trigger is still an explicit integration choice.
+    #: NOT executed by the schema assembly. The lexical projection is written
+    #: application-side and the design enqueues the jobs from that same write
+    #: only; the trigger is an explicit integration choice, and its inserts
+    #: carry a ``NOT EXISTS`` predicate so a second enqueue of the same target
+    #: cannot reach the server.
     OUTBOX_TRIGGER = r"""
 CREATE OR REPLACE FUNCTION "document_versions_enqueue_embedding"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO "search_embedding_job" ("document_id", "version_id", "block_id", "part")
-    VALUES (NEW."document_id", NEW."id", '', 0), (NEW."document_id", NEW."id", '', 1)
-    ON CONFLICT ("version_id", "block_id", "part") DO NOTHING;
+    SELECT NEW."document_id", NEW."id", '', 0
+     WHERE NOT EXISTS (
+         SELECT 1 FROM "search_embedding_job" j
+          WHERE j."version_id" = NEW."id" AND j."block_id" = '' AND j."part" = 0
+     );
+    INSERT INTO "search_embedding_job" ("document_id", "version_id", "block_id", "part")
+    SELECT NEW."document_id", NEW."id", '', 1
+     WHERE NOT EXISTS (
+         SELECT 1 FROM "search_embedding_job" j
+          WHERE j."version_id" = NEW."id" AND j."block_id" = '' AND j."part" = 1
+     );
     RETURN NULL;
 END;
 $$;

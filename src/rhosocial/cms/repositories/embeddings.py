@@ -16,15 +16,17 @@ Both implementations enforce the design's three invariants:
 - **bounded retry**: only pending or failed jobs under the attempt cap are
   claimable; the cap itself is the domain's (``EmbeddingJob.failed``).
 
-The ActiveRecord implementation builds its outbox statements with the
-expression layer: the claim is one ``UPDATE ... WHERE id IN (SELECT ... FOR
-UPDATE SKIP LOCKED) RETURNING *``, the write is an insert with ``ON CONFLICT DO
-NOTHING`` (versions are immutable, so a conflict is the same content) plus an
-update when a stale digest must be replaced. The nearest-neighbour scan is the
-one hand-written statement (:meth:`EmbeddingQuery.nearest`): pgvector's cosine
-operator and the ``::vector`` cast are outside the expression vocabulary, so
-that statement keeps the same discipline by hand -- fixed text, every value a
-bind parameter, and the audience predicate inside the query.
+The ActiveRecord implementation builds its outbox and vector statements with
+the expression layer: the claim is one ``UPDATE ... WHERE id IN (SELECT ... FOR
+UPDATE SKIP LOCKED) RETURNING *``, the write is a probe of the target key plus
+a plain insert (versions are immutable, so an existing row is the same content)
+and an update when a stale digest must be replaced. Idempotence is the
+transaction's: no statement asks the server to skip a duplicate row. The
+nearest-neighbour scan is the one hand-written statement
+(:meth:`EmbeddingQuery.nearest`): pgvector's cosine operator and the ``::vector``
+cast are outside the expression vocabulary, so that statement keeps the same
+discipline by hand -- fixed text, every value a bind parameter, and the audience
+predicate inside the query.
 """
 
 from __future__ import annotations
@@ -57,7 +59,6 @@ from rhosocial.activerecord.backend.expression import (
     LockStrength,
     LogicalPredicate,
     NamedRelationRef,
-    OnConflictClause,
     OrderByClause,
     OrderByItem,
     Parameter,
@@ -93,9 +94,11 @@ from ..domain.embeddings import (
 from ..models.search_embedding import (
     SEARCH_EMBEDDING,
     SEARCH_EMBEDDING_JOB,
+    SearchEmbeddingJobModel,
     SearchEmbeddingModel,
 )
 from ..storage import ConnectionSource
+from .absent_insert import AbsentInsert, KeyProbe
 from .search import VisibilityPredicate
 
 __all__ = [
@@ -107,6 +110,7 @@ __all__ = [
     "EmbeddingQuery",
     "EmbeddingStatement",
     "EmbeddingTarget",
+    "EmbeddingTargetProbe",
     "InMemoryEmbeddingRepository",
 ]
 
@@ -388,35 +392,6 @@ class EmbeddingQuery:
         return EmbeddingStatement(sql=sql, params=tuple(params))
 
     @classmethod
-    def enqueue(cls, dialect: Any, jobs: Sequence[EmbeddingJob]) -> EmbeddingStatement:
-        """Insert outbox rows, ignoring targets that already exist."""
-        values = ValuesSource(
-            dialect,
-            [
-                [
-                    Parameter(dialect, job.document_id),
-                    Parameter(dialect, job.version_id),
-                    Parameter(dialect, job.block_id),
-                    Parameter(dialect, int(job.part)),
-                ]
-                for job in jobs
-            ],
-        )
-        return cls.render(
-            InsertStatement(
-                dialect,
-                into=Table(dialect, SEARCH_EMBEDDING_JOB),
-                source=values,
-                columns=["document_id", "version_id", "block_id", "part"],
-                on_conflict=OnConflictClause(
-                    dialect,
-                    ["version_id", "block_id", "part"],
-                    do_nothing=True,
-                ),
-            )
-        )
-
-    @classmethod
     def claim(
         cls,
         dialect: Any,
@@ -643,7 +618,7 @@ class EmbeddingQuery:
 
     @classmethod
     def insert_vector(cls, dialect: Any, record: EmbeddingRecord) -> EmbeddingStatement:
-        """Insert one vector row; a concurrent duplicate is a no-op."""
+        """Insert one vector row; the caller has already probed the target."""
         target = record.target
         values = ValuesSource(
             dialect,
@@ -679,11 +654,6 @@ class EmbeddingQuery:
                     "embedding",
                     "created_at",
                 ],
-                on_conflict=OnConflictClause(
-                    dialect,
-                    ["version_id", "block_id", "part", "model", "dims"],
-                    do_nothing=True,
-                ),
             )
         )
 
@@ -727,6 +697,32 @@ class EmbeddingQuery:
                 ),
             )
         )
+
+
+class EmbeddingTargetProbe(KeyProbe):
+    """One vector target read back before it is written.
+
+    Both questions the write path asks are answered by the same read: whether
+    the key is taken at all (:meth:`presents`, the insert's absence probe) and
+    which content digest the stored row holds (:meth:`digest`, the choice
+    between insert and update). The row models handle plain columns; the
+    embedding column is opaque to Python, so this probe reads the digest alone.
+    """
+
+    def __init__(self, backend: Any, target: EmbeddingTarget) -> None:
+        self._backend = backend
+        self._target = target
+
+    async def digest(self) -> str | None:
+        """The content digest stored for the target, or ``None``."""
+        statement = EmbeddingQuery.stored_hash(self._backend.dialect, self._target)
+        result = await self._backend.execute(statement.sql, statement.params)
+        rows = cast(list[dict[str, Any]], result.data or [])
+        return str(rows[0]["content_hash"]) if rows else None
+
+    async def presents(self) -> bool:
+        """Whether the target already holds a vector row."""
+        return await self.digest() is not None
 
 
 class EmbeddingRowMapper:
@@ -774,11 +770,28 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
             yield backend
 
     async def enqueue(self, jobs: Sequence[EmbeddingJob]) -> None:
+        """Create the outbox rows of these jobs; a taken target is left alone.
+
+        One transaction covers the whole batch, so a failed enqueue cannot
+        leave half the version's jobs behind. The natural key is
+        ``(version_id, block_id, part)``; a target that already has a row is
+        returned as it stands, which makes a repeated enqueue -- the trigger's
+        Python twin, a re-run, a retried page -- a no-op.
+        """
         if not jobs:
             return
         async with self.scope() as backend:
-            statement = EmbeddingQuery.enqueue(backend.dialect, jobs)
-            await backend.execute(statement.sql, statement.params)
+            async with backend.transaction():
+                for job in jobs:
+                    await SearchEmbeddingJobModel.find_one_or_create(
+                        version_id=job.version_id,
+                        block_id=job.block_id,
+                        part=int(job.part),
+                        defaults={
+                            "document_id": job.document_id,
+                            "created_at": job.created_at,
+                        },
+                    )
 
     async def claim(
         self,
@@ -844,24 +857,33 @@ class ActiveRecordEmbeddingRepository(EmbeddingRepository):
         return tuple(EmbeddingRowMapper.neighbour(row) for row in rows)
 
     async def store(self, record: EmbeddingRecord) -> bool:
-        async with self.scope() as backend:
-            existing = await self.stored_hash(backend, record.target)
-            if existing == record.target.content_hash:
-                return False
-            if existing is None:
-                statement = EmbeddingQuery.insert_vector(backend.dialect, record)
-            else:
-                statement = EmbeddingQuery.update_vector(backend.dialect, record)
-            result = await backend.execute(statement.sql, statement.params)
-        return (result.affected_rows or 0) > 0
+        """Write one vector; an unchanged digest is a no-op.
 
-    @classmethod
-    async def stored_hash(cls, backend: Any, target: EmbeddingTarget) -> str | None:
-        """The digest an existing target holds, read before writing."""
-        statement = EmbeddingQuery.stored_hash(backend.dialect, target)
-        result = await backend.execute(statement.sql, statement.params)
-        rows = cast(list[dict[str, Any]], result.data or [])
-        return str(rows[0]["content_hash"]) if rows else None
+        The digest read and the write share one transaction, so the decision
+        cannot be made on a row that a concurrent writer then replaces. The
+        store is a probe of the target key followed by a plain insert; a
+        target that already holds the same digest returns ``False`` and one
+        whose digest moved is updated, which is what the caller's report
+        counts either way.
+        """
+        async with self.scope() as backend:
+            async with backend.transaction():
+                probe = EmbeddingTargetProbe(backend, record.target)
+                existing = await probe.digest()
+                if existing == record.target.content_hash:
+                    return False
+                if existing is None:
+                    statement = EmbeddingQuery.insert_vector(backend.dialect, record)
+                    if await AbsentInsert(backend, probe).run(statement.sql, statement.params):
+                        return True
+                    # A concurrent writer took the key between the probe and the
+                    # insert; the row it wrote is the one to reason about now.
+                    existing = await probe.digest()
+                    if existing == record.target.content_hash:
+                        return False
+                statement = EmbeddingQuery.update_vector(backend.dialect, record)
+                result = await backend.execute(statement.sql, statement.params)
+                return (result.affected_rows or 0) > 0
 
     async def finish(self, job: EmbeddingJob) -> None:
         async with self.scope() as backend:

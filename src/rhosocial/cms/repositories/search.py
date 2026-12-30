@@ -43,7 +43,6 @@ from rhosocial.activerecord.backend.expression import (
     LimitOffsetClause,
     LogicalPredicate,
     NamedRelationRef,
-    OnConflictClause,
     OrderByClause,
     ParenthesizedExpression,
     QueryStatement,
@@ -116,6 +115,7 @@ from ..domain import (
 )
 from ..models import DocumentSearchModel
 from ..storage import ConnectionSource
+from .absent_insert import AbsentInsert, ModelProbe
 from .documents import DocumentDetail
 
 __all__ = [
@@ -890,12 +890,15 @@ class LexicalSearchQuery:
 
 
 class ProjectionQuery:
-    """The one-statement backfill of a projection row.
+    """The insert of a projection row, as one statement.
 
-    The live path is the database trigger; this is the derivable backfill the
+    The live path is application-side; this is the derivable backfill the
     design keeps for history and for a changed extractor. The text comes from
     the Python projector, the vectors are computed by the database (the same
-    functions the trigger uses), and a duplicate version is a no-op.
+    functions the projection reads), and a version that already has a row is
+    left alone -- :meth:`ActiveRecordSearchRepository.project_in` probes the key
+    before running this statement, so nothing here depends on the server
+    resolving a duplicate.
     """
 
     COLUMNS = (
@@ -967,7 +970,6 @@ class ProjectionQuery:
                     select=cls.values(dialect, document, version, extractor_version, schema),
                 ),
             ),
-            on_conflict=OnConflictClause(dialect, ["version_id"], do_nothing=True),
         )
 
     @classmethod
@@ -1411,6 +1413,10 @@ class ActiveRecordSearchRepository(SearchRepository):
 
         The version repository calls this inside its own transaction, so the
         projection is committed with the version it describes (or not at all).
+        A version that already has a projection keeps the row it has: the key
+        (``version_id``, the row's primary key) is probed first, and a
+        projection that loses the race to a concurrent one reads the winner
+        back instead of raising.
         """
         statement = ProjectionQuery(
             backend.dialect,
@@ -1420,7 +1426,8 @@ class ActiveRecordSearchRepository(SearchRepository):
             schema=backend.get_default_schema(),
         )
         sql, params = statement.to_sql()
-        await backend.execute(sql, params)
+        probe = ModelProbe(DocumentSearchModel, version_id=version.id)
+        await AbsentInsert(backend, probe).run(sql, params)
 
     @staticmethod
     async def pgroonga_available(backend: Any) -> bool:

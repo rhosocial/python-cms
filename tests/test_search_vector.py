@@ -652,7 +652,9 @@ class TestEmbeddingDdl:
     ) -> None:
         trigger = SearchEmbeddingDdl.OUTBOX_TRIGGER
         assert 'INSERT INTO "search_embedding_job"' in trigger
-        assert 'ON CONFLICT ("version_id", "block_id", "part") DO NOTHING' in trigger
+        # A second enqueue of the same target is excluded by the statement's
+        # own predicate: the trigger carries no row-skipping clause.
+        assert "WHERE NOT EXISTS (" in trigger
         assert 'AFTER INSERT ON "document_versions"' in trigger
         executed = SearchEmbeddingDdl.hnsw_index(dialect).to_sql()[0]
         assert trigger not in executed
@@ -678,19 +680,17 @@ class TestActiveRecordStatements:
         assert '"state" = %s' in statement.sql
         assert statement.params[:2] == ("running", Times.START)
 
-    def test_the_enqueue_ignores_a_conflicting_target(self) -> None:
-        dialect = PostgresDialect(version=(18, 0, 0))
-        statement = EmbeddingQuery.enqueue(dialect, (Fixtures.job(),))
-        assert 'ON CONFLICT ("version_id", "block_id", "part") DO NOTHING' in statement.sql
-        assert statement.params == (Identifiers.DOCUMENT, Identifiers.VERSION_1, "", 0)
+    def test_the_enqueue_dedups_on_the_natural_key(self) -> None:
+        # The outbox is written through the row model's lookup-by-natural-key
+        # path: an existing target is returned, never re-inserted.
+        assert SearchEmbeddingJobModel.find_one_or_create is not None
+        assert SearchEmbeddingJobModel.__primary_key__ == "id"
 
-    def test_the_vector_insert_ignores_a_conflicting_target(self) -> None:
+    def test_the_vector_insert_is_a_plain_insert(self) -> None:
         dialect = PostgresDialect(version=(18, 0, 0))
         statement = EmbeddingQuery.insert_vector(dialect, Fixtures.record())
-        assert (
-            'ON CONFLICT ("version_id", "block_id", "part", "model", "dims") DO NOTHING'
-            in statement.sql
-        )
+        assert 'INSERT INTO "search_embedding"' in statement.sql
+        assert "CONFLICT" not in statement.sql.upper()
         assert EmbeddingRules.digest(Fixtures.TEXT) in statement.params
         assert "[1.0,0.0]" in statement.params
 

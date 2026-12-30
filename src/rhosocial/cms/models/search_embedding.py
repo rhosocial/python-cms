@@ -17,6 +17,8 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
+from rhosocial.activerecord.base.field_proxy import FieldProxy
+
 from ..tables import SEARCH_EMBEDDING, SEARCH_EMBEDDING_JOB
 from .base import CmsRowModel
 
@@ -32,6 +34,8 @@ class SearchEmbeddingModel(CmsRowModel):
     """
 
     __primary_key__: ClassVar[str] = "id"
+
+    c: ClassVar[FieldProxy] = FieldProxy()
 
     id: UUID
     document_id: UUID
@@ -59,6 +63,8 @@ class SearchEmbeddingJobModel(CmsRowModel):
     """
 
     __primary_key__: ClassVar[str] = "id"
+
+    c: ClassVar[FieldProxy] = FieldProxy()
 
     id: int | None = None
     document_id: UUID

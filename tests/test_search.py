@@ -1233,9 +1233,10 @@ class TestProjectionInsert:
 
         assert statement_sql.startswith('INSERT INTO "tenant_cms"."document_search"')
         assert "SELECT" in statement_sql
-        # A re-projection of the same version must not be a fatal duplicate:
-        # Postgres spells the idempotence of this insert as ON CONFLICT.
-        assert "ON CONFLICT" in statement_sql
+        # A re-projection of the same version must not be a fatal duplicate, but
+        # the statement is derived from the key it is given: the absence probe
+        # and the caller's transaction decide, not the insert.
+        assert "CONFLICT" not in statement_sql.upper()
         # One vector: the CJK bigrams are folded into `tsv` with the same
         # A/B/C weights as the lexical terms, not stored in a second column.
         assert "SEARCH_CJK" in statement_sql.upper()

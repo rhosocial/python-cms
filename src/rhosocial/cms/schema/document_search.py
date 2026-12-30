@@ -222,7 +222,8 @@ SELECT coalesce(string_agg(block_text, E'\n\n' ORDER BY path), '') FROM block_te
 """
 
     #: The one-statement backfill of existing versions; run once after the DDL,
-    #: never as part of schema creation. Duplicates are no-ops.
+    #: never as part of schema creation. A version that already has a projection
+    #: is skipped by the statement's own predicate, so a re-run is a no-op.
     BACKFILL = r"""
 INSERT INTO "document_search"
     ("version_id", "document_id", "locale", "lang", "title", "summary", "body",
@@ -241,7 +242,9 @@ SELECT v."id", v."document_id", d."locale", "search_lang"(d."locale"),
   FROM "document_versions" v
   JOIN "documents" d ON d."id" = v."document_id"
   CROSS JOIN LATERAL (SELECT "search_text"(v."blocks") AS body) t
-ON CONFLICT ("version_id") DO NOTHING
+ WHERE NOT EXISTS (
+     SELECT 1 FROM "document_search" p WHERE p."version_id" = v."id"
+ )
 """
 
     @classmethod
