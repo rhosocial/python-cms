@@ -931,6 +931,10 @@ class TestTemplateScan:
             "dir",
             "lang",
             "open",
+            # CSS custom-property values and element-id references are not
+            # user-visible text: one carries a computed number, the other an id.
+            "style",
+            "aria-describedby",
         }
     )
 

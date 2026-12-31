@@ -175,8 +175,8 @@
       {% if plan.filters.updated_after or plan.filters.updated_before %}
       <dt>{{ gettext("web.search.updated") }}</dt>
       <dd>
-        {% if plan.filters.updated_after %}<span class="cms-chip">&ge; {{ plan.filters.updated_after.date() }}</span>{% endif %}
-        {% if plan.filters.updated_before %}<span class="cms-chip">&le; {{ plan.filters.updated_before.date() }}</span>{% endif %}
+        {% if plan.filters.updated_after %}<span class="cms-chip">≥ {{ plan.filters.updated_after.date() }}</span>{% endif %}
+        {% if plan.filters.updated_before %}<span class="cms-chip">≤ {{ plan.filters.updated_before.date() }}</span>{% endif %}
       </dd>
       {% endif %}
       {% endif %}

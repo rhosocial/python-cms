@@ -277,7 +277,7 @@ class TestRun:
             CopilotCommandRun(command=tiny, document=Sample.metadata())
 
     def test_a_template_is_server_text_and_is_not_interpolated(self) -> None:
-        template = "Explain {title} without substituting it."
+        template = "Explain {input} without substituting it."
         command = CopilotCommand(
             spec=CommandSpec(
                 id="literal",
@@ -295,6 +295,7 @@ class TestRun:
         prompt = CopilotCommandRun(command=command, document=Sample.metadata()).prompt()
 
         assert template in prompt
+        assert "{input}" in prompt
         assert "Explain Getting started" not in prompt
 
     def test_a_read_only_run_changes_nothing(self) -> None:
