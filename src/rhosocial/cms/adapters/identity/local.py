@@ -10,7 +10,7 @@ owns the credentials:
   session_epoch}`` -- re-checked against the account row on every request, so a
   password change or a deactivation revokes every outstanding cookie;
 * an **MCP/REST credential** is an opaque token of
-  :mod:`rhosocial.user.identity.token`, whose SHA-256 digest is the only stored
+  :mod:`rhosocial.user.models.identity.token`, whose SHA-256 digest is the only stored
   form and whose expiry, revocation and account state are re-read on every call.
 
 The login form itself is the library's mountable
@@ -19,7 +19,7 @@ carries the deployment values (cookie names, secret, session shape, paths) that
 the Web adapter hands it.
 
 The login name is the profile's, not the account id: the library now ships the
-optional profile table (:mod:`rhosocial.user.identity.profile`, ``user_infos``)
+optional profile table (:mod:`rhosocial.user.models.identity.profile`, ``user_infos``)
 together with the seam that resolves its ``username`` to the ``users`` row
 (:class:`rhosocial.user.identity.web.LocalProfileUsernameLookup`). The CMS
 provisioning plan creates that table with the other identity tables, so the
