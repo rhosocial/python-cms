@@ -23,9 +23,9 @@ importing them is what registers their tables (:data:`rhosocial.user._sources`).
 
 from __future__ import annotations
 
-import rhosocial.user.identity.password  # noqa: F401  (registers password_auths)
-import rhosocial.user.identity.profile  # noqa: F401  (registers user_infos)
-import rhosocial.user.identity.token  # noqa: F401  (registers local_tokens)
+import rhosocial.user.models.identity.password  # noqa: F401  (registers password_auths)
+import rhosocial.user.models.identity.profile  # noqa: F401  (registers user_infos)
+import rhosocial.user.models.identity.token  # noqa: F401  (registers local_tokens)
 from rhosocial.activerecord.backend.expression import (
     CreateIndexStatement,
     CreateTableStatement,
