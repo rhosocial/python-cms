@@ -1,0 +1,101 @@
+# .github/workflows/test.yml
+#
+# The one interpreter the project ships on, running the whole suite on SQLite.
+#
+#   push / pull_request   main and release/** run automatically; a feature or
+#                         fix branch is checked by hand (workflow_dispatch).
+#
+# Why there is no database service and no scenario file: the suite never opens a
+# PostgreSQL connection. ``tests/sqlite_support.py`` binds the CMS models to the
+# async SQLite backend and creates its own tables; PostgreSQL appears only as a
+# dialect rendering the DDL (``tests/test_schema.py`` and friends). Keycloak, the
+# llm-center and S3 are doubles (a fake resolver, ``httpx.MockTransport``, an in-
+# memory store), so a job that started a PostgreSQL container would be testing
+# nothing that this project owns. Whether the server accepts the rendered DDL is
+# a deployment/integration concern, not this job's.
+#
+# Dependency sources: every sibling is a ``git+https`` reference in
+# pyproject.toml, so one install resolves the exact branches CI, the image build
+# and a developer machine use, and there is no second ref list here:
+#
+#   rhosocial-activerecord, rhosocial-activerecord-postgres  public, both pinned
+#       to feature/backend-suggestions; the two refs move together (a
+#       core/postgres mismatch fails with ImportError).
+#   rhosocial-agentplane, rhosocial-webui  public, both on main.
+#   rhosocial-user  the standalone (``local``) identity system, on main. It is a
+#       hard dependency here because the identity adapter imports it at module
+#       level. The step below rewrites the git URL with
+#       ``secrets.RHOSOCIAL_READ_TOKEN`` when that secret is present, so the job
+#       keeps working if the repository returns to private.
+#
+# No lock file and no requirements-ci.txt: the refs above already live in
+# pyproject.toml, and repeating them in a second file is exactly the drift the
+# project avoids.
+
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+  # Everything else (feature/*, fix/*, a one-off check) is started by hand.
+  workflow_dispatch:
+
+concurrency:
+  # A newer push supersedes an in-flight run: the old one is testing code that
+  # no longer exists.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python 3.14 (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Point the private sibling at the read token when one is set
+        # A fork or a repository that is still public installs anonymously; a
+        # deployment that keeps rhosocial-user private supplies the secret and
+        # the rewrite applies to the git+https refs in pyproject.toml.
+        env:
+          RHOSOCIAL_READ_TOKEN: ${{ secrets.RHOSOCIAL_READ_TOKEN }}
+        run: |
+          if [ -n "$RHOSOCIAL_READ_TOKEN" ]; then
+            git config --global \
+              url."https://x-access-token:${RHOSOCIAL_READ_TOKEN}@github.com/rhosocial/".insteadOf \
+              "https://github.com/rhosocial/"
+          else
+            echo "No RHOSOCIAL_READ_TOKEN: installing the siblings anonymously."
+          fi
+
+      - name: Install the package with its dev and test extras
+        # The siblings come from the git refs above; aiosqlite, pytest and the
+        # static-check tools come from the extras. pyyaml is a runtime
+        # dependency because the structured diff reads YAML.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,test]"
+
+      - name: Run the suite
+        # pytest reads the interpreter, paths and asyncio mode from
+        # pyproject.toml; no environment variable is required, and no scenario
+        # file is read (there is no database to describe).
+        run: python -m pytest tests -q -p no:warnings
