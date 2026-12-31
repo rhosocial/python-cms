@@ -39,8 +39,8 @@ from rhosocial.cms.copilot import (
 )
 from rhosocial.cms.domain.copilot_events import CopilotEventCodec, MessageDelta
 from rhosocial.cms.models import CopilotTurnModel
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.repositories.copilot_turns import ActiveRecordTurnStore
-from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.tables import ALL_TABLES, COPILOT_TURN_EVENTS, COPILOT_TURNS
 
 PROJECT = Path(__file__).resolve().parent.parent

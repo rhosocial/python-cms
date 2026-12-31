@@ -3,9 +3,10 @@
 
 The package carries the pure domain core (blocks, documents, versions and
 suggestions) under :mod:`rhosocial.cms.domain`, the ``cms``-schema persistence
-layer (:mod:`rhosocial.cms.models`, :mod:`rhosocial.cms.schema`,
-:mod:`rhosocial.cms.repositories`) and the first controller slice
-(:mod:`rhosocial.cms.controllers`). Protocol adapters arrive in later waves.
+layer (:mod:`rhosocial.cms.models`, its PostgreSQL declarations under
+:mod:`rhosocial.cms.models.impl.postgres`, :mod:`rhosocial.cms.repositories`)
+and the first controller slice (:mod:`rhosocial.cms.controllers`). Protocol
+adapters arrive in later waves.
 See ``AGENTS.md`` for the project rules and ``.claude/plan/`` for the
 initiation plan.
 """

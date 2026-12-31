@@ -2,7 +2,8 @@
 """Shared base of the CMS row models.
 
 The models own the Python side of the tables (fields, types, hooks); the SQL
-side lives in :mod:`rhosocial.cms.schema`. Models are deliberately unqualified:
+side lives in :mod:`rhosocial.cms.models.impl.postgres.schema`, beside them in
+the one vendor directory. Models are deliberately unqualified:
 which PostgreSQL schema a deployment uses is a connection concern
 (``CMS_DB_SCHEMA`` → the connection's ``default_schema``), not a property of
 the model. The backend resolves an object's effective schema as the model's

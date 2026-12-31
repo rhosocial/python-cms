@@ -1804,7 +1804,7 @@ Every degrade is visible; no silent change of meaning.
 
 ## 13. Migration and DDL ownership
 
-- **Where:** `src/rhosocial/cms/schema/document_search.py` (`DocumentSearchTable`,
+- **Where:** `src/rhosocial/cms/models/impl/postgres/document_search.py` (`DocumentSearchTable`,
   `SearchEmbeddingTable`, `SearchEmbeddingJobTable` subclasses of `TableDdl`), added
   to `CmsSchema.TABLES` after `DocumentVersionsTable` (creation order) and to
   `ALL_TABLES` at the end (so `DROP_ORDER` drops them first). Names unqualified,
@@ -1827,10 +1827,12 @@ Every degrade is visible; no silent change of meaning.
   `if_not_exists`). The trigger is `PostgresDropTriggerStatement`
   (`DROP TRIGGER IF EXISTS … ON …`).
 - **Who applies it:** the deployment, through the backend CLI over the named
-  queries in `schema/queries/`, ordered by `schema/plan.py`
+  queries in `models/impl/postgres/queries/`, ordered by
+  `models/impl/postgres/migration.py`
   (`CREATE_SCHEMA_QUERY` + `CREATE_QUERIES`); the application never issues DDL.
 
-- **No migration runner.** The package's rule is "the DDL is the schema, everything
+- **No migration runner.** `migration.py` holds the order, not a runner; the
+  package's rule is "the DDL is the schema, everything
   is `IF NOT EXISTS`, no in-place upgrade". Consequences:
   1. the new tables appear on the next deployment (schema `cms` already exists);
   2. the **backfill is one statement** (§2.3 wrapped in `INSERT … SELECT

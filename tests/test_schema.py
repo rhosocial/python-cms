@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from rhosocial.cms.schema import CmsSchema
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.tables import (
     ALL_TABLES,
     DROP_ORDER,

@@ -9,8 +9,9 @@ its ``schema_version`` and is decoded through ``MessagePart.from_json`` (see
 protocol: the service decides transitions, the repository maps rows to domain
 values.
 
-The table names come from :mod:`rhosocial.cms.schema.copilot_sessions` until
-this slice is registered in :mod:`rhosocial.cms.tables`.
+The table names come from :mod:`rhosocial.cms.tables`; this table's PostgreSQL
+declaration lives in
+:mod:`rhosocial.cms.models.impl.postgres.copilot_sessions`.
 """
 
 from __future__ import annotations

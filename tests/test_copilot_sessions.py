@@ -44,12 +44,15 @@ from rhosocial.cms.domain.copilot import (
     CopilotSummaryBoundaryError,
 )
 from rhosocial.cms.models.copilot_session import CopilotMessageModel, CopilotSessionModel
+from rhosocial.cms.models.impl.postgres.copilot_sessions import (
+    CopilotMessagesTable,
+    CopilotSessionsTable,
+)
 from rhosocial.cms.repositories.copilot_sessions import (
     CopilotSessionRepository,
     CopilotSessionRowMapper,
     InMemoryCopilotSessionRepository,
 )
-from rhosocial.cms.schema.copilot_sessions import CopilotMessagesTable, CopilotSessionsTable
 from rhosocial.cms.services.content import Clock, FixedClock
 from rhosocial.cms.services.copilot_sessions import (
     AssistantTurn,

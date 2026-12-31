@@ -45,8 +45,8 @@ from rhosocial.cms.adapters.identity.local import LocalIdentityModels
 from rhosocial.cms.adapters.web.identity import AgentplaneBrowserIdentity
 from rhosocial.cms.app import CmsApplications
 from rhosocial.cms.container import Container
-from rhosocial.cms.schema import CmsSchema
-from rhosocial.cms.schema.plan import CREATE_QUERIES
+from rhosocial.cms.models.impl.postgres.migration import CREATE_QUERIES
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.settings import Settings
 from rhosocial.cms.tables import IDENTITY_TABLES
 
@@ -55,7 +55,7 @@ PASSWORD = "correct horse battery staple"
 
 #: The identity half of the provisioning plan, taken from the one ordered list.
 IDENTITY_QUERIES: tuple[str, ...] = tuple(
-    query for query in CREATE_QUERIES if "schema.queries.identity." in query
+    query for query in CREATE_QUERIES if "postgres.queries.identity." in query
 )
 
 
@@ -341,7 +341,7 @@ class TestProvisioningPlan:
         from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
         statement = CmsSchema.rendered(
-            "rhosocial.cms.schema.queries.identity.password_auths_table",
+            "rhosocial.cms.models.impl.postgres.queries.identity.password_auths_table",
             PostgresDialect(version=(18, 0, 0)),
         )
 

@@ -33,6 +33,14 @@ from rhosocial.cms.domain.embeddings import (
     EmbeddingRules,
     EmbeddingVector,
 )
+from rhosocial.cms.models.impl.postgres.search_embedding import (
+    IX_SEARCH_EMBEDDING_JOB_PENDING,
+    UX_SEARCH_EMBEDDING_JOB_TARGET,
+    UX_SEARCH_EMBEDDING_TARGET,
+    SearchEmbeddingDdl,
+    SearchEmbeddingJobTable,
+    SearchEmbeddingTable,
+)
 from rhosocial.cms.models.search_embedding import (
     SEARCH_EMBEDDING,
     SEARCH_EMBEDDING_JOB,
@@ -45,14 +53,6 @@ from rhosocial.cms.repositories.embeddings import (
     EmbeddingRecord,
     EmbeddingTarget,
     InMemoryEmbeddingRepository,
-)
-from rhosocial.cms.schema.search_embedding import (
-    IX_SEARCH_EMBEDDING_JOB_PENDING,
-    UX_SEARCH_EMBEDDING_JOB_TARGET,
-    UX_SEARCH_EMBEDDING_TARGET,
-    SearchEmbeddingDdl,
-    SearchEmbeddingJobTable,
-    SearchEmbeddingTable,
 )
 from rhosocial.cms.services.content import FixedClock
 from rhosocial.cms.services.embeddings import (

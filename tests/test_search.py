@@ -68,10 +68,10 @@ from rhosocial.cms.domain import (
 from rhosocial.cms.domain.anchor import AnchorSelector, ContentAnchor
 from rhosocial.cms.domain.search import CjkBigrams, Headline, LexicalRanker
 from rhosocial.cms.inputs import SearchQueryInput, SearchSuggestInput
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.repositories import InMemorySearchRepository
 from rhosocial.cms.repositories.documents import DocumentDetail
 from rhosocial.cms.repositories.search import LexicalSearchQuery, SuggestionQuery
-from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.services import FixedClock, SearchService
 from rhosocial.cms.tables import DROP_ORDER
 
@@ -1256,7 +1256,7 @@ class TestProjectionDdl:
     def test_without_a_schema_no_function_declares_one(self) -> None:
         from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-        from rhosocial.cms.schema.document_search import SearchDdl
+        from rhosocial.cms.models.impl.postgres.document_search import SearchDdl
 
         sql = SearchDdl.search_lang(PostgresDialect(version=(18, 0, 0))).to_sql()[0]
         assert "SET search_path" not in sql
@@ -1266,7 +1266,7 @@ class TestProjectionDdl:
         # schema into the clause is refused instead of being spliced in.
         from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-        from rhosocial.cms.schema.document_search import SearchDdl
+        from rhosocial.cms.models.impl.postgres.document_search import SearchDdl
 
         dialect = PostgresDialect(version=(18, 0, 0))
         sql = SearchDdl.search_lang(dialect, "tenant_cms").to_sql()[0]

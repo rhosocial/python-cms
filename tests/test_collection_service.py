@@ -35,6 +35,7 @@ from rhosocial.cms.errors import (
     UnpinnedCollectionMemberError,
     VersionNotFoundError,
 )
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.repositories import (
     ActiveRecordCollectionMemberRepository,
     ActiveRecordCollectionRepository,
@@ -43,7 +44,6 @@ from rhosocial.cms.repositories import (
     InMemoryCollectionRepository,
     InMemoryDocumentRepository,
 )
-from rhosocial.cms.schema import CmsSchema
 from rhosocial.cms.services import (
     CollectionChanges,
     CollectionCompositionService,

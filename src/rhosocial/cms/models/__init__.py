@@ -1,5 +1,10 @@
 # src/rhosocial/cms/models/__init__.py
-"""ActiveRecord row models of the CMS tables, all in the ``cms`` schema."""
+"""ActiveRecord row models of the CMS tables, all in the ``cms`` schema.
+
+The PostgreSQL declarations of these tables live beside the models, in
+:mod:`rhosocial.cms.models.impl.postgres`; this package holds the vendor-neutral
+half, so no vendor type appears here.
+"""
 
 from .accessibility_ack import AccessibilityAckModel
 from .base import CmsRowModel, JsonbFieldsMixin

@@ -9,7 +9,7 @@ these tests pass one explicitly and expect no schema qualifier in the SQL.
 import pytest
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
 
-from rhosocial.cms.schema import CmsSchema
+from rhosocial.cms.models.impl.postgres.schema import CmsSchema
 from rhosocial.cms.tables import DROP_ORDER
 
 DEPLOYED_SCHEMA = "tenant_cms"

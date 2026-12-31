@@ -3,8 +3,9 @@
 
 Two consumers must agree on every name and neither can be trusted to stay in
 step with the other: the ActiveRecord models (which render the names into every
-statement) and the hand-written DDL under :mod:`rhosocial.cms.schema`. Deriving
-both from one constant removes the class of bug rather than the instance.
+statement) and the hand-written DDL under
+:mod:`rhosocial.cms.models.impl.postgres.schema`. Deriving both from one
+constant removes the class of bug rather than the instance.
 
 Every table keeps its plain name: isolation from another application comes from
 the deployment's PostgreSQL schema (``CMS_DB_SCHEMA``) applied as the
