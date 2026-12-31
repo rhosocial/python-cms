@@ -18,7 +18,7 @@ from rhosocial.user.identity.session import (
     AsyncUserAccountSource,
     LocalSessionCodec,
 )
-from rhosocial.user.identity.token import AsyncLocalTokenVerifier, LocalTokenPrincipal
+from rhosocial.user.models.identity.token import AsyncLocalTokenVerifier, LocalTokenPrincipal
 
 from rhosocial.cms.adapters.identity.agentplane import AgentplaneIdentityResolver
 from rhosocial.cms.adapters.identity.base import Credentials, Principal

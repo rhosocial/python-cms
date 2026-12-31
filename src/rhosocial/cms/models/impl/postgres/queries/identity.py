@@ -32,9 +32,9 @@ from rhosocial.activerecord.backend.expression import (
     DropTableStatement,
 )
 from rhosocial.activerecord.backend.impl.postgres.dialect import PostgresDialect
-from rhosocial.user.ddl.queries import create_index as user_create_index
-from rhosocial.user.ddl.queries import create_table as user_create_table
-from rhosocial.user.ddl.queries import drop_table as user_drop_table
+from rhosocial.user.models.impl.postgres.schema import create_index as user_create_index
+from rhosocial.user.models.impl.postgres.schema import create_table as user_create_table
+from rhosocial.user.models.impl.postgres.schema import drop_table as user_drop_table
 
 from .....tables import IX_LOCAL_TOKENS_USER, IX_USER_INFOS_STATUS
 

@@ -32,11 +32,11 @@ from rhosocial.activerecord.backend.named_expression import resolve_named_expres
 from rhosocial.activerecord.backend.options import ExecutionOptions
 from rhosocial.activerecord.backend.schema import StatementType
 from rhosocial.agentplane.security.verifier import JwtTokenVerifier
-from rhosocial.user.identity.models import AsyncUser
-from rhosocial.user.identity.password import AsyncPasswordAuth, hash_secret
-from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.models.identity.models import AsyncUser
+from rhosocial.user.models.identity.password import AsyncPasswordAuth, hash_secret
+from rhosocial.user.models.identity.profile import AsyncUserInfo
 from rhosocial.user.identity.session import DISABLED_STATUS
-from rhosocial.user.identity.token import AsyncLocalTokenIssuer, AsyncLocalTokenVerifier
+from rhosocial.user.models.identity.token import AsyncLocalTokenIssuer, AsyncLocalTokenVerifier
 from sqlite_support import SqliteEnvironment, SqliteStorage
 from test_app_shell import FakeIdentity, NoopStorage, memory_repositories
 

@@ -40,16 +40,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from rhosocial.user.identity.models import AsyncUser
-from rhosocial.user.identity.password import AsyncPasswordAuth
-from rhosocial.user.identity.profile import AsyncUserInfo
+from rhosocial.user.models.identity.models import AsyncUser
+from rhosocial.user.models.identity.password import AsyncPasswordAuth
+from rhosocial.user.models.identity.profile import AsyncUserInfo
 from rhosocial.user.identity.session import (
     AsyncLocalSessionVerifier,
     AsyncSessionAccountSource,
     AsyncUserAccountSource,
     LocalSession,
 )
-from rhosocial.user.identity.token import AsyncLocalToken, AsyncLocalTokenVerifier
+from rhosocial.user.models.identity.token import AsyncLocalToken, AsyncLocalTokenVerifier
 
 from ...settings import Settings
 from .base import Credentials, Principal
